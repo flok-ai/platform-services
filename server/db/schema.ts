@@ -4,7 +4,7 @@
  * @module
  */
 import { sql } from 'drizzle-orm'
-import { check, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { check, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
@@ -15,6 +15,11 @@ import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.sch
 /** A workflow run. */
 export const runs = pgTable('runs', {
   id: uuid('id').primaryKey(),
+  workflowUid: uuid('workflow_uid').unique(),
+  workflowType: text('workflow_type'),
+  repository: text('repository'),
+  issueNumber: integer('issue_number'),
+  stepModels: jsonb('step_models').$type<Record<string, string>>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -22,8 +27,14 @@ export const runs = pgTable('runs', {
 export const steps = pgTable('steps', {
   id: uuid('id').primaryKey(),
   runId: uuid('run_id').notNull().references(() => runs.id, { onDelete: 'restrict' }),
+  nodeId: text('node_id'),
   role: text('role').$type<StepRole>().notNull(),
-}, table => [check('steps_role_check', sql`${table.role} IN ('planner', 'coder')`)])
+}, table => [
+  check('steps_role_check', sql`${table.role} IN ('planner', 'coder', 'reviewer')`),
+  unique('steps_run_node_unique').on(table.runId, table.nodeId),
+  // Legacy steps have no node ID and are kept for existing artifacts.
+  uniqueIndex('steps_one_planner_per_run').on(table.runId).where(sql`${table.role} = 'planner' AND ${table.nodeId} IS NOT NULL`),
+])
 
 /**
  * One current artifact per producing step/name. No attempt, revision, SAS or

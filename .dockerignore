@@ -9,6 +9,5 @@
 !public/
 !server/
 !shared/
-!scripts/entrypoint.sh
 **/*.test.ts
 **/AGENTS.md

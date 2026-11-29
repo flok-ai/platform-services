@@ -522,7 +522,7 @@ Design backlog; not every item is a prerequisite for the initial release. Webhoo
 - [ ] **Iteration cap unit:** review rounds vs. coder passes including failed checks. Needs investigation.
 - [ ] **Resume after escalation:** new run with `parent_run_id`, or sub-run under the same run (ADR-009 allows either).
 - [ ] **Project ↔ repository:** start 1:1 or 1:N. Projects with submodules are 1:N. The broker scopes each token to one repository, so one run → one repository either way.
-- [ ] **Agent authentication:** HMAC (documented) vs. Kubernetes ServiceAccount tokens (under evaluation, pending the GitHub broker). Mechanism details are deferred; own-assignment reporting authorization is required either way. Credential delivery may require `credential_secrets`.
+- **Agent authentication.** ADR-017 selects projected Kubernetes ServiceAccount tokens and pod-owned step records. Own-assignment reporting is tracked separately.
 - [ ] **Assignment integration:** how trusted assignments and exact input/output bindings become available to the artifact service. Preserve the identity contract above; choose transport/access when implementing.
 - [ ] **UUID version:** v4 vs. v7; PostgreSQL 17 vs. 18.
 - [ ] **Output-attempt binding:** exact Argo/service mechanism for recording which attempt's outputs are passed downstream; trusted workflow/platform code owns selection. Enforce same-step membership for `outputAttemptId`.

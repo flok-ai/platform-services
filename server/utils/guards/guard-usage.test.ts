@@ -31,7 +31,7 @@ for (const route of routes) {
     const guard = route.startsWith('artifacts/')
       ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
       : route.startsWith('runs/')
-        ? /\brequireAdminToken\s*\(\s*event\s*\)/
+        ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/
         : undefined
     expect(guard, `${route}: classify the route with a required guard or a justified allow-list entry`).toBeDefined()
     const guardIndex = source.search(guard!)

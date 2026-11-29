@@ -1,78 +1,57 @@
 /**
- * Explicit HMAC authentication and server-owned step context for artifact routes.
+ * Establish server-owned artifact context for an authenticated workflow pod.
  * @module
  */
-import { createError, getHeader } from 'h3'
+import { createError } from 'h3'
 import type { H3Event } from 'h3'
-import { uuidSchema } from '../../../shared/utils/zod-schemas/common.schema.ts'
 import { useDB } from '../../db/use-db.ts'
 import { readStepContext } from '../artifact/context.utils.ts'
-import { requireStepTokenConfiguration } from '../auth/configuration.utils.ts'
-import { isStepTokenExpired, verifyStepToken } from '../auth/step-token.utils.ts'
-import { findRunSteps } from '../run/repository.utils.ts'
+import { findOrCreateStep } from '../run/repository.utils.ts'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
+import { requireWorkflowCaller } from './require-workflow-caller.ts'
 
 /**
- * Authenticate the run/step Bearer credential, then establish validated context.
- * Call explicitly and await at the start of each artifact route. Header IDs select
- * stored records; neither headers nor pre-existing context establish permissions.
- * @param event - Request whose headers select stored run/step records and present their credential.
- * @returns Resolves after setting validated step context; rejects instead of returning context on failure.
- * @throws H3Error 401 for all invalid credentials; 503 for missing authentication configuration.
+ * Authenticate a workflow pod and resolve its role-derived artifact bindings.
+ * @param event - Request presenting a pod credential.
+ * @returns Resolves after setting the validated step context.
+ * @throws H3Error when the caller cannot establish a step in its Workflow.
  */
 export async function requireStepContext(event: H3Event) {
   delete event.context.step
-  const { key, expiryMinutes } = requireStepTokenConfiguration(event)
-  const token = /^Bearer ([0-9a-f]{64})$/i.exec(getHeader(event, 'authorization') ?? '')?.[1]
-  const runId = uuidSchema.safeParse(getHeader(event, 'x-run-id'))
-  const stepId = uuidSchema.safeParse(getHeader(event, 'x-step-id'))
+  const {
+    role, workflowUid, nodeId,
+  } = await requireWorkflowCaller(event)
   function reject(reason: string): never {
-    logSecurityEvent(event, reason, {
-      runId: runId.success ? runId.data : undefined,
-      stepId: stepId.success ? stepId.data : undefined,
-    })
+    logSecurityEvent(event, reason)
     throw createError({
-      statusCode: 401,
-      message: 'Unauthorized',
+      statusCode: 403,
+      message: 'Forbidden',
     })
   }
-  if (!token || !runId.success || !stepId.success) {
-    reject('missing_or_malformed_credentials')
+  if (role === 'foreman' || !nodeId?.trim()) {
+    reject('invalid_step_pod')
   }
-  const records = await findRunSteps(useDB(), runId.data)
-  const caller = records.find(record => record.step.id === stepId.data)
-  if (!caller) {
+  const record = await findOrCreateStep(useDB(), workflowUid, nodeId, role)
+  if (!record) {
     reject('run_or_step_not_found')
   }
-  const { run, step } = caller
-  if (isStepTokenExpired(run.createdAt, expiryMinutes)) {
-    reject('token_expired')
-  }
-  if (!verifyStepToken(token, key, {
-    runId: run.id,
-    createdAt: run.createdAt,
-    stepId: step.id,
-    role: step.role,
-  })) {
-    reject('invalid_hmac')
-  }
-  const planners = records.filter(record => record.step.role === 'planner')
-  const coders = records.filter(record => record.step.role === 'coder')
-  if (records.length !== 2 || planners.length !== 1 || coders.length !== 1) {
-    reject('invalid_workflow')
-  }
-  const plan = {
-    runId: run.id,
-    producerStepId: planners[0]!.step.id,
-    name: 'plan',
-  }
+  const { step, planner } = record
+  const plan = planner
+    ? [
+      {
+        runId: step.runId,
+        producerStepId: planner.id,
+        name: 'plan',
+      },
+    ]
+    : []
   const context = readStepContext({
     step: {
-      runId: run.id,
+      runId: step.runId,
       stepId: step.id,
-      role: step.role,
-      inputs: step.role === 'coder' ? [plan] : [],
-      outputs: step.role === 'planner' ? [plan] : [],
+      role,
+      inputs: role === 'planner' ? [] : plan,
+      outputs: role === 'planner' ? plan : [],
     },
   })
   if (!context.ok) {

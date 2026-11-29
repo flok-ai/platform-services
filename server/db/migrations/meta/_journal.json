@@ -22,6 +22,13 @@
       "when": 1794307928266,
       "tag": "0002_step_authentication",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795927921109,
+      "tag": "0003_workflow_pod_auth",
+      "breakpoints": true
     }
   ]
 }

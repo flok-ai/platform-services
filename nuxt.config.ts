@@ -9,9 +9,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     databaseUrl: '',
     databaseEntraAuth: false,
-    hmacKey: '',
-    hmacTokenExpiryMinutes: 15,
-    adminToken: '',
     artifactStorageAccountUrl: '',
     artifactStorageContainer: 'artifacts',
     logLevel: 'info',

@@ -35,8 +35,8 @@ Applies to `server/**`, in addition to the root instructions. For schema or migr
 ## Artifacts
 
 - Follow the [API overview](../docs/api/README.md), [implementation contract](../docs/api/implementation.md), and [shared types](../shared/types/artifact.ts).
-- Await `requireStepContext(event)` explicitly and first in every artifact route; the guard establishes `event.context.step`. Do not move this into global middleware. It authenticates HMAC credentials against stored run/step records; never substitute unverified HTTP claims. Fixed step contexts belong only in tests.
-- Logical steps own artifacts. Reuse IDs/blobs across retries; do not add attempt history or overlapping-writer coordination.
+- Await `requireStepContext(event)` explicitly and first in every artifact route; the guard establishes `event.context.step`. Do not move this into global middleware. It authenticates pod-bound ServiceAccount credentials and resolves the run and step from the verified pod; never substitute unverified HTTP claims. Fixed step contexts belong only in tests.
+- Pod step records own artifacts. Reuse IDs/blobs for repeated writes from the same step; do not add attempt history or overlapping-writer coordination.
 - Keep discovery/metadata separate from SAS issuance. List readable records only; transfer bytes directly between caller and cloud storage.
 - Each permitted POST issues a fresh SAS for the same artifact. Never persist SAS URLs.
 
@@ -47,7 +47,7 @@ Applies to `server/**`, in addition to the root instructions. For schema or migr
 
 ## Verification
 
-- `server/utils/guards/guard-usage.test.ts` runs in `test:unit` and `verify`: artifact routes must await `requireStepContext(event)` and run routes must call `requireAdminToken(event)` before input reads. Other API routes fail until explicitly classified. Its unguarded-route allow-list permits only `[...path].ts`, which returns JSON 404 without input or protected data; every exception needs a justification comment. These regex checks do not prove runtime control flow, and commented-out code can fool them.
+- `server/utils/guards/guard-usage.test.ts` runs in `test:unit` and `verify`: artifact routes must await `requireStepContext(event)` and run creation must await `requireWorkflowCaller(event)` and check the foreman role before input reads. Other API routes fail until explicitly classified. Its unguarded-route allow-list permits only `[...path].ts`, which returns JSON 404 without input or protected data; every exception needs a justification comment. These regex checks do not prove runtime control flow, and commented-out code can fool them.
 
 - Test success, malformed input, missing resources, authentication/authorization failures, and response-field permissions.
 - Follow the existing direct-function testing pattern: call utilities and guards with plain event objects, mock only their selected runtime dependencies, and assert results, context and thrown errors. Use the existing real PostgreSQL integration tests for database behavior.

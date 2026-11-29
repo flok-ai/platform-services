@@ -30,6 +30,21 @@ test('planner creates/updates its own bound plan; coder reads its exact bound pl
   }
 })
 
+test('a reviewer can read its bound plan and see no other artifact', () => {
+  const reviewer: StepContext = {
+    ...contexts['coder-c1'],
+    role: 'reviewer',
+    inputs: [planP1, otherP1],
+  }
+  expect(canAccessArtifact(reviewer, planP1, 'read')).toBe(true)
+  expect(canAccessArtifact(reviewer, planP1, 'create')).toBe(false)
+  expect(canAccessArtifact(reviewer, planP1, 'update')).toBe(false)
+  expect(readableArtifactReferences(reviewer)).toStrictEqual([planP1])
+  expect(isArtifactVisible(reviewer, otherP1)).toBe(false)
+  expect(isArtifactVisible(reviewer, planP2)).toBe(false)
+  expect(isArtifactVisible(reviewer, planRunB)).toBe(false)
+})
+
 test('a reference is not a permission: other names, runs and steps grant nothing', () => {
   for (const reference of [
     otherP1,

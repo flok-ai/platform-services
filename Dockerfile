@@ -17,9 +17,7 @@ WORKDIR /app
 COPY --from=build /app/.output ./.output
 # Read at startup by the migrations plugin, relative to WORKDIR.
 COPY server/db/migrations ./server/db/migrations
-COPY --chmod=755 scripts/entrypoint.sh /usr/local/bin/platform-services-entrypoint
 EXPOSE 3000
 # The node user (UID 1000) is provided by the base image; files above stay root-owned and read-only to it.
 USER node
-ENTRYPOINT ["/usr/local/bin/platform-services-entrypoint"]
 CMD ["node", ".output/server/index.mjs"]
