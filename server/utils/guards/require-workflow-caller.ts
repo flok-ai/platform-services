@@ -4,6 +4,7 @@
  */
 import { createError, getHeader } from 'h3'
 import type { H3Event } from 'h3'
+import { stepRoleSchema } from '../../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepRole } from '../../../shared/utils/zod-schemas/run.schema.ts'
 import { createKubernetesAdapters, KubernetesDependencyError } from '../auth/kubernetes-adapters.utils.ts'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
@@ -40,8 +41,10 @@ export async function requireWorkflowCaller(event: H3Event): Promise<WorkflowCal
         message: 'Unauthorized',
       })
     }
-    const role = identity.serviceAccount
-    if (identity.namespace !== 'agents' || (role !== 'planner' && role !== 'coder' && role !== 'reviewer' && role !== 'foreman')) {
+    const role = identity.serviceAccount === 'foreman'
+      ? 'foreman'
+      : stepRoleSchema.safeParse(identity.serviceAccount).data
+    if (identity.namespace !== 'agents' || !role) {
       logSecurityEvent(event, 'invalid_workflow_role')
       throw createError({
         statusCode: 403,

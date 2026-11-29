@@ -77,6 +77,8 @@ The [artifact API](./docs/api/README.md) and [artifact plan](./docs/plans/artifa
 
 Each artifact route awaits `requireStepContext`. The guard verifies a projected Kubernetes ServiceAccount token with audience `platform-services`, matches the reviewed identity to the live pod in `agents`, and finds the run from its Workflow owner UID. Foreman registers the Workflow through `POST /api/runs`. Planner, coder and reviewer pods get their own step records on their first authenticated call. [Authentication contract](./docs/api/implementation.md#run-creation-and-authentication)
 
+A run permits one planner record. A planner retry that starts a pod with a new Argo node ID is rejected.
+
 `shared/utils/zod-schemas/` is the schema source of truth. `npm run generate:artifact-openapi` generates `docs/api/artifact.openapi.json` from those schemas and the HTTP definitions in `scripts/openapi/artifact-http.ts`; edit those sources, not the JSON. See the [schema workflow](./docs/api/implementation.md#schema-workflow).
 
 ### Database
