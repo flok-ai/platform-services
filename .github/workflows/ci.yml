@@ -62,7 +62,7 @@ jobs:
       - name: Qlty check
         env:
           QLTY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
-        run: qlty check --upstream "$QLTY_BASE" --skip eslint --no-fix
+        run: qlty check --upstream "$QLTY_BASE" --no-fix
       - name: Check guidance
         run: npm run check:guidance
       - name: Contract tests
