@@ -54,6 +54,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - uses: qltysh/qlty-action/install@v2
+      # Compare against the PR base so Qlty reports on the PR’s changes.
       - name: Qlty smells
         env:
           QLTY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
