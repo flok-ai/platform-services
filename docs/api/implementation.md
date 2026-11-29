@@ -6,7 +6,7 @@ See the [API overview](./README.md) for operations, access policy, and POC assum
 
 Each route under `server/api/artifacts/` runs, in order:
 
-1. `await requireStepContext(event)`: authenticate the Bearer token plus `X-Run-Id`/`X-Step-Id` against stored run creation and step role, check expiry, and establish `event.context.step`. Invalid credentials always return generic 401; missing configuration returns 503.
+1. `await requireStepContext(event)` verifies the pod credential, resolves the registered Workflow run and finds or creates the caller’s step. It sets `event.context.step` with role-derived bindings.
 2. Validate the body and `id` route parameter with the strict [Zod schemas](../../shared/utils/zod-schemas/index.ts); 400 on failure, with `z.flattenError()` output in `data`. h3 rejects malformed JSON with 400.
 3. [`requireArtifactConfiguration(event)`](../../server/utils/guards/require-artifact-configuration.ts): 503 unless the database URL and storage settings are configured.
 4. [`requireArtifactAccess`](../../server/utils/guards/require-artifact-access.ts) for routes with an ID, or `requireArtifactPermission` for registration: 404 or 403 as below.
@@ -19,15 +19,13 @@ Each route under `server/api/artifacts/` runs, in order:
 
 ## Run creation and authentication
 
-`POST /api/runs` explicitly calls `requireAdminToken` first. The admin Bearer credential is compared using constant-time comparison of fixed-length SHA-256 digests. No body is consumed. Missing admin configuration returns 503; missing or invalid admin credentials return the same 401.
+Each request presents a projected ServiceAccount Bearer token with audience `platform-services`. TokenReview must authenticate it for that audience and identify a pod-bound ServiceAccount in `agents`. Platform Services fetches the pod and verifies its UID and ServiceAccount against the review. Its controlling Argo Workflow owner supplies the Workflow UID.
 
-After validating private signing/database configuration, the route inserts a run and one step of each role in a transaction. It returns 201 with `Cache-Control: no-store`, `runId`, a shared UTC `expiresAt`, and `steps.planner` / `steps.coder` credentials (`stepId`, `token`). Tokens are not persisted. The signing key is never returned.
+Only `foreman` may register a run with `POST /api/runs`. The body carries `workflowType`, `repository` (owner/repo), `issueNumber`, and `stepModels` (step names to model names). Foreman reads workflow type from the Workflow template label. The endpoint returns 201 with `{ "runId": "…" }` and `Cache-Control: no-store`. Repeating registration returns the original ID and preserves the original metadata.
 
-Each step token is HMAC-SHA256 lowercase hex over the JSON tuple `[runId, createdAt.toISOString(), "step:" + stepId, sortedActions]`. Planner actions are `create/update`; coder actions are `read`. Verification uses `timingSafeEqual`. Expiry is measured from the stored run timestamp, defaults to 15 minutes, and includes the exact deadline. Changing the key invalidates existing tokens; changing the configured window changes their effective deadlines. Issuance and verification must use the same settings.
+Planner, coder and reviewer pods need a registered run and a nonempty `workflows.argoproj.io/node-id` annotation. The first authenticated call creates a step keyed by run and node ID. The verified ServiceAccount determines the role. A conflicting role for an existing node is rejected. The first planner owns the run’s plan. Coders and reviewers read it once a planner record exists.
 
-The step guard makes one database query per authenticated request. It rejects steps outside the selected run, invalid signatures, expiry, and workflow shapes other than exactly one planner and one coder. Planner outputs its own `plan`; coder reads that plan. Context is established only after successful verification and existing context validation.
-
-Authentication failures and artifact 403s each emit one `security` event with a reason, request metadata, and allowlisted validated IDs/actions. These events never include credentials, query strings or SAS URLs. Unknown IDs and invalid signatures have identical public 401 responses.
+Missing or invalid credentials return 401. A rejected namespace, role, pod match, node ID or unregistered Workflow returns 403. Kubernetes dependency failure returns 503.
 
 ## Step context and authorization
 
@@ -45,7 +43,7 @@ The `requireStepContext` guard establishes `event.context.step`:
 ```
 
 - `readStepContext` requires all bindings in the caller's run and outputs owned by its step. Context comes only from the guard's authentication, never unverified HTTP claims. The guard looks up stored run/step records and derives the fixed bindings. Fixed contexts are test-only.
-- [`canAccessArtifact`](../../server/utils/artifact/policy.utils.ts) applies the role policy to one exact reference and action: planners create and update their own `plan` outputs, coders read `plan` references among their bindings. Create and update stay distinct, mirroring Azure's `c`/`w` SAS permissions. Unknown tasks get nothing.
+- [`canAccessArtifact`](../../server/utils/artifact/policy.utils.ts) applies the role policy to one exact reference and action: planners create and update their own `plan` outputs, coders and reviewers read `plan` references among their bindings. Create and update stay distinct, mirroring Azure's `c`/`w` SAS permissions. Unknown tasks get nothing.
 - The `requireArtifactAccess` guard looks up an ID and sets `event.context.artifact`:
 
 ```ts
@@ -70,7 +68,7 @@ if (!canAccessArtifact(caller, record.reference, action))    → 403
 
 - PostgreSQL 17 with Drizzle/node-postgres. [Schema](../../server/db/schema.ts) and generated [migrations](../../server/db/migrations/) live under `server/db/`. One lazy `pg.Pool` (max 5) per Nitro process, shared with the readiness check through `useDB()`, closed on shutdown. Connecting or waiting for a free connection times out after 5 seconds. Idle connection errors are logged, not fatal.
 - `artifacts`: `id`, `producer_step_id`, `name`, `content_type`, `kind`, `title`, `description`, `state`, `size_bytes`, `sha256`, `details`, `created_at`, `updated_at`. Unique `(producer_step_id, name)`; `producer_step_id → steps(id) ON DELETE RESTRICT`; a CHECK ties state to the report columns: reserved has no size/hash/details, uploaded has size/hash, failed has neither size nor hash. No attempt, revision, SAS or blob-key columns.
-- Runs store immutable `created_at` timestamps; steps store a required `role` (`planner` or `coder`) and reference their run. Run creation inserts one planner and one coder atomically; no bindings table is stored. Lookups join `steps` so references carry the step's actual run; registration fails if the step is not in the caller's run.
+- Runs store a unique Workflow UID, registration metadata and immutable creation timestamp. Steps store the Argo node ID and role, reference their run, and are unique by run and node ID. A partial unique index permits at most one planner pod per run. Legacy rows retain their IDs and artifacts and have null Workflow UIDs and node IDs.
 - `created_at` is fixed. `updated_at` is set explicitly to `now()` by every accepted write (repeated POST or upload report); reads and denials leave it unchanged.
 - [Repository tests](../../tests/integration/artifact-repository.test.ts) run against a disposable database: constraints, run membership, stable IDs, metadata replacement, report replacement, timestamps and a fresh connection pool. [Guard tests](../../tests/integration/artifact-guards.test.ts) cover the planner-to-coder handoff and 404/403 decisions on stored artifacts.
 

@@ -73,9 +73,9 @@ Project knowledge belongs in repository documentation. Personal memories and oth
 
 ## Artifact service
 
-The [artifact API](./docs/api/README.md) and [artifact plan](./docs/plans/artifact-service.md) describe the service. Routes under `server/api/artifacts/` call explicit guards that apply the planner/coder policy, then plain Drizzle/PostgreSQL query and Azure user delegation SAS functions. Artifacts belong to steps and keep one ID/blob across retries. Bytes go directly between callers and Azure.
+The [artifact API](./docs/api/README.md) and [artifact plan](./docs/plans/artifact-service.md) describe the service. Routes under `server/api/artifacts/` call explicit guards that apply the planner, coder and reviewer policy, then plain Drizzle/PostgreSQL query and Azure user delegation SAS functions. Artifacts belong to pod step records. Repeated uploads from the same step reuse the artifact ID and blob. Bytes go directly between callers and Azure.
 
-Each route explicitly awaits `requireStepContext`, which authenticates HMAC step credentials against stored run/step records and constructs `event.context.step`. Admin-protected `POST /api/runs` creates one planner and one coder atomically, returning their tokens and a shared `expiresAt` (15 minutes by default). See the [authentication contract](./docs/api/implementation.md#run-creation-and-authentication). The dev context stub has been removed.
+Each artifact route awaits `requireStepContext`. The guard verifies a projected Kubernetes ServiceAccount token with audience `platform-services`, matches the reviewed identity to the live pod in `agents`, and finds the run from its Workflow owner UID. Foreman registers the Workflow through `POST /api/runs`. Planner, coder and reviewer pods get their own step records on their first authenticated call. [Authentication contract](./docs/api/implementation.md#run-creation-and-authentication)
 
 `shared/utils/zod-schemas/` is the schema source of truth. `npm run generate:artifact-openapi` generates `docs/api/artifact.openapi.json` from those schemas and the HTTP definitions in `scripts/openapi/artifact-http.ts`; edit those sources, not the JSON. See the [schema workflow](./docs/api/implementation.md#schema-workflow).
 
@@ -99,9 +99,6 @@ A production build (`npm run preview`, the container image) applies pending migr
 | --- | --- |
 | `NUXT_DATABASE_URL` | PostgreSQL connection string |
 | `NUXT_DATABASE_ENTRA_AUTH` | Set to `true` to use an Entra token for PostgreSQL; defaults to `false` (URL password) |
-| `NUXT_HMAC_KEY` | Private server-side HMAC signing secret; required for step authentication and issuance |
-| `NUXT_HMAC_TOKEN_EXPIRY_MINUTES` | Positive finite step-token lifetime from run creation; defaults to 15 minutes |
-| `NUXT_ADMIN_TOKEN` | Private admin Bearer credential for `POST /api/runs` |
 | `NUXT_ARTIFACT_STORAGE_ACCOUNT_URL` | Blob service endpoint, e.g. `https://<account>.blob.core.windows.net` |
 | `NUXT_ARTIFACT_STORAGE_CONTAINER` | Container name; defaults to `artifacts` |
 | `NUXT_LOG_LEVEL` | pino log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`); defaults to `info`. Unknown values fall back to `info` with a warning |
@@ -131,49 +128,11 @@ For a manual check on your development machine (with Azure CLI installed):
 
 Expect HTTP 200 with `checks["postgres:connection"][0].status` equal to `pass`. This proves the current connection can execute `select 1`; it does not verify cluster workload identity or schema/migration permissions. The Azure check is human-run; for cluster migrations and deployment, see [Deployment](#deployment).
 
-### Trying the artifact routes locally
+### Testing authenticated routes
 
-Set `NUXT_DATABASE_URL`, `NUXT_HMAC_KEY` and `NUXT_ADMIN_TOKEN` in your local `.env`, alongside the Azure settings above. Generate separate random signing/admin secrets; neither belongs in source control. Optional `NUXT_HMAC_TOKEN_EXPIRY_MINUTES` defaults to 15. `NUXT_PUBLIC_ENVIRONMENT` no longer enables authentication bypasses.
+Local tests use mock TokenReview and pod lookups. Start disposable PostgreSQL with `npm run db:up` and run `npm run test:db` to exercise registration, per-pod steps, and artifact guard behavior. `npm run test:unit` covers guard denials and the HTTP contract without cluster or database access.
 
-For the #41 migration, discard old disposable local data with `npm run db:down` before starting PostgreSQL again: old steps have no trustworthy role to backfill. Do not apply this migration to a populated shared database.
-
-```bash
-npm run db:up
-NUXT_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm run db:migrate
-npm run dev
-```
-
-In another terminal, use the admin token to create a run (no request body):
-
-```bash
-curl -X POST localhost:3000/api/runs -H "Authorization: Bearer $NUXT_ADMIN_TOKEN"
-```
-
-The 201 response has `runId`, UTC `expiresAt`, and `steps.planner` / `steps.coder`, each containing `stepId` and `token`. Both tokens expire together. Set `RUN_ID`, `PLANNER_STEP_ID`, `PLANNER_TOKEN`, `CODER_STEP_ID` and `CODER_TOKEN` from that response in your shell. Keep credentials private. These requests assume the shell has the admin variable set; Nuxt loading `.env` does not export it into your terminal.
-
-```bash
-# Planner: register, upload to the returned SAS URL, then report the upload.
-curl -X POST localhost:3000/api/artifacts \
-  -H "Authorization: Bearer $PLANNER_TOKEN" -H "X-Run-Id: $RUN_ID" -H "X-Step-Id: $PLANNER_STEP_ID" \
-  -H 'Content-Type: application/json' -d '{"name":"plan","contentType":"text/plain"}'
-curl -X PUT "<upload.url>" -H 'x-ms-blob-type: BlockBlob' -H 'Content-Type: text/plain' --data-binary @plan.txt
-curl -X PUT localhost:3000/api/artifacts/<id> \
-  -H "Authorization: Bearer $PLANNER_TOKEN" -H "X-Run-Id: $RUN_ID" -H "X-Step-Id: $PLANNER_STEP_ID" \
-  -H 'Content-Type: application/json' -d '{"state":"uploaded","sizeBytes":<size>,"sha256":"<hex>"}'
-
-# Coder: discover, read metadata, get a download SAS, download.
-curl localhost:3000/api/artifacts \
-  -H "Authorization: Bearer $CODER_TOKEN" -H "X-Run-Id: $RUN_ID" -H "X-Step-Id: $CODER_STEP_ID"
-curl localhost:3000/api/artifacts/<id> \
-  -H "Authorization: Bearer $CODER_TOKEN" -H "X-Run-Id: $RUN_ID" -H "X-Step-Id: $CODER_STEP_ID"
-curl localhost:3000/api/artifacts/<id>/sas \
-  -H "Authorization: Bearer $CODER_TOKEN" -H "X-Run-Id: $RUN_ID" -H "X-Step-Id: $CODER_STEP_ID"
-curl "<url>" -o downloaded.txt
-```
-
-Missing, malformed, expired or mismatched step credentials all return generic 401. Coder upload reports for the visible planner artifact return 403; registration still targets the caller's own slot, which is invisible to a coder and therefore returns 404. Missing authentication configuration returns 503. A new run is needed after token expiry; there is no renewal endpoint.
-
-Verified locally on 2026-11-10 (#41) against the production build, disposable PostgreSQL 17 and the configured `local-dev` Azure container: admin run issuance, planner upload/report, coder discovery and byte-for-byte download, invalid admin and wrong-step 401s, coder report 403, and actual expiry using a shortened window. Each tested rejection emitted exactly one security event; captured logs and error responses contained no test credentials or SAS URLs. The temporary blob was deleted. Automated coverage remains direct Vitest unit/guard tests and PostgreSQL integration tests; HTTP flows are checked manually. The proposed additional HTTP testing layer (#42) was declined. Cluster execution is unverified.
+Live requests come from Workflow pods in `agents` that mount their own projected tokens. Foreman passes the workflow type from the controller-assigned Workflow template label, repository, issue number and step models. Subsequent pods send their own Bearer token. The coordinated live check is tracked in [flok#41](https://github.com/flok-ai/flok/issues/41).
 
 ### Logging and readiness
 
@@ -217,24 +176,24 @@ The service runs in the AKS `platform` namespace as Deployment and ClusterIP Ser
 
 | Piece | Owner |
 | --- | --- |
-| [Dockerfile](./Dockerfile), [entrypoint](./scripts/entrypoint.sh), [manifests/](./manifests/) | This repository |
-| ServiceAccount `platform-services` (workload identity for `platform-services-mi`), database role, Blob and Key Vault grants | Terraform, infrastructure repository |
-| SecretProviderClass `platform-services-secrets`, federated credential for this repository's `production` environment | Infrastructure repository |
+| [Dockerfile](./Dockerfile), [manifests/](./manifests/) | This repository |
+| ServiceAccount `platform-services` (workload identity for `platform-services-mi`), database role, Blob grants and Kubernetes authentication RBAC | Terraform, infrastructure repository |
+| Federated credential for this repository's `production` environment | Infrastructure repository |
 
 ### Image
 
-The image holds only the Nitro output and the generated migrations, runs as the base image's `node` user, and reads `NUXT_ADMIN_TOKEN` and `NUXT_HMAC_KEY` at startup from the CSI-mounted files `/mnt/secrets/platform-services-admin-token` and `/mnt/secrets/platform-services-hmac-key`. [.dockerignore](./.dockerignore) is an allowlist, so `.env` files and other local credentials never reach the build context. To build and run it locally against the disposable database:
+The image holds the Nitro output and generated migrations and runs as the base image’s `node` user. The Deployment adds the mounted Kubernetes CA to Node’s trust store. The service needs `tokenreviews: create` and `pods: get` in `agents`. [.dockerignore](./.dockerignore) is an allowlist, so `.env` files and other local credentials never reach the build context. To build and run it locally against the disposable database:
 
 ```bash
 docker build -t platform-services:check .
 npm run db:up
-docker run --rm --network host -v "$PWD/tmp/secrets:/mnt/secrets:ro" \
+docker run --rm --network host \
   -e NUXT_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres \
   -e NUXT_ARTIFACT_STORAGE_ACCOUNT_URL=https://<account>.blob.core.windows.net \
   platform-services:check
 ```
 
-`tmp/secrets/` holds the two secret files, named as above. `--network host` works on Linux; on Docker Desktop, use `host.docker.internal` in the database URL with `-p 3000:3000` instead.
+`--network host` works on Linux; on Docker Desktop, use `host.docker.internal` in the database URL with `-p 3000:3000` instead.
 
 ### Publish
 

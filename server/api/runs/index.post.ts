@@ -1,35 +1,32 @@
-import { requireAdminToken } from '#server/utils/guards/require-admin-token'
-import { requireStepTokenConfiguration } from '#server/utils/auth/configuration.utils'
-import { signStepToken, stepTokenExpiresAt } from '#server/utils/auth/step-token.utils'
-import { createRun } from '#server/utils/run/repository.utils'
-import { useDB } from '#server/db/use-db'
-import type { CreateRunResponse } from '#shared/utils/zod-schemas/run.schema'
+import { createError, defineEventHandler, readValidatedBody, setResponseHeader, setResponseStatus } from 'h3'
+import { z } from 'zod'
+import { requireWorkflowCaller } from '#server/utils/guards/require-workflow-caller.ts'
+import { createRun } from '#server/utils/run/repository.utils.ts'
+import { useDB } from '#server/db/use-db.ts'
+import { logSecurityEvent } from '#server/utils/log-security-event.utils.ts'
+import { createRunRequestSchema } from '#shared/utils/zod-schemas/run.schema.ts'
+import type { CreateRunResponse } from '#shared/utils/zod-schemas/run.schema.ts'
 
-// Create the fixed planner/coder run and issue opaque, equally expiring step credentials.
+// Register the verified Workflow once and return only its stored run ID.
 export default defineEventHandler(async (event): Promise<CreateRunResponse> => {
-  requireAdminToken(event)
-  const { key, expiryMinutes } = requireStepTokenConfiguration(event)
+  const caller = await requireWorkflowCaller(event)
+  if (caller.role !== 'foreman') {
+    logSecurityEvent(event, 'foreman_required')
+    throw createError({
+      statusCode: 403,
+      message: 'Forbidden',
+    })
+  }
+  const result = await readValidatedBody(event, input => createRunRequestSchema.safeParse(input))
+  if (!result.success) {
+    throw createError({
+      statusCode: 400,
+      message: 'Invalid request',
+      data: z.flattenError(result.error),
+    })
+  }
+  const runId = await createRun(useDB(), caller.workflowUid, result.data)
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const run = await createRun(useDB())
-  const credential = (role: 'planner' | 'coder') => {
-    const step = run.steps.find(step => step.role === role)!
-    return {
-      stepId: step.id,
-      token: signStepToken(key, {
-        runId: run.id,
-        createdAt: run.createdAt,
-        stepId: step.id,
-        role,
-      }),
-    }
-  }
   setResponseStatus(event, 201)
-  return {
-    runId: run.id,
-    expiresAt: stepTokenExpiresAt(run.createdAt, expiryMinutes).toISOString(),
-    steps: {
-      planner: credential('planner'),
-      coder: credential('coder'),
-    },
-  }
+  return { runId }
 })

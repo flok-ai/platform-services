@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
 import type { H3Event } from 'h3'
 import type { Database } from '../../server/db/connection.ts'
 import { createRun } from '../../server/utils/run/repository.utils.ts'
-import { signStepToken } from '../../server/utils/auth/step-token.utils.ts'
 import { requireStepContext } from '../../server/utils/guards/require-step-context.ts'
 import { requireArtifactAccess } from '../../server/utils/guards/require-artifact-access.ts'
 import { upsertArtifact } from '../../server/utils/artifact/repository.utils.ts'
@@ -11,12 +11,13 @@ import { createTestDatabase } from './support/database.ts'
 const shared = vi.hoisted(() => ({ db: undefined as Database | undefined }))
 const securityLog = vi.hoisted(() => vi.fn())
 vi.mock('../../server/db/use-db.ts', () => ({ useDB: () => shared.db }))
-vi.mock('nitropack/runtime', () => ({
-  useRuntimeConfig: () => ({
-    hmacKey: 'integration-key',
-    hmacTokenExpiryMinutes: 15,
-    databaseUrl: 'configured',
-  }),
+const adapters = vi.hoisted(() => ({
+  tokenValidator: vi.fn(),
+  podLookup: vi.fn(),
+}))
+vi.mock('../../server/utils/auth/kubernetes-adapters.utils.ts', async importOriginal => ({
+  ...await importOriginal<typeof import('../../server/utils/auth/kubernetes-adapters.utils.ts')>(),
+  createKubernetesAdapters: () => adapters,
 }))
 vi.mock('../../server/utils/log-security-event.utils.ts', () => ({ logSecurityEvent: securityLog }))
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -30,48 +31,49 @@ afterAll(async () => {
   await connection?.pool.end()
   await database?.drop()
 })
-const eventFor = (runId: string, stepId: string, token: string) => ({
-  node: {
-    req: {
-      headers: {
-        'authorization': `Bearer ${token}`,
-        'x-run-id': runId,
-        'x-step-id': stepId,
-      },
-    },
-  },
-  context: {},
-}) as unknown as H3Event
-
-test('stored roles authenticate planner/coder, enforce membership, and retain artifact policy', async () => {
-  const run = await createRun(connection.db)
-  const otherRun = await createRun(connection.db)
-  const planner = run.steps.find(step => step.role === 'planner')!
-  const coder = run.steps.find(step => step.role === 'coder')!
-  const token = (step: typeof planner) => signStepToken('integration-key', {
-    runId: run.id,
-    createdAt: run.createdAt,
-    stepId: step.id,
-    role: step.role,
+function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string) {
+  adapters.tokenValidator.mockResolvedValue({
+    authenticated: true,
+    audienceMatches: true,
+    namespace: 'agents',
+    serviceAccount: role,
+    podName: role,
+    podUid: role,
   })
-  const producer = eventFor(run.id, planner.id, token(planner))
+  adapters.podLookup.mockResolvedValue({
+    uid: role,
+    serviceAccount: role,
+    workflowUid,
+    annotations: { 'workflows.argoproj.io/node-id': role },
+  })
+  return {
+    node: { req: { headers: { authorization: 'Bearer projected-token' } } },
+    context: {},
+  } as unknown as H3Event
+}
+
+test('verified pod roles create steps and enforce plan access', async () => {
+  const workflowUid = randomUUID()
+  await createRun(connection.db, workflowUid, {
+    workflowType: 'initial-release',
+    repository: 'flok-ai/platform-services',
+    issueNumber: 69,
+    stepModels: {},
+  })
+  const producer = eventFor('planner', workflowUid)
   await requireStepContext(producer)
   const reference = producer.context.step!.outputs[0]!
   const { record } = await upsertArtifact(connection.db, reference, { contentType: 'text/plain' })
-  const consumer = eventFor(run.id, coder.id, token(coder))
-  await requireStepContext(consumer)
-  expect(consumer.context.step!.inputs).toEqual([reference])
-  await requireArtifactAccess(consumer, record.id, () => 'read')
-  securityLog.mockClear()
-  await expect(requireArtifactAccess(consumer, record.id, () => 'update')).rejects.toMatchObject({ statusCode: 403 })
-  expect(securityLog).toHaveBeenCalledTimes(1)
-  for (const event of [eventFor(run.id, coder.id, token(planner)), eventFor(otherRun.id, planner.id, token(planner))]) {
+  for (const role of ['coder', 'reviewer'] as const) {
+    const consumer = eventFor(role, workflowUid)
+    await requireStepContext(consumer)
+    expect(consumer.context.step!.inputs).toEqual([reference])
+    await requireArtifactAccess(consumer, record.id, () => 'read')
     securityLog.mockClear()
-    await expect(requireStepContext(event)).rejects.toMatchObject({
-      statusCode: 401,
-      message: 'Unauthorized',
-    })
-    expect(event.context.step).toBeUndefined()
+    await expect(requireArtifactAccess(consumer, record.id, () => 'update')).rejects.toMatchObject({ statusCode: 403 })
     expect(securityLog).toHaveBeenCalledTimes(1)
   }
+  const orphan = eventFor('coder', randomUUID())
+  await expect(requireStepContext(orphan)).rejects.toMatchObject({ statusCode: 403 })
+  expect(orphan.context.step).toBeUndefined()
 })

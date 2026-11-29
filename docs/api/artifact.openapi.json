@@ -3,7 +3,7 @@
   "info": {
     "title": "Artifact service contract",
     "version": "0.6.0",
-    "description": "One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders read bound plans. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro's createError() JSON."
+    "description": "One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro's createError() JSON."
   },
   "x-step-context": {
     "location": "event.context.step",
@@ -23,16 +23,30 @@
         "tags": [
           "Runs"
         ],
-        "summary": "Create a planner/coder run and issue step credentials",
-        "description": "Admin-only. No request body is consumed. Creates one planner and one coder atomically. Both opaque HMAC tokens expire at expiresAt, measured from stored run creation (default 15 minutes). The signing key stays server-side.",
-        "security": [
-          {
-            "AdminBearer": []
+        "summary": "Register a Workflow run",
+        "description": "Foreman only. Repeated registration of the same Workflow UID returns the original run ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunRequest"
+              },
+              "example": {
+                "workflowType": "initial-release",
+                "repository": "flok-ai/platform-services",
+                "issueNumber": 69,
+                "stepModels": {
+                  "planner": "example-model",
+                  "coder": "example-model"
+                }
+              }
+            }
           }
-        ],
+        },
         "responses": {
           "201": {
-            "description": "Created",
+            "description": "Run registered",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -49,24 +63,33 @@
                   "$ref": "#/components/schemas/CreateRunResponse"
                 },
                 "example": {
-                  "runId": "10000000-0000-4000-8000-000000000001",
-                  "expiresAt": "2026-11-10T10:15:00.000Z",
-                  "steps": {
-                    "planner": {
-                      "stepId": "20000000-0000-4000-8000-000000000001",
-                      "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                    },
-                    "coder": {
-                      "stepId": "20000000-0000-4000-8000-000000000002",
-                      "token": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-                    }
-                  }
+                  "runId": "10000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or route parameter; `data` holds z.flattenError() output",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "401": {
             "description": "Missing, malformed, expired or invalid credentials; always a generic Unauthorized response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,7 +109,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -101,24 +124,6 @@
     "/api/artifacts": {
       "post": {
         "operationId": "createArtifact",
-        "parameters": [
-          {
-            "name": "X-Run-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
-          {
-            "name": "X-Step-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          }
-        ],
         "tags": [
           "Artifacts"
         ],
@@ -227,7 +232,7 @@
             }
           },
           "403": {
-            "description": "Artifact is visible to the caller, but the requested action is not permitted",
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
             "content": {
               "application/json": {
                 "schema": {
@@ -257,7 +262,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -270,24 +275,6 @@
       },
       "get": {
         "operationId": "listArtifacts",
-        "parameters": [
-          {
-            "name": "X-Run-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
-          {
-            "name": "X-Step-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          }
-        ],
         "tags": [
           "Artifacts"
         ],
@@ -329,6 +316,16 @@
               }
             }
           },
+          "403": {
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected database or storage failure",
             "content": {
@@ -340,7 +337,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -361,22 +358,6 @@
         "summary": "Update upload status",
         "description": "Report the outcome of the direct upload to Azure: `uploaded` with its size and SHA-256, or `failed`. Optional `details` carry free text, for example a short summary of why the upload failed. Each report replaces the previous state, size, hash and details (omitted details are cleared); no history. Uploaded bytes are not verified. Maximum reported size: 1,000,000 bytes.",
         "parameters": [
-          {
-            "name": "X-Run-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
-          {
-            "name": "X-Step-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
           {
             "name": "id",
             "in": "path",
@@ -438,7 +419,7 @@
             }
           },
           "403": {
-            "description": "Artifact is visible to the caller, but the requested action is not permitted",
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
             "content": {
               "application/json": {
                 "schema": {
@@ -468,7 +449,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -486,22 +467,6 @@
         ],
         "summary": "Read artifact (without SAS)",
         "parameters": [
-          {
-            "name": "X-Run-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
-          {
-            "name": "X-Step-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
           {
             "name": "id",
             "in": "path",
@@ -555,7 +520,7 @@
             }
           },
           "403": {
-            "description": "Artifact is visible to the caller, but the requested action is not permitted",
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
             "content": {
               "application/json": {
                 "schema": {
@@ -585,7 +550,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -606,22 +571,6 @@
         "summary": "Request download SAS URL",
         "description": "Issue a read SAS for the current blob; 409 unless the latest report is a successful upload.",
         "parameters": [
-          {
-            "name": "X-Run-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
-          {
-            "name": "X-Step-Id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Uuid"
-            }
-          },
           {
             "name": "id",
             "in": "path",
@@ -679,7 +628,7 @@
             }
           },
           "403": {
-            "description": "Artifact is visible to the caller, but the requested action is not permitted",
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
             "content": {
               "application/json": {
                 "schema": {
@@ -719,7 +668,7 @@
             }
           },
           "503": {
-            "description": "Authentication or artifact service is not configured",
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -737,73 +686,52 @@
       "StepBearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Opaque HMAC-SHA256 hex token issued by POST /api/runs; requires X-Run-Id and X-Step-Id."
-      },
-      "AdminBearer": {
-        "type": "http",
-        "scheme": "bearer",
-        "description": "Server-configured admin token, used only to create runs."
+        "description": "Projected Kubernetes ServiceAccount token with audience platform-services."
       }
     },
     "schemas": {
+      "CreateRunRequest": {
+        "type": "object",
+        "properties": {
+          "workflowType": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+\\/[A-Za-z0-9_.-]+$"
+          },
+          "issueNumber": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647
+          },
+          "stepModels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "workflowType",
+          "repository",
+          "issueNumber",
+          "stepModels"
+        ],
+        "additionalProperties": false
+      },
       "CreateRunResponse": {
         "type": "object",
         "properties": {
           "runId": {
             "$ref": "#/components/schemas/Uuid"
-          },
-          "expiresAt": {
-            "$ref": "#/components/schemas/UtcInstant"
-          },
-          "steps": {
-            "type": "object",
-            "properties": {
-              "planner": {
-                "type": "object",
-                "properties": {
-                  "stepId": {
-                    "$ref": "#/components/schemas/Uuid"
-                  },
-                  "token": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{64}$"
-                  }
-                },
-                "required": [
-                  "stepId",
-                  "token"
-                ],
-                "additionalProperties": false
-              },
-              "coder": {
-                "type": "object",
-                "properties": {
-                  "stepId": {
-                    "$ref": "#/components/schemas/Uuid"
-                  },
-                  "token": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{64}$"
-                  }
-                },
-                "required": [
-                  "stepId",
-                  "token"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "planner",
-              "coder"
-            ],
-            "additionalProperties": false
           }
         },
         "required": [
-          "runId",
-          "expiresAt",
-          "steps"
+          "runId"
         ],
         "additionalProperties": false
       },

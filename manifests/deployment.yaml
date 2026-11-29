@@ -1,7 +1,6 @@
 ---
 # Apply with `make deploy`; see README "Deployment". ${...} values come from manifests/.env.
-# Terraform owns the ServiceAccount (annotated for platform-services-mi); the infrastructure
-# repository owns the SecretProviderClass platform-services-secrets.
+# Terraform owns the ServiceAccount (annotated for platform-services-mi).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -40,6 +39,8 @@ spec:
             - name: http
               containerPort: 3000
           env:
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
             - name: NUXT_DATABASE_ENTRA_AUTH
               value: "true"
             - name: NUXT_DATABASE_URL
@@ -48,14 +49,6 @@ spec:
               value: ${ARTIFACT_STORAGE_ACCOUNT_URL}
             - name: NUXT_ARTIFACT_STORAGE_CONTAINER
               value: ${ARTIFACT_STORAGE_CONTAINER}
-            # 15 minutes is the deliberate default: a run that outlives its token fails instead of spending more.
-            - name: NUXT_HMAC_TOKEN_EXPIRY_MINUTES
-              value: "15"
-          # NUXT_ADMIN_TOKEN and NUXT_HMAC_KEY are read from these files by the image entrypoint.
-          volumeMounts:
-            - name: secrets
-              mountPath: /mnt/secrets
-              readOnly: true
           readinessProbe:
             httpGet:
               path: /readyz
@@ -73,10 +66,3 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
-      volumes:
-        - name: secrets
-          csi:
-            driver: secrets-store.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: platform-services-secrets
