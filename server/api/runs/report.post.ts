@@ -38,7 +38,8 @@ export default defineEventHandler(async (event): Promise<CreateRunResponse> => {
   }
 
   const report = result.data
-  if (report.prUrl && report.prUrl.split('/').slice(3, 5).join('/') !== run.repository) {
+  const prRepository = report.prUrl?.split('/').slice(3, 5).join('/')
+  if (prRepository && prRepository.toLowerCase() !== run.repository?.toLowerCase()) {
     throw createError({
       statusCode: 400,
       message: 'Invalid request',

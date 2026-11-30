@@ -163,7 +163,7 @@ test('run reporting honors authentication failures before reading input', async 
   expect(findRunForReport).not.toHaveBeenCalled()
 })
 
-test('run reporting validates input and repository before recording the first report', async () => {
+test('run reporting validates input and matches the repository case-insensitively before recording', async () => {
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role: 'run-reporter',
     model: null,
@@ -183,7 +183,7 @@ test('run reporting validates input and repository before recording the first re
   expect(findRunForReport).toHaveBeenCalledWith({}, workflowUid)
   vi.mocked(findRunForReport).mockResolvedValue({
     id: runId,
-    repository: payload.repository,
+    repository: 'Flok-AI/Platform-Services',
   })
   await expect(submit({
     ...runReport,
