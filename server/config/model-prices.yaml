@@ -2,9 +2,9 @@
 # Tool calls and their results count as conversation tokens. Per-call fees,
 # priority modes and infrastructure costs are outside this estimate.
 # Use Vercel AI Gateway standard rates and its model IDs, matching GOOSE_MODEL
+# and the flok-ai.com/model pod annotation. All four token rates are required.
 # Exact cache rates: https://ai-gateway.vercel.sh/v1/models
 # Cache-write billing: https://vercel.com/i/prompt-caching-across-providers
-# and the flok-ai.com/model pod annotation. All four token rates are required.
 # Costs are stored at report time and never recalculated. Update the price and
 # checked date together. Git history shows when each price changed.
 models:
