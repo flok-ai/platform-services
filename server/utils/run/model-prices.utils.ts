@@ -34,12 +34,13 @@ export function estimateStepCost(model: string | null, usage: StepReportRequest[
   }
   const price = modelPrices[model]!
   const cacheRead = usage.cacheReadInputTokens ?? 0
-  // Goose v1.48.0 uses engine "openai" for every model in vercel_ai_gateway.json.
-  // Its formats/openai.rs get_usage copies prompt_tokens, including cache reads.
-  const standardInput = Math.max(0, (usage.inputTokens ?? 0) - cacheRead)
+  const cacheWrite = usage.cacheWriteInputTokens ?? 0
+  // Goose v1.48.0 Usage defines both cache counts as subsets of total input.
+  // https://github.com/block/goose/blob/v1.48.0/crates/goose-provider-types/src/conversation/token_usage.rs#L82-L94
+  const standardInput = Math.max(0, (usage.inputTokens ?? 0) - cacheRead - cacheWrite)
   const microUsd = standardInput * price.input
     + (usage.outputTokens ?? 0) * price.output
     + cacheRead * price.cacheRead
-    + (usage.cacheWriteInputTokens ?? 0) * price.cacheWrite
+    + cacheWrite * price.cacheWrite
   return String(microUsd / 1_000_000)
 }
