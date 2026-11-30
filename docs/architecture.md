@@ -42,6 +42,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 | Date / context | Decision and reason |
 | --- | --- |
 | 2026-11-30 / run reporting (#57) | Argo’s exit handler submits the final run outcome once via its own ServiceAccount, preserving the outcome after Workflow deletion and deriving the run cause from reported steps. |
+| 2026-11-30 / cache-write pricing (#74) | Price cache reads and writes as subsets of Goose input to avoid double-charging cache writes. The Codex cache-write rate equals the standard input rate. |
 | 2026-11-30 / step reporting (#56) | Store the first authenticated report per step and sum its rounded cost on the run in the same transaction. Use a startup-validated Vercel AI Gateway price table so costs remain independent of gateway APIs and reproducible from Git history. |
 | 2026-11-29 / ServiceAccount authentication (#69) | Match the reviewed pod UID and ServiceAccount and derive the run from its Workflow owner UID. Use run + Argo node ID for readable record attribution, accepting that a template author can override the annotation. The verified ServiceAccount sets permissions, and role collisions are rejected. |
 | 2026-11-21 / PostgreSQL integration coverage | Run PostgreSQL integration tests alongside unit tests in CI using a job-scoped PostgreSQL 17 service so Qlty includes repository coverage in the combined report. |
