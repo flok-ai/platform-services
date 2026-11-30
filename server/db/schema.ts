@@ -5,7 +5,8 @@
  */
 import { sql } from 'drizzle-orm'
 import { check, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import type { StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
+import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
+import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
@@ -25,8 +26,17 @@ export const runs = pgTable('runs', {
     precision: 12,
     scale: 6,
   }).notNull().default('0'),
+  status: text('status').$type<RunStatus>(),
+  durationSeconds: numeric('duration_seconds', {
+    precision: 10,
+    scale: 1,
+  }),
+  prUrl: text('pr_url'),
+  failures: jsonb('failures').$type<RunReportRequest['failures']>(),
+  reportedAt: timestamp('reported_at', { withTimezone: true }),
+  cause: text('cause').$type<StepFailureCause>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, table => [check('runs_status_check', sql`${table.status} IN (${sql.raw(runStatuses.map(status => `'${status}'`).join(', '))})`), check('runs_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`)])
 
 /** A step of a run: the producer that owns artifacts. Deleting a run with steps is restricted. */
 export const steps = pgTable('steps', {

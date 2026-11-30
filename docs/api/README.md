@@ -50,6 +50,14 @@ Repeated POSTs replace the descriptive metadata (last write wins; omitted option
 
 Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. The default report limits are 1,000,000 bytes for `plan` and 10,000,000 bytes for `transcript`. The limits apply to the reported size. The bytes go directly to Azure.
 
+## Run report
+
+`POST /api/runs/report` accepts the final Argo outcome from the exit handler’s pod-bound `run-reporter` ServiceAccount token in `agents`. The service uses the verified pod’s Workflow UID to find the registered run.
+
+Send `status` (`Succeeded`, `Failed`, or `Error`), non-negative `durationSeconds`, and `prUrl` (null or a GitHub pull request URL for the registered repository). Duration is stored to one decimal place, with a maximum input of 999,999,999.9 seconds. Send `failures` as an array of up to 50 Argo failure entries. An empty array is valid. Each entry includes `displayName`, `templateName`, `phase`, `message`, `podName`, and `finishedAt`. Text fields allow up to 2,000 characters and `finishedAt` accepts a UTC timestamp or null.
+
+The first report returns `200` with `{ "runId": "<uuid>" }`. Later valid reports return `409`. Invalid input or a repository mismatch returns `400`, invalid credentials return `401`, and a wrong role or unregistered Workflow returns `403`. A successful run stores a null cause. Other outcomes use the earliest reported non-null step cause by finish time, or `unclassified` when no such step exists.
+
 ## Step report
 
 For transcript uploads, register `{"name":"transcript","contentType":"application/json"}`, PUT the file to the SAS URL with the returned headers, then report its size and SHA-256. The step report is a separate request.

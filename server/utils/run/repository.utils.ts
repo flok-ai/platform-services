@@ -3,8 +3,8 @@
  * @module
  */
 import { randomUUID } from 'node:crypto'
-import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { CreateRunRequest, StepRole } from '../../../shared/utils/zod-schemas/run.schema.ts'
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import type { CreateRunRequest, RunReportRequest, StepRole } from '../../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepFailureCause, StepReportRequest } from '../../../shared/utils/zod-schemas/step-report.schema.ts'
 import { estimateStepCost } from './model-prices.utils.ts'
 import type { Database } from '../../db/connection.ts'
@@ -121,4 +121,41 @@ export async function recordStepReport(
     }
     return saved
   })
+}
+
+/**
+ * Look up a registered run for the verified Workflow and return its report scope.
+ * @param db - Application client or isolated test database.
+ * @param workflowUid - UID from the authenticated pod's Workflow owner reference.
+ * @returns The run ID and registered repository, or undefined if unregistered.
+ */
+export async function findRunForReport(db: Database, workflowUid: string) {
+  const [run] = await db.select({
+    id: runs.id,
+    repository: runs.repository,
+  }).from(runs).where(eq(runs.workflowUid, workflowUid))
+  return run
+}
+
+/**
+ * Save the first final report, deriving its cause from the earliest failed step.
+ * @param db - Application client or isolated test database.
+ * @param runId - ID of the authenticated Workflow's registered run.
+ * @param report - Validated report for the run's registered repository.
+ * @returns The stored run ID, or undefined when no row changed.
+ */
+export async function recordRunReport(db: Database, runId: string, report: RunReportRequest) {
+  const firstCause = db.select({ cause: steps.cause }).from(steps).where(and(
+    eq(steps.runId, runId),
+    isNotNull(steps.reportedAt),
+    isNotNull(steps.cause),
+  )).orderBy(asc(steps.finishedAt), asc(steps.id)).limit(1)
+
+  const [saved] = await db.update(runs).set({
+    ...report,
+    durationSeconds: String(report.durationSeconds),
+    reportedAt: new Date(),
+    cause: report.status === 'Succeeded' ? null : sql`coalesce((${firstCause}), 'unclassified')`,
+  }).where(and(eq(runs.id, runId), isNull(runs.reportedAt))).returning({ runId: runs.id })
+  return saved
 }

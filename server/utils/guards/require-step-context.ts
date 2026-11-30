@@ -28,7 +28,7 @@ export async function requireStepContext(event: H3Event) {
       message: 'Forbidden',
     })
   }
-  if (role === 'foreman' || !nodeId?.trim()) {
+  if (role === 'foreman' || role === 'run-reporter' || !nodeId?.trim()) {
     reject('invalid_step_pod')
   }
   const record = await findOrCreateStep(useDB(), workflowUid, nodeId, role)

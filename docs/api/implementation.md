@@ -23,6 +23,8 @@ Each request presents a projected ServiceAccount Bearer token with audience `pla
 
 Only `foreman` may register a run with `POST /api/runs`. The body carries `workflowType`, `repository` (owner/repo), `issueNumber`, and `stepModels` (step names to model names). Foreman reads workflow type from the Workflow template label. The endpoint returns 201 with `{ "runId": "…" }` and `Cache-Control: no-store`. Repeating registration returns the original ID and preserves the original metadata.
 
+Only the `run-reporter` ServiceAccount may submit the [final run report](./README.md#run-report). Its verified Workflow UID scopes the update, and it cannot establish step context.
+
 Planner, coder and reviewer pods need a registered run and a nonempty `workflows.argoproj.io/node-id` annotation. The first authenticated call creates a step keyed by run and node ID. The verified ServiceAccount determines the role. A conflicting role for an existing node is rejected. The first planner owns the run’s plan. Coders and reviewers read it once a planner record exists.
 
 Missing or invalid credentials return 401. A rejected namespace, role, pod match, node ID or unregistered Workflow returns 403. Kubernetes dependency failure returns 503.

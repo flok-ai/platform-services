@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createRunRequestSchema, createRunResponseSchema } from './run.schema.ts'
+import { createRunRequestSchema, createRunResponseSchema, runReportRequestSchema } from './run.schema.ts'
 
 const registration = {
   workflowType: 'initial-release',
@@ -33,5 +33,72 @@ test('returns only the run ID', () => {
   expect(createRunResponseSchema.safeParse({
     ...response,
     steps: {},
+  }).success).toBe(false)
+})
+
+const failure = {
+  displayName: 'coder',
+  templateName: 'coder',
+  phase: 'Failed',
+  message: 'Error (exit code 1)',
+  podName: 'coder-pod',
+  finishedAt: null,
+}
+const report = {
+  status: 'Failed',
+  durationSeconds: 734.2,
+  prUrl: null,
+  failures: [failure],
+}
+
+test('accepts Argo failure entries with UTC finish times or null', () => {
+  expect(runReportRequestSchema.parse(report)).toEqual(report)
+  expect(runReportRequestSchema.safeParse({
+    ...report,
+    failures: [
+      {
+        ...failure,
+        finishedAt: '2026-11-30T10:12:03Z',
+      },
+    ],
+  }).success).toBe(true)
+})
+
+test.each([
+  { status: 'Running' },
+  { durationSeconds: '734.2' },
+  { durationSeconds: 1000000000 },
+  { prUrl: 'https://github.com/flok-ai/platform-services/issues/57' },
+  { prUrl: 'https://github.com/flok-ai/platform-services/pull/57?foo=bar' },
+  { failures: Array.from({ length: 51 }, () => failure) },
+  {
+    failures: [
+      {
+        ...failure,
+        message: 'x'.repeat(2001),
+      },
+    ],
+  },
+  {
+    failures: [
+      {
+        ...failure,
+        finishedAt: '2026-11-30',
+      },
+    ],
+  },
+  {
+    failures: [
+      {
+        ...failure,
+        nodeId: 'client-value',
+      },
+    ],
+  },
+  { runId: 'client-value' },
+])('rejects invalid run report fields %j', (invalid) => {
+  expect(runReportRequestSchema.safeParse({
+    ...report,
+    ...invalid,
   }).success).toBe(false)
 })
