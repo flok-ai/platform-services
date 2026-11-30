@@ -11,6 +11,10 @@ export default defineNuxtConfig({
     databaseEntraAuth: false,
     artifactStorageAccountUrl: '',
     artifactStorageContainer: 'artifacts',
+    // Largest upload report accepted for a `plan` artifact, in bytes.
+    artifactMaxBytesPlan: 1000000,
+    // Largest upload report accepted for a `transcript` artifact, in bytes.
+    artifactMaxBytesTranscript: 10000000,
     logLevel: 'info',
     public: {
       // NUXT_PUBLIC_ENVIRONMENT. Not a secret: public values reach the client.

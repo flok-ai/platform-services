@@ -140,3 +140,31 @@ test('read scope follows declared bindings without assuming persistence', () => 
     producerStepId: stepIds.plannerP2,
   })).toBe(false)
 })
+
+test.each([
+  'planner',
+  'coder',
+  'reviewer',
+])('%s can write only its own transcript and cannot read it', (role) => {
+  const step = {
+    ...contexts['coder-c1'],
+    role,
+  }
+  const transcript = {
+    runId: step.runId,
+    producerStepId: step.stepId,
+    name: 'transcript',
+  }
+  expect(canAccessArtifact(step, transcript, 'create')).toBe(true)
+  expect(canAccessArtifact(step, transcript, 'update')).toBe(true)
+  expect(canAccessArtifact(step, transcript, 'read')).toBe(false)
+  expect(canAccessArtifact(step, transcript, 'delete' as ArtifactAction)).toBe(false)
+  expect(isArtifactVisible({
+    ...step,
+    stepId: planP1.producerStepId,
+  }, transcript)).toBe(false)
+  expect(readableArtifactReferences({
+    ...step,
+    inputs: [transcript],
+  })).toEqual([])
+})

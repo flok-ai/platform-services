@@ -115,8 +115,8 @@ export function buildArtifactHttpContract() {
     'openapi': '3.0.3',
     'info': {
       title: 'Artifact service contract',
-      version: '0.6.0',
-      description: 'One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro\'s createError() JSON.',
+      version: '0.7.0',
+      description: 'One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Each agent pod can upload its own write-only transcript and report its step once. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro\'s createError() JSON.',
     },
     'x-step-context': {
       location: 'event.context.step',
@@ -144,6 +144,38 @@ export function buildArtifactHttpContract() {
               runId: '10000000-0000-4000-8000-000000000001',
             }, 'Run registered', noStoreHeaders),
             ...errors(400, 401, 403, 500, 503),
+          },
+        },
+      },
+      '/api/steps/report': {
+        post: {
+          operationId: 'reportStep',
+          tags: ['Steps'],
+          summary: 'Report the caller’s step',
+          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. Model comes from the live pod annotation. The first report saves the cost estimate and adds it to the run total.',
+          requestBody: requestBody('StepReportRequest', {
+            startedAt: '2026-11-30T10:00:00Z',
+            finishedAt: '2026-11-30T10:05:12Z',
+            exitCode: 0,
+            usage: {
+              inputTokens: 12345,
+              outputTokens: 2345,
+              cacheReadInputTokens: 1000,
+              cacheWriteInputTokens: 0,
+            },
+          }),
+          responses: {
+            200: response('StepReportResponse', {
+              stepId: '20000000-0000-4000-8000-000000000001',
+              model: 'openai/gpt-5.2-codex',
+              costUsd: 0.052859,
+              cause: null,
+            }, 'Step reported'),
+            ...errors(400, 401, 403, 500, 503),
+            409: {
+              description: 'Step already reported. Its stored report and run total are unchanged.',
+              content: jsonMedia('ErrorResponse'),
+            },
           },
         },
       },
@@ -179,7 +211,7 @@ export function buildArtifactHttpContract() {
           operationId: 'completeArtifact',
           tags: artifactTags,
           summary: 'Update upload status',
-          description: 'Report the outcome of the direct upload to Azure: `uploaded` with its size and SHA-256, or `failed`. Optional `details` carry free text, for example a short summary of why the upload failed. Each report replaces the previous state, size, hash and details (omitted details are cleared); no history. Uploaded bytes are not verified. Maximum reported size: 1,000,000 bytes.',
+          description: 'Report the outcome of the direct upload to Azure: `uploaded` with its size and SHA-256, or `failed`. Optional `details` carry free text, for example a short summary of why the upload failed. Each report replaces the previous state, size, hash and details (omitted details are cleared); no history. Uploaded bytes are not verified. Default maximum reported sizes are 1,000,000 bytes for plan and 10,000,000 bytes for transcript. Both limits are configurable.',
           parameters: idParameter,
           requestBody: requestBody('CompleteArtifactRequest', examples.completeRequest),
           responses: {

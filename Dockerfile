@@ -17,6 +17,7 @@ WORKDIR /app
 COPY --from=build /app/.output ./.output
 # Read at startup by the migrations plugin, relative to WORKDIR.
 COPY server/db/migrations ./server/db/migrations
+COPY server/config/model-prices.yaml ./server/config/model-prices.yaml
 EXPOSE 3000
 # The node user (UID 1000) is provided by the base image; files above stay root-owned and read-only to it.
 USER node

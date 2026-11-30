@@ -27,6 +27,7 @@ export function sameArtifactReference(left: ArtifactRef, right: ArtifactRef): bo
  * Role access policy for one reference and action.
  * - `planner`: creates and updates its own `plan` outputs; reads nothing.
  * - `coder` and `reviewer`: read `plan` references among its inputs and outputs; writes nothing.
+ * - All three roles can create and update their own transcript, with no read access.
  * - Any other step role, or an invalid context: no access.
  *
  * Check {@link isArtifactVisible} first: a visible artifact with a missing action is a 403.
@@ -37,7 +38,15 @@ export function sameArtifactReference(left: ArtifactRef, right: ArtifactRef): bo
  */
 export function canAccessArtifact(step: StepContext, reference: ArtifactRef, action: ArtifactAction): boolean {
   // Fail closed even for typed values supplied by unvalidated JavaScript callers.
-  if (!readStepContext({ step }).ok || reference.name !== 'plan') {
+  if (!readStepContext({ step }).ok) {
+    return false
+  }
+  if (reference.name === 'transcript') {
+    return (action === 'create' || action === 'update')
+      && (step.role === 'planner' || step.role === 'coder' || step.role === 'reviewer')
+      && reference.runId === step.runId && reference.producerStepId === step.stepId
+  }
+  if (reference.name !== 'plan') {
     return false
   }
   if (step.role === 'planner') {

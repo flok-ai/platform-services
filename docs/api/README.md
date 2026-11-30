@@ -9,6 +9,7 @@ Workflow pods authenticate using their own projected Kubernetes ServiceAccount t
 | Request | Result |
 | --- | --- |
 | `POST /api/runs` | Foreman registers its Workflow using the workflow type, repository, issue number and step models. Returns 201 with the run ID and `Cache-Control: no-store`. Repeating registration returns the same ID. |
+| `POST /api/steps/report` | Store the authenticated agent pod’s first step report. Returns 200 with the step ID, model, USD cost estimate and failure cause. |
 | `POST /api/artifacts` | Register or re-register the caller's artifact and issue an upload SAS. 201 for a new artifact; otherwise 200. |
 | `PUT <upload SAS URL>` | Upload or overwrite directly in Azure. |
 | `PUT /api/artifacts/{id}` | Report the upload outcome: `uploaded` with size and SHA-256, or `failed`; optional `details`. Returns 200. |
@@ -23,11 +24,12 @@ The `requireStepContext` guard, called explicitly by every artifact route, estab
 
 | Caller | Permitted operations |
 | --- | --- |
-| Planner | Create/overwrite its own bound `plan` and report uploads. No metadata or download access. |
-| Coder or reviewer | Discover, inspect, and download bound plans. No writes. |
+| Planner | Create/overwrite its own bound `plan` or `transcript` and report uploads. No metadata or download access. |
+| Coder or reviewer | Discover, inspect, and download bound plans. Create or overwrite its own `transcript` and report its uploads. |
 | Other step roles | No access. |
 
 - A different step does not inherit ownership, even with the same step role.
+- No role may read a transcript. Its producer receives 403 on a read request. Other steps receive 404.
 - Missing artifact, or not visible (no granted action): 404. Visible but wrong action: 403. For example, a planner reading its own plan, or a coder reporting an upload.
 - Write responses contain acknowledgments, not stored metadata. Metadata/list responses never contain SAS URLs.
 
@@ -46,7 +48,26 @@ Repeated POSTs replace the descriptive metadata (last write wins; omitted option
 | `uploaded` | Latest report: upload succeeded | Yes | 200 |
 | `failed` | Latest report: upload failed | No | 409 |
 
-Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. Reported size is limited to **1 MB (1,000,000 bytes)**; the service does not verify uploaded bytes or enforce their actual size.
+Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. The default report limits are 1,000,000 bytes for `plan` and 10,000,000 bytes for `transcript`. The limits apply to the reported size. The bytes go directly to Azure.
+
+## Step report
+
+For transcript uploads, register `{"name":"transcript","contentType":"application/json"}`, PUT the file to the SAS URL with the returned headers, then report its size and SHA-256. The step report is a separate request.
+
+`POST /api/steps/report` takes UTC `startedAt` and `finishedAt` instants in order, an integer `exitCode` from 0 to 255, and `usage`. Use `null` usage if the export failed. Otherwise send `inputTokens`, `outputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens` as non-negative integers or null where Goose omitted the count. The live pod supplies its step identity and model. See the [OpenAPI examples](./artifact.openapi.json).
+
+The service returns 401 for invalid credentials, 403 for a caller without an agent step in a registered run, and 400 for an invalid body. After the first accepted report, another valid report for the same step returns 409 and leaves the step and run total unchanged.
+
+| Exit code | Response cause |
+| --- | --- |
+| 0 | `null` |
+| 78 | `precondition` |
+| 143 | `time-limit` |
+| All others | `unclassified` |
+
+The response's `costUsd` is null when model or usage is missing, or the model has no price entry. See [step reports and cost](../../README.md#step-reports-and-cost).
+
+The [runtime configuration](../../README.md#runtime-configuration) lists both upload report limits.
 
 ## POC assumptions
 

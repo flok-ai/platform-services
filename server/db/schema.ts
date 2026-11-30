@@ -4,8 +4,9 @@
  * @module
  */
 import { sql } from 'drizzle-orm'
-import { check, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { check, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
+import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
 /**
@@ -20,6 +21,10 @@ export const runs = pgTable('runs', {
   repository: text('repository'),
   issueNumber: integer('issue_number'),
   stepModels: jsonb('step_models').$type<Record<string, string>>(),
+  costUsd: numeric('cost_usd', {
+    precision: 12,
+    scale: 6,
+  }).notNull().default('0'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -29,8 +34,29 @@ export const steps = pgTable('steps', {
   runId: uuid('run_id').notNull().references(() => runs.id, { onDelete: 'restrict' }),
   nodeId: text('node_id'),
   role: text('role').$type<StepRole>().notNull(),
+  model: text('model'),
+  startedAt: timestamp('started_at', {
+    withTimezone: true,
+    mode: 'string',
+  }),
+  finishedAt: timestamp('finished_at', {
+    withTimezone: true,
+    mode: 'string',
+  }),
+  reportedAt: timestamp('reported_at', { withTimezone: true }),
+  exitCode: integer('exit_code'),
+  cause: text('cause').$type<StepFailureCause>(),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  cacheReadInputTokens: integer('cache_read_input_tokens'),
+  cacheWriteInputTokens: integer('cache_write_input_tokens'),
+  costUsd: numeric('cost_usd', {
+    precision: 12,
+    scale: 6,
+  }),
 }, table => [
   check('steps_role_check', sql`${table.role} IN ('planner', 'coder', 'reviewer')`),
+  check('steps_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`),
   unique('steps_run_node_unique').on(table.runId, table.nodeId),
   // Legacy steps have no node ID and are kept for existing artifacts.
   uniqueIndex('steps_one_planner_per_run').on(table.runId).where(sql`${table.role} = 'planner' AND ${table.nodeId} IS NOT NULL`),

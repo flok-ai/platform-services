@@ -19,7 +19,7 @@ import { requireWorkflowCaller } from './require-workflow-caller.ts'
 export async function requireStepContext(event: H3Event) {
   delete event.context.step
   const {
-    role, workflowUid, nodeId,
+    role, workflowUid, nodeId, model,
   } = await requireWorkflowCaller(event)
   function reject(reason: string): never {
     logSecurityEvent(event, reason)
@@ -50,6 +50,7 @@ export async function requireStepContext(event: H3Event) {
       runId: step.runId,
       stepId: step.id,
       role,
+      model,
       inputs: role === 'planner' ? [] : plan,
       outputs: role === 'planner' ? plan : [],
     },

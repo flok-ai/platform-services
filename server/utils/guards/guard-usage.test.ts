@@ -28,7 +28,7 @@ for (const route of routes) {
       return
     }
 
-    const guard = route.startsWith('artifacts/')
+    const guard = route.startsWith('artifacts/') || route === 'steps/report.post.ts'
       ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
       : route.startsWith('runs/')
         ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/

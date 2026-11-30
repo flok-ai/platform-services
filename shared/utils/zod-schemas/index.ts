@@ -11,12 +11,15 @@ import {
 } from './artifact.schema.ts'
 import { uploadSasSchema, downloadSasSchema } from './sas.schema.ts'
 import { errorResponseSchema } from './error.schema.ts'
+import { stepReportRequestSchema, stepReportResponseSchema } from './step-report.schema.ts'
 
 // Stable public component names connect Zod schemas to generated OpenAPI.
 // Runtime callers import individual domain schemas.
 export const artifactSchemas = {
   CreateRunRequest: createRunRequestSchema,
   CreateRunResponse: createRunResponseSchema,
+  StepReportRequest: stepReportRequestSchema,
+  StepReportResponse: stepReportResponseSchema,
   Uuid: uuidSchema,
   Name: nameSchema,
   UtcInstant: utcInstantSchema,

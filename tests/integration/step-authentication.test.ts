@@ -31,20 +31,23 @@ afterAll(async () => {
   await connection?.pool.end()
   await database?.drop()
 })
-function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string) {
+function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, nodeId: string = role) {
   adapters.tokenValidator.mockResolvedValue({
     authenticated: true,
     audienceMatches: true,
     namespace: 'agents',
     serviceAccount: role,
-    podName: role,
-    podUid: role,
+    podName: nodeId,
+    podUid: nodeId,
   })
   adapters.podLookup.mockResolvedValue({
-    uid: role,
+    uid: nodeId,
     serviceAccount: role,
     workflowUid,
-    annotations: { 'workflows.argoproj.io/node-id': role },
+    annotations: {
+      'workflows.argoproj.io/node-id': nodeId,
+      'flok-ai.com/model': 'openai/gpt-5.2-codex',
+    },
   })
   return {
     node: { req: { headers: { authorization: 'Bearer projected-token' } } },
@@ -76,4 +79,31 @@ test('verified pod roles create steps and enforce plan access', async () => {
   const orphan = eventFor('coder', randomUUID())
   await expect(requireStepContext(orphan)).rejects.toMatchObject({ statusCode: 403 })
   expect(orphan.context.step).toBeUndefined()
+})
+
+test('a second pod with the same role cannot access the first pod’s transcript', async () => {
+  const workflowUid = randomUUID()
+  await createRun(connection.db, workflowUid, {
+    workflowType: 'initial-release',
+    repository: 'flok-ai/platform-services',
+    issueNumber: 56,
+    stepModels: {},
+  })
+  const producer = eventFor('coder', workflowUid, 'first-coder')
+  await requireStepContext(producer)
+  const step = producer.context.step!
+  expect(step.model).toBe('openai/gpt-5.2-codex')
+  const { record } = await upsertArtifact(connection.db, {
+    runId: step.runId,
+    producerStepId: step.stepId,
+    name: 'transcript',
+  }, { contentType: 'application/json' })
+  await requireArtifactAccess(producer, record.id, () => 'update')
+  await expect(requireArtifactAccess(producer, record.id, () => 'read')).rejects.toMatchObject({ statusCode: 403 })
+
+  const otherPod = eventFor('coder', workflowUid, 'second-coder')
+  await requireStepContext(otherPod)
+  expect(otherPod.context.step!.stepId).not.toBe(step.stepId)
+  await expect(requireArtifactAccess(otherPod, record.id, () => 'update')).rejects.toMatchObject({ statusCode: 404 })
+  await expect(requireArtifactAccess(otherPod, record.id, () => 'read')).rejects.toMatchObject({ statusCode: 404 })
 })

@@ -68,6 +68,7 @@ test('derives step and plan scope from the reviewed pod', async () => {
     runId,
     stepId,
     role: 'coder',
+    model: null,
     inputs: [
       {
         runId,

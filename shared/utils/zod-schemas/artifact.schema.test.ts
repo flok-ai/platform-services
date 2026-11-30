@@ -41,7 +41,7 @@ test('completion boundaries, invalid states and malformed descriptive metadata',
   for (const sizeBytes of [
     -1,
     0.5,
-    1000001,
+    2147483648,
     null,
   ]) {
     expect(completeArtifactRequestSchema.safeParse({
