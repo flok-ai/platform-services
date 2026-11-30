@@ -24,6 +24,8 @@ vi.mock('nitropack/runtime', () => ({
     databaseUrl: 'postgres://localhost/test',
     artifactStorageAccountUrl: 'https://example.blob.core.windows.net',
     artifactStorageContainer: 'artifacts',
+    artifactMaxBytesPlan: 1000000,
+    artifactMaxBytesTranscript: 10000000,
   }),
 }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => db }))
@@ -253,5 +255,43 @@ describe('GET /api/artifacts/:id/sas', () => {
 
     await expect(getDownloadSas(event)).rejects.toMatchObject({ statusCode: 403 })
     expect(signDownload).not.toHaveBeenCalled()
+  })
+})
+
+test.each([
+  [
+    'plan',
+    1000000,
+    1000001,
+  ],
+  [
+    'transcript',
+    10000000,
+    10000001,
+  ],
+])('applies the %s upload report size limit after authorization', async (name, limit, oversized) => {
+  const record = {
+    ...reserved,
+    reference: {
+      ...planP1,
+      name,
+    },
+  }
+  vi.mocked(findArtifactById).mockResolvedValue(record)
+  const body = {
+    state: 'uploaded',
+    sha256: 'a'.repeat(64),
+  }
+  await expect(reportUpload(artifactEvent('PUT', '/' + id, {
+    ...body,
+    sizeBytes: oversized,
+  }))).rejects.toMatchObject({ statusCode: 400 })
+  expect(recordUploadReport).not.toHaveBeenCalled()
+  await expect(reportUpload(artifactEvent('PUT', '/' + id, {
+    ...body,
+    sizeBytes: limit,
+  }))).resolves.toEqual({
+    id,
+    state: 'uploaded',
   })
 })

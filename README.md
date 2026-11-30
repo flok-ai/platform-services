@@ -81,6 +81,14 @@ A run permits one planner record. A planner retry that starts a pod with a new A
 
 `shared/utils/zod-schemas/` is the schema source of truth. `npm run generate:artifact-openapi` generates `docs/api/artifact.openapi.json` from those schemas and the HTTP definitions in `scripts/openapi/artifact-http.ts`; edit those sources, not the JSON. See the [schema workflow](./docs/api/implementation.md#schema-workflow).
 
+### Step reports and cost
+
+Planner, coder and reviewer pods can upload their own write-only `transcript` artifact and submit one [step report](./docs/api/README.md#step-report) with timing, exit code and Goose usage. The service reads the model from the live pod's `flok-ai.com/model` annotation.
+
+Costs are estimates of model token charges in USD. The service multiplies the Goose session's input, output, cache-read and cache-write counts by the [Vercel AI Gateway price table](./server/config/model-prices.yaml) at report time. Tool calls and their results count as conversation tokens. Cluster, storage, database and gateway fees are outside the estimate. The stored step cost is rounded to six decimal places and added to the run total. Stored costs never change. An outdated price stays reflected in the step and run totals, so update the table when rates change. Git history records each change.
+
+Goose v1.48.0 [copies the total OpenAI prompt count and the cached subset into separate fields](https://github.com/block/goose/blob/v1.48.0/crates/goose-provider-types/src/formats/openai.rs#L886-L935) and [accumulates those fields separately](https://github.com/block/goose/blob/v1.48.0/crates/goose/src/session/session_manager.rs#L2321-L2345). Goose uses the [OpenAI adapter for every Vercel AI Gateway model](https://github.com/block/goose/blob/v1.48.0/crates/goose-providers/src/declarative/definitions/vercel_ai_gateway.json#L1-L7), so subtract cache reads from total input before applying the two rates. The gateway publishes the [exact cache-read rates](https://ai-gateway.vercel.sh/v1/models) and documents [no separate cache-write fee for these models](https://vercel.com/i/prompt-caching-across-providers).
+
 ### Database
 
 ```bash
@@ -103,6 +111,8 @@ A production build (`npm run preview`, the container image) applies pending migr
 | `NUXT_DATABASE_ENTRA_AUTH` | Set to `true` to use an Entra token for PostgreSQL; defaults to `false` (URL password) |
 | `NUXT_ARTIFACT_STORAGE_ACCOUNT_URL` | Blob service endpoint, e.g. `https://<account>.blob.core.windows.net` |
 | `NUXT_ARTIFACT_STORAGE_CONTAINER` | Container name; defaults to `artifacts` |
+| `NUXT_ARTIFACT_MAX_BYTES_PLAN` | Largest upload report accepted for a `plan` artifact, in bytes. Defaults to 1,000,000. |
+| `NUXT_ARTIFACT_MAX_BYTES_TRANSCRIPT` | Largest upload report accepted for a `transcript` artifact, in bytes. Defaults to 10,000,000. |
 | `NUXT_LOG_LEVEL` | pino log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`); defaults to `info`. Unknown values fall back to `info` with a warning |
 | `NUXT_PUBLIC_ENVIRONMENT` | Deployment environment name, public (not a secret); empty by default; does not affect authentication |
 

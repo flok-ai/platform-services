@@ -3,8 +3,10 @@
  * @module
  */
 import { randomUUID } from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { CreateRunRequest, StepRole } from '../../../shared/utils/zod-schemas/run.schema.ts'
+import type { StepFailureCause, StepReportRequest } from '../../../shared/utils/zod-schemas/step-report.schema.ts'
+import { estimateStepCost } from './model-prices.utils.ts'
 import type { Database } from '../../db/connection.ts'
 import { runs, steps } from '../../db/schema.ts'
 
@@ -48,7 +50,12 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
     nodeId,
     role,
   }).onConflictDoNothing()
-  const [step] = await db.select().from(steps).where(and(
+  const [step] = await db.select({
+    id: steps.id,
+    runId: steps.runId,
+    nodeId: steps.nodeId,
+    role: steps.role,
+  }).from(steps).where(and(
     eq(steps.runId, run.id),
     eq(steps.nodeId, nodeId),
     eq(steps.role, role),
@@ -64,4 +71,54 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
     step,
     planner,
   }
+}
+
+/**
+ * Record the first report and increment the run's total by the stored step cost.
+ * @param db - Application client or isolated test database.
+ * @param runId - Authenticated pod's run.
+ * @param stepId - Authenticated pod's step.
+ * @param model - Exact model ID from the live pod.
+ * @param report - Validated report payload.
+ * @returns The saved result, or undefined when the report loses to an earlier write.
+ */
+export async function recordStepReport(
+  db: Database, runId: string, stepId: string, model: string | null, report: StepReportRequest,
+): Promise<{
+  costUsd: string | null
+  cause: StepFailureCause | null
+} | undefined> {
+  // EX_CONFIG denotes a failed precondition. Argo stops timed-out pods with SIGTERM.
+  const causes: Record<number, StepFailureCause> = {
+    78: 'precondition',
+    143: 'time-limit',
+  }
+  const {
+    startedAt, finishedAt, exitCode, usage,
+  } = report
+  const cause = exitCode === 0 ? null : causes[exitCode] ?? 'unclassified'
+  const costUsd = estimateStepCost(model, usage)
+  return db.transaction(async (tx) => {
+    const [saved] = await tx.update(steps).set({
+      model,
+      startedAt,
+      finishedAt,
+      reportedAt: new Date(),
+      exitCode,
+      cause,
+      inputTokens: usage?.inputTokens ?? null,
+      outputTokens: usage?.outputTokens ?? null,
+      cacheReadInputTokens: usage?.cacheReadInputTokens ?? null,
+      cacheWriteInputTokens: usage?.cacheWriteInputTokens ?? null,
+      costUsd,
+    }).where(and(eq(steps.id, stepId), eq(steps.runId, runId), isNull(steps.reportedAt)))
+      .returning({
+        costUsd: steps.costUsd,
+        cause: steps.cause,
+      })
+    if (saved?.costUsd != null) {
+      await tx.update(runs).set({ costUsd: sql`${runs.costUsd} + ${saved.costUsd}` }).where(eq(runs.id, runId))
+    }
+    return saved
+  })
 }

@@ -1,4 +1,5 @@
-import { defineEventHandler } from 'h3'
+import { createError, defineEventHandler } from 'h3'
+import { useRuntimeConfig } from 'nitropack/runtime'
 import { completeArtifactRequestSchema } from '#shared/utils/zod-schemas/artifact.schema.ts'
 import { useDB } from '#server/db/use-db.ts'
 import { requireArtifactAccess } from '#server/utils/guards/require-artifact-access.ts'
@@ -16,6 +17,22 @@ export default defineEventHandler(async (event) => {
   requireArtifactConfiguration(event)
   // The first report on a reserved artifact needs create; later reports need update.
   await requireArtifactAccess(event, id, record => record.state === 'reserved' ? 'create' : 'update')
+  if (report.state === 'uploaded') {
+    const config = useRuntimeConfig(event)
+    const limit = event.context.artifact!.reference.name === 'transcript'
+      ? config.artifactMaxBytesTranscript
+      : config.artifactMaxBytesPlan
+    if (report.sizeBytes > limit) {
+      throw createError({
+        statusCode: 400,
+        message: 'Invalid request',
+        data: {
+          formErrors: [],
+          fieldErrors: { sizeBytes: [`Must be at most ${limit} bytes`] },
+        },
+      })
+    }
+  }
   await recordUploadReport(useDB(), id, report)
   // Acknowledgment only: a write-only caller must not read the stored metadata.
   return {

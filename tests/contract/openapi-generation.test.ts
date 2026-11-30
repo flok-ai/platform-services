@@ -44,7 +44,7 @@ test('every documentation example satisfies its Zod schema', () => {
   const paths = buildArtifactOpenApi().paths as unknown as Record<string, Record<string, Operation>>
   const media = Object.values(paths).flatMap(methods => Object.values(methods)).flatMap(operation => [...(operation.requestBody ? [operation.requestBody.content['application/json']!] : []), ...Object.values(operation.responses).map(response => response.content['application/json']!)])
   const examples = media.filter(entry => 'example' in entry)
-  expect(examples.length).toBe(10)
+  expect(examples.length).toBe(12)
   for (const entry of examples) {
     const name = entry.schema.$ref.split('/').at(-1) as ArtifactSchemaName
     expect(artifactSchemas[name].safeParse(entry.example).success, name).toBe(true)

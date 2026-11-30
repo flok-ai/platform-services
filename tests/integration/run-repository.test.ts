@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { runs } from '../../server/db/schema.ts'
-import { createRun, findOrCreateStep } from '../../server/utils/run/repository.utils.ts'
+import { runs, steps } from '../../server/db/schema.ts'
+import { createRun, findOrCreateStep, recordStepReport } from '../../server/utils/run/repository.utils.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -42,6 +42,7 @@ test('registers a workflow once with the original metadata', async () => {
       id: ids[0],
       workflowUid,
       createdAt: expect.any(Date),
+      costUsd: '0.000000',
     },
   ])
 })
@@ -62,4 +63,86 @@ test('a second pod of the same role gets a distinct record and the same plan bin
   expect(secondCoder?.planner?.id).toBe(planner?.step.id)
   expect(await findOrCreateStep(db, workflowUid, 'planner-node', 'coder')).toBeUndefined()
   expect(await findOrCreateStep(db, workflowUid, 'other-planner-node', 'planner')).toBeUndefined()
+})
+
+test('keeps the first report and adds each stored, rounded step cost exactly once', async () => {
+  const db = connection.db
+  const workflowUid = randomUUID()
+  const runId = await createRun(db, workflowUid, metadata)
+  const first = (await findOrCreateStep(db, workflowUid, 'coder-1', 'coder'))!.step
+  const second = (await findOrCreateStep(db, workflowUid, 'coder-2', 'coder'))!.step
+  const report = {
+    startedAt: '2026-11-30T10:00:00Z',
+    finishedAt: '2026-11-30T10:01:00Z',
+    exitCode: 143,
+    usage: {
+      inputTokens: 22,
+      outputTokens: null,
+      cacheReadInputTokens: 20,
+      cacheWriteInputTokens: null,
+    },
+  }
+  const model = 'openai/gpt-5.2-codex'
+  const results = await Promise.all([
+    recordStepReport(db, runId, first.id, model, report),
+    recordStepReport(db, runId, first.id, model, report),
+    recordStepReport(db, runId, second.id, model, {
+      ...report,
+      exitCode: 78,
+      usage: {
+        ...report.usage,
+        inputTokens: 2,
+        cacheReadInputTokens: null,
+      },
+    }),
+  ])
+  expect(results.slice(0, 2).filter(Boolean)).toEqual([
+    {
+      costUsd: '0.000007',
+      cause: 'time-limit',
+    },
+  ])
+  expect(results[2]).toEqual({
+    costUsd: '0.000004',
+    cause: 'precondition',
+  })
+  expect(await recordStepReport(db, runId, first.id, null, {
+    ...report,
+    exitCode: 0,
+    usage: null,
+  })).toBeUndefined()
+  const [saved] = await db.select().from(steps).where(eq(steps.id, first.id))
+  expect(saved).toMatchObject({
+    model,
+    reportedAt: expect.any(Date),
+    inputTokens: 22,
+    cacheReadInputTokens: 20,
+    exitCode: 143,
+    costUsd: '0.000007',
+  })
+  const [run] = await db.select().from(runs).where(eq(runs.id, runId))
+  expect(run?.costUsd).toBe('0.000011')
+})
+
+test('stores a report with no cost for an unlisted model', async () => {
+  const db = connection.db
+  const workflowUid = randomUUID()
+  const runId = await createRun(db, workflowUid, metadata)
+  const { id } = (await findOrCreateStep(db, workflowUid, 'reviewer', 'reviewer'))!.step
+  expect(await recordStepReport(db, runId, id, 'unlisted', {
+    startedAt: '2026-11-30T10:00:00Z',
+    finishedAt: '2026-11-30T10:01:00Z',
+    exitCode: 1,
+    usage: {
+      inputTokens: 100,
+      outputTokens: 100,
+      cacheReadInputTokens: 0,
+      cacheWriteInputTokens: null,
+    },
+  })).toEqual({
+    costUsd: null,
+    cause: 'unclassified',
+  })
+  const [run] = await db.select().from(runs).where(eq(runs.id, runId))
+  expect(run?.costUsd).toBe('0.000000')
 })

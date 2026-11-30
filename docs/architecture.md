@@ -4,8 +4,10 @@
 
 Platform Services is a Nuxt 4 application being developed to expose RESTful APIs. The initial release has no product UI.
 
+- Agent pods upload write-only transcripts and report their step once. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
+
 - The application serves the [artifact API](./api/README.md) routes; public `GET /` returns `{"name":"platform-services"}` as JSON. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
-- Installed runtime dependencies include Nuxt/Vue, Zod, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
+- Installed runtime dependencies include Nuxt/Vue, Zod, YAML, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
 - Node.js 24 and npm are the development baseline. Nuxt project references are configured in [tsconfig.json](../tsconfig.json).
 - Implemented: handwritten Zod schemas, step-context validation, policy, five routes with explicit guards (`requireStepContext`, `requireArtifactConfiguration`, `requireArtifactAccess`), Drizzle/PostgreSQL query functions with generated migrations, and Azure user delegation SAS signing. Routes call these functions directly; there is no service layer. The asynchronous `requireStepContext` guard verifies a pod-bound token and derives artifact bindings from the pod’s registered run. Test-only fixtures live under `tests/support/`; repository and guard integration tests under `tests/integration/` need Docker (`npm run db:up`, `npm run test:db`).
 - Structured JSON logging with pino (`useLogger(domain)`, level `NUXT_LOG_LEVEL`): global access log middleware and a Nitro error handler for unhandled request errors. `GET /readyz` is the Kubernetes readiness probe (PostgreSQL `select 1`, storage configuration and, in production builds, completed startup migrations). One lazily created pg pool per Nitro process (`useDB()` in `server/db/use-db.ts`) serves the artifact routes and readiness, logs idle connection errors and closes on shutdown. See the [README](../README.md#logging-and-readiness).
@@ -38,6 +40,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-11-30 / step reporting (#56) | Store the first authenticated report per step and sum its rounded cost on the run in the same transaction. Use a startup-validated Vercel AI Gateway price table so costs remain independent of gateway APIs and reproducible from Git history. |
 | 2026-11-29 / ServiceAccount authentication (#69) | Match the reviewed pod UID and ServiceAccount and derive the run from its Workflow owner UID. Use run + Argo node ID for readable record attribution, accepting that a template author can override the annotation. The verified ServiceAccount sets permissions, and role collisions are rejected. |
 | 2026-11-21 / PostgreSQL integration coverage | Run PostgreSQL integration tests alongside unit tests in CI using a job-scoped PostgreSQL 17 service so Qlty includes repository coverage in the combined report. |
 | 2026-11-21 / test coverage | CI uploads V8 line coverage from unit tests to qlty via OIDC in a separate job that runs no project code (Julie); PostgreSQL integration tests stay out of CI, so repository code is under-reported. |

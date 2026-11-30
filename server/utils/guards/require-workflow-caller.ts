@@ -14,6 +14,7 @@ export interface WorkflowCaller {
   role: StepRole | 'foreman'
   workflowUid: string
   nodeId?: string
+  model: string | null
 }
 
 /**
@@ -66,6 +67,7 @@ export async function requireWorkflowCaller(event: H3Event): Promise<WorkflowCal
       role,
       workflowUid: pod.workflowUid,
       nodeId: pod.annotations['workflows.argoproj.io/node-id'],
+      model: pod.annotations['flok-ai.com/model']?.trim() || null,
     }
   } catch (error) {
     if (error instanceof KubernetesDependencyError) {
