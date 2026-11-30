@@ -6,6 +6,7 @@ Platform Services is a Nuxt 4 application being developed to expose RESTful APIs
 
 - Agent pods upload write-only transcripts and report their step once. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 
+- Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - The application serves the [artifact API](./api/README.md) routes; public `GET /` returns `{"name":"platform-services"}` as JSON. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
 - Installed runtime dependencies include Nuxt/Vue, Zod, YAML, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
 - Node.js 24 and npm are the development baseline. Nuxt project references are configured in [tsconfig.json](../tsconfig.json).
@@ -40,6 +41,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-11-30 / run reporting (#57) | Argo’s exit handler submits the final run outcome once via its own ServiceAccount, preserving the outcome after Workflow deletion and deriving the run cause from reported steps. |
 | 2026-11-30 / step reporting (#56) | Store the first authenticated report per step and sum its rounded cost on the run in the same transaction. Use a startup-validated Vercel AI Gateway price table so costs remain independent of gateway APIs and reproducible from Git history. |
 | 2026-11-29 / ServiceAccount authentication (#69) | Match the reviewed pod UID and ServiceAccount and derive the run from its Workflow owner UID. Use run + Argo node ID for readable record attribution, accepting that a template author can override the annotation. The verified ServiceAccount sets permissions, and role collisions are rejected. |
 | 2026-11-21 / PostgreSQL integration coverage | Run PostgreSQL integration tests alongside unit tests in CI using a job-scoped PostgreSQL 17 service so Qlty includes repository coverage in the combined report. |

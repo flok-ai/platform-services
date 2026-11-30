@@ -147,6 +147,30 @@ export function buildArtifactHttpContract() {
           },
         },
       },
+      '/api/runs/report': {
+        post: {
+          operationId: 'reportRun',
+          tags: ['Runs'],
+          summary: 'Report the Workflow outcome',
+          description: 'Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.',
+          requestBody: requestBody('RunReportRequest', {
+            status: 'Succeeded',
+            durationSeconds: 734.2,
+            prUrl: 'https://github.com/flok-ai/platform-services/pull/73',
+            failures: [],
+          }),
+          responses: {
+            200: response('CreateRunResponse', {
+              runId: '10000000-0000-4000-8000-000000000001',
+            }, 'Run reported', noStoreHeaders),
+            ...errors(400, 401, 403, 500, 503),
+            409: {
+              description: 'Run already reported.',
+              content: jsonMedia('ErrorResponse'),
+            },
+          },
+        },
+      },
       '/api/steps/report': {
         post: {
           operationId: 'reportStep',

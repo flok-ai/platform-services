@@ -3,8 +3,9 @@ import { Socket } from 'node:net'
 import { createError, createEvent } from 'h3'
 import { beforeEach, expect, test, vi } from 'vitest'
 import registerRun from '#server/api/runs/index.post.ts'
+import reportRun from '#server/api/runs/report.post.ts'
 import { requireWorkflowCaller } from '../guards/require-workflow-caller.ts'
-import { createRun, recordStepReport } from './repository.utils.ts'
+import { createRun, findRunForReport, recordRunReport, recordStepReport } from './repository.utils.ts'
 import reportStep from '#server/api/steps/report.post.ts'
 import { requireStepContext } from '../guards/require-step-context.ts'
 
@@ -12,6 +13,8 @@ vi.mock('../guards/require-workflow-caller.ts', () => ({ requireWorkflowCaller: 
 vi.mock('../guards/require-step-context.ts', () => ({ requireStepContext: vi.fn() }))
 vi.mock('./repository.utils.ts', () => ({
   createRun: vi.fn(),
+  findRunForReport: vi.fn(),
+  recordRunReport: vi.fn(),
   recordStepReport: vi.fn(),
 }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => ({}) }))
@@ -61,6 +64,7 @@ test.each([
   'planner',
   'coder',
   'reviewer',
+  'run-reporter',
 ] as const)('%s cannot register a run', async (role) => {
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role,
@@ -128,4 +132,72 @@ test.each([401, 403])('step reports honor authentication error %i before reading
   vi.mocked(requireStepContext).mockRejectedValueOnce(createError({ statusCode }))
   await expect(reportStep(eventFor({}, '/api/steps/report'))).rejects.toMatchObject({ statusCode })
   expect(recordStepReport).not.toHaveBeenCalled()
+})
+
+const runReport = {
+  status: 'Succeeded',
+  durationSeconds: 734.2,
+  prUrl: 'https://github.com/flok-ai/platform-services/pull/73',
+  failures: [],
+} as const
+
+test.each([
+  'foreman',
+  'planner',
+  'coder',
+  'reviewer',
+] as const)('%s cannot report a run', async (role) => {
+  vi.mocked(requireWorkflowCaller).mockResolvedValue({
+    role,
+    model: null,
+    workflowUid,
+  })
+  await expect(reportRun(eventFor(undefined, '/api/runs/report'))).rejects.toMatchObject({ statusCode: 403 })
+  expect(findRunForReport).not.toHaveBeenCalled()
+  expect(recordRunReport).not.toHaveBeenCalled()
+})
+
+test('run reporting honors authentication failures before reading input', async () => {
+  vi.mocked(requireWorkflowCaller).mockRejectedValueOnce(createError({ statusCode: 401 }))
+  await expect(reportRun(eventFor(undefined, '/api/runs/report'))).rejects.toMatchObject({ statusCode: 401 })
+  expect(findRunForReport).not.toHaveBeenCalled()
+})
+
+test('run reporting validates input and repository before recording the first report', async () => {
+  vi.mocked(requireWorkflowCaller).mockResolvedValue({
+    role: 'run-reporter',
+    model: null,
+    workflowUid,
+  })
+  const submit = (body: object = runReport) => reportRun(eventFor(body, '/api/runs/report'))
+  await expect(submit({
+    ...runReport,
+    durationSeconds: -1,
+  })).rejects.toMatchObject({
+    statusCode: 400,
+    data: { fieldErrors: { durationSeconds: expect.any(Array) } },
+  })
+  expect(findRunForReport).not.toHaveBeenCalled()
+
+  await expect(submit()).rejects.toMatchObject({ statusCode: 403 })
+  expect(findRunForReport).toHaveBeenCalledWith({}, workflowUid)
+  vi.mocked(findRunForReport).mockResolvedValue({
+    id: runId,
+    repository: payload.repository,
+  })
+  await expect(submit({
+    ...runReport,
+    prUrl: 'https://github.com/flok-ai/other/pull/73',
+  })).rejects.toMatchObject({
+    statusCode: 400,
+    data: { fieldErrors: { prUrl: expect.any(Array) } },
+  })
+  expect(recordRunReport).not.toHaveBeenCalled()
+
+  vi.mocked(recordRunReport).mockResolvedValueOnce({ runId })
+  const event = eventFor(runReport, '/api/runs/report')
+  await expect(reportRun(event)).resolves.toEqual({ runId })
+  expect(event.node.res.statusCode).toBe(200)
+  expect(recordRunReport).toHaveBeenCalledWith({}, runId, runReport)
+  await expect(submit()).rejects.toMatchObject({ statusCode: 409 })
 })

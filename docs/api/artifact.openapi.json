@@ -121,6 +121,117 @@
         }
       }
     },
+    "/api/runs/report": {
+      "post": {
+        "operationId": "reportRun",
+        "tags": [
+          "Runs"
+        ],
+        "summary": "Report the Workflow outcome",
+        "description": "Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReportRequest"
+              },
+              "example": {
+                "status": "Succeeded",
+                "durationSeconds": 734.2,
+                "prUrl": "https://github.com/flok-ai/platform-services/pull/73",
+                "failures": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run reported",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateRunResponse"
+                },
+                "example": {
+                  "runId": "10000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or route parameter; `data` holds z.flattenError() output",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, expired or invalid credentials; always a generic Unauthorized response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is forbidden from establishing the required role or performing the requested action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Run already reported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected database or storage failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Kubernetes authentication unavailable or artifact storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/steps/report": {
       "post": {
         "operationId": "reportStep",
@@ -829,6 +940,82 @@
           "repository",
           "issueNumber",
           "stepModels"
+        ],
+        "additionalProperties": false
+      },
+      "RunReportRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "Error"
+            ]
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999.9
+          },
+          "prUrl": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^https:\\/\\/github\\.com\\/[A-Za-z0-9-]+\\/[A-Za-z0-9_.-]+\\/pull\\/[1-9][0-9]*$"
+          },
+          "failures": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "displayName": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "templateName": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "phase": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "podName": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "finishedAt": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/UtcInstant"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "displayName",
+                "templateName",
+                "phase",
+                "message",
+                "podName",
+                "finishedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "status",
+          "durationSeconds",
+          "prUrl",
+          "failures"
         ],
         "additionalProperties": false
       },

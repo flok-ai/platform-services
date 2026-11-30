@@ -11,7 +11,7 @@ import { logSecurityEvent } from '../log-security-event.utils.ts'
 
 /** Role and Workflow ownership established by reviewing a pod-bound token. */
 export interface WorkflowCaller {
-  role: StepRole | 'foreman'
+  role: StepRole | 'foreman' | 'run-reporter'
   workflowUid: string
   nodeId?: string
   model: string | null
@@ -42,8 +42,9 @@ export async function requireWorkflowCaller(event: H3Event): Promise<WorkflowCal
         message: 'Unauthorized',
       })
     }
-    const role = identity.serviceAccount === 'foreman'
-      ? 'foreman'
+    const { serviceAccount } = identity
+    const role = serviceAccount === 'foreman' || serviceAccount === 'run-reporter'
+      ? serviceAccount
       : stepRoleSchema.safeParse(identity.serviceAccount).data
     if (identity.namespace !== 'agents' || !role) {
       logSecurityEvent(event, 'invalid_workflow_role')

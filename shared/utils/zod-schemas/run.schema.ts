@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { uuidSchema } from './common.schema.ts'
+import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 
 export const stepRoleSchema = z.enum([
   'planner',
@@ -20,3 +20,29 @@ export const createRunResponseSchema = z.strictObject({
   runId: uuidSchema,
 })
 export type CreateRunResponse = z.infer<typeof createRunResponseSchema>
+
+export const runStatuses = [
+  'Succeeded',
+  'Failed',
+  'Error',
+] as const
+const runStatusSchema = z.enum(runStatuses)
+export type RunStatus = z.infer<typeof runStatusSchema>
+
+const failureText = z.string().max(2000)
+const runFailureSchema = z.strictObject({
+  displayName: failureText,
+  templateName: failureText,
+  phase: failureText,
+  message: failureText,
+  podName: failureText,
+  finishedAt: utcInstantSchema.nullable(),
+})
+
+export const runReportRequestSchema = z.strictObject({
+  status: runStatusSchema,
+  durationSeconds: z.number().nonnegative().max(999999999.9),
+  prUrl: z.string().regex(/^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9][0-9]*$/).nullable(),
+  failures: z.array(runFailureSchema).max(50),
+})
+export type RunReportRequest = z.infer<typeof runReportRequestSchema>

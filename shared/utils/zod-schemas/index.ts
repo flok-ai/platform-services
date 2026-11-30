@@ -1,4 +1,4 @@
-import { createRunRequestSchema, createRunResponseSchema } from './run.schema.ts'
+import { createRunRequestSchema, createRunResponseSchema, runReportRequestSchema } from './run.schema.ts'
 import {
   uuidSchema, nameSchema, utcInstantSchema, contentTypeSchema,
   sizeBytesSchema, sha256Schema, titleSchema, descriptionSchema, detailsSchema,
@@ -17,6 +17,7 @@ import { stepReportRequestSchema, stepReportResponseSchema } from './step-report
 // Runtime callers import individual domain schemas.
 export const artifactSchemas = {
   CreateRunRequest: createRunRequestSchema,
+  RunReportRequest: runReportRequestSchema,
   CreateRunResponse: createRunResponseSchema,
   StepReportRequest: stepReportRequestSchema,
   StepReportResponse: stepReportResponseSchema,

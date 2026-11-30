@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { H3Event } from 'h3'
 import { requireStepContext } from './require-step-context.ts'
+import { requireWorkflowCaller } from './require-workflow-caller.ts'
 import { findOrCreateStep } from '../run/repository.utils.ts'
 
 const mocks = vi.hoisted(() => ({
@@ -148,5 +149,24 @@ test('an authenticated pod without a registered run is rejected', async () => {
   vi.mocked(findOrCreateStep).mockResolvedValue(undefined)
   const event = eventFor()
   await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 403 })
+  expect(event.context.step).toBeUndefined()
+})
+
+test('authenticates run-reporter without granting step context', async () => {
+  mocks.tokenValidator.mockResolvedValue({
+    ...identity,
+    serviceAccount: 'run-reporter',
+  })
+  mocks.podLookup.mockResolvedValue({
+    ...pod,
+    serviceAccount: 'run-reporter',
+  })
+  const event = eventFor()
+  await expect(requireWorkflowCaller(event)).resolves.toMatchObject({
+    role: 'run-reporter',
+    workflowUid,
+  })
+  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 403 })
+  expect(findOrCreateStep).not.toHaveBeenCalled()
   expect(event.context.step).toBeUndefined()
 })

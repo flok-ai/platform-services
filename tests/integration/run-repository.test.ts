@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { runs, steps } from '../../server/db/schema.ts'
-import { createRun, findOrCreateStep, recordStepReport } from '../../server/utils/run/repository.utils.ts'
+import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -43,6 +43,12 @@ test('registers a workflow once with the original metadata', async () => {
       workflowUid,
       createdAt: expect.any(Date),
       costUsd: '0.000000',
+      status: null,
+      durationSeconds: null,
+      prUrl: null,
+      failures: null,
+      reportedAt: null,
+      cause: null,
     },
   ])
 })
@@ -145,4 +151,75 @@ test('stores a report with no cost for an unlisted model', async () => {
   })
   const [run] = await db.select().from(runs).where(eq(runs.id, runId))
   expect(run?.costUsd).toBe('0.000000')
+})
+
+test('records one concurrent report and uses the earliest finished step with a cause', async () => {
+  const db = connection.db
+  const workflowUid = randomUUID()
+  const runId = await createRun(db, workflowUid, metadata)
+  const first = (await findOrCreateStep(db, workflowUid, 'first', 'planner'))!.step
+  const later = (await findOrCreateStep(db, workflowUid, 'later', 'coder'))!.step
+  const report = {
+    startedAt: '2026-11-30T10:00:00Z',
+    finishedAt: '2026-11-30T10:05:00Z',
+    exitCode: 143,
+    usage: null,
+  }
+  await recordStepReport(db, runId, later.id, null, report)
+  await recordStepReport(db, runId, first.id, null, {
+    ...report,
+    finishedAt: '2026-11-30T10:01:00Z',
+    exitCode: 78,
+  })
+  const finalReport = {
+    status: 'Failed',
+    durationSeconds: 734.25,
+    prUrl: null,
+    failures: [
+      {
+        displayName: 'planner',
+        templateName: 'planner',
+        phase: 'Failed',
+        message: 'Error (exit code 78)',
+        podName: 'planner-pod',
+        finishedAt: '2026-11-30T10:01:00Z',
+      },
+    ],
+  } as const
+  const payload = {
+    ...finalReport,
+    failures: [...finalReport.failures],
+  }
+  const results = await Promise.all([recordRunReport(db, runId, payload), recordRunReport(db, runId, payload)])
+  expect(results.filter(Boolean)).toEqual([{ runId }])
+  const [saved] = await db.select().from(runs).where(eq(runs.id, runId))
+  expect(saved).toMatchObject({
+    ...payload,
+    durationSeconds: '734.3',
+    cause: 'precondition',
+    reportedAt: expect.any(Date),
+  })
+  await expect(recordRunReport(db, runId, {
+    ...payload,
+    status: 'Succeeded',
+    failures: [],
+  })).resolves.toBeUndefined()
+  expect(await db.select().from(runs).where(eq(runs.id, runId))).toEqual([saved])
+})
+
+test.each([['Succeeded', null], ['Error', 'unclassified']] as const)('stores %s with empty failures and no failed step', async (status, cause) => {
+  const db = connection.db
+  const runId = await createRun(db, randomUUID(), metadata)
+  await expect(recordRunReport(db, runId, {
+    status,
+    durationSeconds: 0,
+    prUrl: null,
+    failures: [],
+  })).resolves.toEqual({ runId })
+  const [saved] = await db.select().from(runs).where(eq(runs.id, runId))
+  expect(saved).toMatchObject({
+    status,
+    cause,
+    failures: [],
+  })
 })
