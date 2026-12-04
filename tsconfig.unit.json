@@ -12,6 +12,7 @@
     ]
   },
   "include": [
+    ".nuxt/types/nitro-imports.d.ts",
     "shared/**/*.ts",
     "server/utils/**/*.ts",
     "server/db/**/*.ts",

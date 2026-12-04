@@ -4,7 +4,7 @@
  * @module
  */
 import { sql } from 'drizzle-orm'
-import { check, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, check, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
@@ -101,3 +101,14 @@ export const artifacts = pgTable('artifacts', {
     OR (${table.state} = 'uploaded' AND ${table.sizeBytes} IS NOT NULL AND ${table.sha256} IS NOT NULL)
     OR (${table.state} = 'failed' AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL)`),
 ])
+
+/** Seeded account allowed to sign in to the run viewer. */
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  githubId: bigint('github_id', { mode: 'number' }).notNull(),
+  username: text('username').notNull(),
+  displayName: text('display_name'),
+  avatarUrl: text('avatar_url'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+}, table => [uniqueIndex('users_github_id_idx').on(table.githubId)])

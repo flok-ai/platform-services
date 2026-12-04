@@ -182,6 +182,37 @@ Request and response bodies, authorization headers and full step context are nev
 
 The readiness probe is configured in [manifests/deployment.yaml](./manifests/deployment.yaml). There is no liveness endpoint.
 
+## Run viewer sign-in
+
+The viewer uses a GitHub OAuth app owned by `flok-ai`. Register `http://localhost:4000` as its homepage and `http://localhost:4000/api/auth/github` as its callback URL. The app requests no GitHub scopes.
+
+Before applying the Deployment manifest, provision the `platform-services-secrets` SecretProviderClass and populate its three secret values through [infrastructure#47](https://github.com/flok-ai/infrastructure/issues/47). The Deployment mounts the files read-only at `/mnt/secrets`.
+
+| Mounted file | Private runtime setting |
+| --- | --- |
+| `viewer-github-oauth-client-id` | `NUXT_OAUTH_GITHUB_CLIENT_ID` |
+| `viewer-github-oauth-client-secret` | `NUXT_OAUTH_GITHUB_CLIENT_SECRET` |
+| `viewer-session-password` | `NUXT_APP_SECRET` ([at least 32 characters](https://nuxt.com/modules/auth-utils#quick-setup)) |
+
+After startup migrations have run, use an authorized PostgreSQL connection to the `workflow` database to seed the account. Get the member's numeric GitHub ID with `gh api users/<login> --jq .id` and substitute that ID and login below. Re-running the insert preserves an existing account.
+
+```sql
+INSERT INTO users (github_id, username)
+VALUES (123456, 'github-login')
+ON CONFLICT (github_id) DO NOTHING;
+```
+
+Forward the service and open `http://localhost:4000/login` in a browser.
+
+```bash
+kubectl port-forward -n platform svc/platform-services 4000:80
+```
+
+- Sign in with the seeded account and confirm that `/viewer` opens and the row's `last_login_at` is set.
+- In a separate browser profile, sign in with an unseeded account and confirm that `/login/unauthorized` opens. Opening `/viewer` in that profile should redirect to login.
+
+The allowlist is checked at OAuth sign-in. Removing an account prevents future sign-ins. Its already-issued session remains valid until the cookie expires or is cleared. Viewer APIs use the session guard. Workflow APIs require the caller's ServiceAccount token.
+
 ## Deployment
 
 The service runs in the AKS `platform` namespace as Deployment and ClusterIP Service `platform-services`, reachable in the cluster at `http://platform-services.platform.svc.cluster.local`. Ingress, autoscaling and multiple replicas are out of scope.

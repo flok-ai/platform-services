@@ -2,11 +2,12 @@ import { fileURLToPath } from 'node:url'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint'],
+  modules: ['@nuxt/eslint', 'nuxt-auth-utils'],
   devtools: { enabled: true },
   // Private server configuration, set via NUXT_DATABASE_URL,
   // NUXT_ARTIFACT_STORAGE_ACCOUNT_URL, NUXT_ARTIFACT_STORAGE_CONTAINER and NUXT_LOG_LEVEL.
   runtimeConfig: {
+    appSecret: '', // NUXT_APP_SECRET seals viewer sessions.
     databaseUrl: '',
     databaseEntraAuth: false,
     artifactStorageAccountUrl: '',

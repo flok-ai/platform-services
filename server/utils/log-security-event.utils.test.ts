@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
 import { logSecurityEvent } from './log-security-event.utils.ts'
 
 const warn = vi.hoisted(() => vi.fn())
@@ -39,10 +40,32 @@ test('logs metadata and allowlisted context, omitting queries and credentials', 
     userAgent: 'test-agent',
     method: 'POST',
     path: '/api/runs',
+    githubId: undefined,
+    statusCode: undefined,
     runId: 'run',
     stepId: undefined,
     requiredActions: undefined,
     grantedActions: undefined,
   }, 'Request denied')
   expect(JSON.stringify(warn.mock.calls)).not.toContain('secret')
+})
+
+test('logs portable OAuth requests without recording callback parameters', () => {
+  const url = new URL('http://localhost:4000/api/auth/github?code=private-code')
+  const event: RequestEvent = {
+    req: Object.assign(new Request(url, { headers: { 'user-agent': 'test-browser' } }), { ip: '127.0.0.1' }),
+    url,
+    res: { headers: new Headers() },
+    context: {},
+  }
+  logSecurityEvent(event, 'viewer_github_user_unseeded', { githubId: 123 })
+  expect(warn).toHaveBeenLastCalledWith(expect.objectContaining({
+    reason: 'viewer_github_user_unseeded',
+    githubId: 123,
+    ip: '127.0.0.1',
+    userAgent: 'test-browser',
+    method: 'GET',
+    path: '/api/auth/github',
+  }), 'Request denied')
+  expect(JSON.stringify(warn.mock.lastCall)).not.toContain('private-code')
 })

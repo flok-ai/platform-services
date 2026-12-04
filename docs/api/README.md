@@ -4,6 +4,10 @@ One current file and metadata record per producing step/name. Repeated writes fr
 
 Workflow pods authenticate using their own projected Kubernetes ServiceAccount token with audience `platform-services`. Foreman registers the Workflow before agent pods call the artifact routes. [Authentication contract](./implementation.md#run-creation-and-authentication)
 
+## Viewer sign-in
+
+`GET /api/auth/github` starts GitHub OAuth and handles the callback. A seeded GitHub ID receives a sealed flok session and a redirect to `/viewer`. An unseeded ID goes to `/login/unauthorized`, OAuth failures return to `/login?error=github`, and a request with an authorization header receives 401. See [viewer setup and verification](../../README.md#run-viewer-sign-in).
+
 ## Operations
 
 | Request | Result |

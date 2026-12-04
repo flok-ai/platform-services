@@ -43,6 +43,13 @@
       "when": 1796040425303,
       "tag": "0005_run-report",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796395428878,
+      "tag": "0006_viewer_users",
+      "breakpoints": true
     }
   ]
 }
