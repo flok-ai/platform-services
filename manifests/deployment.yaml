@@ -49,6 +49,10 @@ spec:
               value: ${ARTIFACT_STORAGE_ACCOUNT_URL}
             - name: NUXT_ARTIFACT_STORAGE_CONTAINER
               value: ${ARTIFACT_STORAGE_CONTAINER}
+          volumeMounts:
+            - name: viewer-secrets
+              mountPath: /mnt/secrets
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /readyz
@@ -66,3 +70,10 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+      volumes:
+        - name: viewer-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: platform-services-secrets
