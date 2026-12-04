@@ -28,11 +28,19 @@ for (const route of routes) {
       return
     }
 
+    if (route === 'auth/github.get.ts') {
+      // The OAuth handler verifies GitHub identity before the allowlist check.
+      expect(source).toMatch(/\bdefineOAuthGitHubEventHandler\s*\(/)
+      return
+    }
+
     const guard = route.startsWith('artifacts/') || route === 'steps/report.post.ts'
       ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
       : route.startsWith('runs/')
         ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/
-        : undefined
+        : route.startsWith('viewer/')
+          ? /\bawait\s+requireViewerUser\s*\(\s*event\s*\)/
+          : undefined
     expect(guard, `${route}: classify the route with a required guard or a justified allow-list entry`).toBeDefined()
     const guardIndex = source.search(guard!)
     expect(guardIndex, `${route}: missing required guard call`).toBeGreaterThanOrEqual(0)

@@ -14,7 +14,8 @@ export default defineEventHandler((event) => {
     useLogger('http').info({
       method: event.method,
       path: url.pathname,
-      search: url.search || undefined,
+      // OAuth callback queries carry the authorization code and state.
+      search: /^\/api\/auth\/github\/*$/.test(url.pathname) ? undefined : url.search || undefined,
       status: event.node.res.statusCode,
       duration: Date.now() - start,
     })
