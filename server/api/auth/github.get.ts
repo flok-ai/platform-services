@@ -1,8 +1,8 @@
-import { createError, defineEventHandler, getRequestHeader, sendRedirect } from 'nuxt/server'
+import { createError, defineEventHandler, getRequestHeader, isNuxtError, sendRedirect } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import { z } from 'zod'
 import { useDB } from '../../db/use-db.ts'
-import { useLogger } from '../../utils/use-logger.ts'
+import { logSecurityEvent } from '../../utils/log-security-event.utils.ts'
 import { refreshViewerUser } from '../../utils/user/repository.utils.ts'
 
 const profileSchema = z.object({
@@ -12,8 +12,9 @@ const profileSchema = z.object({
   avatar_url: z.string().nullable(),
 })
 
-function oauthFailed(event: RequestEvent) {
-  useLogger('security').warn({ reason: 'viewer_github_oauth_failed' }, 'GitHub sign-in failed')
+function signInFailed(event: RequestEvent, reason: string, error?: unknown) {
+  // OAuth, DB and session errors can carry credentials or profile data in their details.
+  logSecurityEvent(event, reason, { statusCode: isNuxtError(error) ? error.status : undefined })
   return sendRedirect(event, '/login?error=github')
 }
 
@@ -21,23 +22,39 @@ function oauthFailed(event: RequestEvent) {
 const githubOAuth = defineOAuthGitHubEventHandler({
   config: { scope: [] },
   async onSuccess(event: RequestEvent, { user }: { user: unknown }) {
-    const profile = profileSchema.parse(user)
-    const account = await refreshViewerUser(useDB(), profile)
-    if (!account) {
-      useLogger('security').warn({ reason: 'viewer_github_user_unseeded' }, 'GitHub sign-in refused')
-      await clearUserSession(event)
-      return sendRedirect(event, '/login/unauthorized')
+    const profile = profileSchema.safeParse(user)
+    if (!profile.success) {
+      return signInFailed(event, 'viewer_github_invalid_profile')
     }
 
-    await replaceUserSession(event, { user: account })
-    return sendRedirect(event, '/viewer')
+    let account
+    try {
+      account = await refreshViewerUser(useDB(), profile.data)
+    } catch (error) {
+      return signInFailed(event, 'viewer_github_account_refresh_failed', error)
+    }
+
+    try {
+      if (!account) {
+        logSecurityEvent(event, 'viewer_github_user_unseeded', { githubId: profile.data.id })
+        await clearUserSession(event)
+        return sendRedirect(event, '/login/unauthorized')
+      }
+
+      await replaceUserSession(event, { user: account })
+      return sendRedirect(event, '/viewer')
+    } catch (error) {
+      return signInFailed(event, 'viewer_github_session_failed', error)
+    }
   },
-  onError: oauthFailed,
+  onError(event: RequestEvent, error: unknown) {
+    return signInFailed(event, 'viewer_github_oauth_rejected', error)
+  },
 })
 
 export default defineEventHandler(async (event) => {
   if (getRequestHeader(event, 'authorization') !== undefined) {
-    useLogger('security').warn({ reason: 'viewer_authorization_header' }, 'GitHub sign-in refused')
+    logSecurityEvent(event, 'viewer_authorization_header')
     throw createError({
       status: 401,
       message: 'Unauthorized',
@@ -45,8 +62,7 @@ export default defineEventHandler(async (event) => {
   }
   try {
     return await githubOAuth(event)
-  } catch {
-    // OAuth and DB errors can carry credentials or profile data in their details.
-    return oauthFailed(event)
+  } catch (error) {
+    return signInFailed(event, 'viewer_github_oauth_request_failed', error)
   }
 })
