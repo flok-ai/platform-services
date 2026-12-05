@@ -4,7 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 const apiDirectory = new URL('../../api/', import.meta.url)
-const runReadRoutes = ['runs/index.get.ts', 'runs/[runId].get.ts']
+const runReadRoutes = [
+  'runs/index.get.ts',
+  'runs/[runId].get.ts',
+  'runs/[runId]/steps/[stepId]/transcript.get.ts',
+]
 const unguardedRoutes = [
   // Unknown API paths only throw JSON 404; no input, resources or protected data.
   '[...path].ts',

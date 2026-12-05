@@ -210,6 +210,40 @@ export function buildArtifactHttpContract() {
           },
         },
       },
+      // Transcript is a singleton under the step. Future generated output reads
+      // use /api/runs/{runId}/steps/{stepId}/artifacts/{name}, including artifacts/plan.
+      '/api/runs/{runId}/steps/{stepId}/transcript': {
+        get: {
+          operationId: 'getStepTranscript',
+          tags: ['Steps'],
+          summary: 'Read a step transcript',
+          description: 'Returns the complete uploaded Goose JSON export through the server. Requires a signed-in user session.',
+          security: [{ UserSession: [] }],
+          parameters: [
+            {
+              name: 'runId',
+              in: 'path',
+              required: true,
+              schema: { $ref: '#/components/schemas/Uuid' },
+              example: run.id,
+            },
+            {
+              name: 'stepId',
+              in: 'path',
+              required: true,
+              schema: { $ref: '#/components/schemas/Uuid' },
+              example: '20000000-0000-4000-8000-000000000001',
+            },
+          ],
+          responses: {
+            200: response('Transcript', undefined, 'Complete transcript JSON object', noStoreHeaders),
+            ...errors(400, 401, 500),
+            503: response('ErrorResponse', undefined, 'Artifact service configuration is unavailable'),
+            404: response('ErrorResponse', undefined, 'No uploaded transcript for this run and step'),
+            502: response('ErrorResponse', undefined, 'Transcript storage failed or the export could not be read'),
+          },
+        },
+      },
       '/api/runs/report': {
         post: {
           operationId: 'reportRun',

@@ -5,7 +5,7 @@
 Platform Services is a Nuxt 4 application being developed to expose RESTful APIs. The run UI provides GitHub sign-in.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers use an explicit session guard. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
-- Agent pods upload write-only transcripts and report their step once. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
+- Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - The application serves the [artifact API](./api/README.md) routes; public `GET /` returns `{"name":"platform-services"}` as JSON. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
@@ -42,6 +42,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-05 / step transcript reads (#84) | Expose the step's singleton transcript at `/api/runs/{runId}/steps/{stepId}/transcript`. Generated outputs such as the planner's plan use `artifacts/{name}` under the producing step when read support is added. Reuse the transcript artifact record and Blob key internally. |
 | 2026-12-05 / run reads (#83) | Expose session-guarded reads at `GET /api/runs` and `GET /api/runs/{runId}` so resource paths are independent of caller identity. The detail uses a single PostgreSQL query so step reports and the run total come from the same snapshot. |
 | 2026-12-05 / OpenAPI YAML (#82) | Generate readable YAML for the checked-in OpenAPI contract and feed it directly to Starlight. Zod and the TypeScript HTTP definitions remain the source so contract generation and freshness checks still use the same schema. |
 | 2026-12-04 / UI authentication (#58, ADR-018) | Match seeded accounts by immutable GitHub ID at sign-in and use sealed flok sessions for UI requests, so GitHub tokens are discarded and the ServiceAccount path stays separate. |
