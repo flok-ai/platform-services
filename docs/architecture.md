@@ -5,7 +5,7 @@
 Platform Services is a Nuxt 4 application being developed to expose RESTful APIs. The run UI provides GitHub sign-in.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers use an explicit session guard. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
-- Agent pods upload write-only transcripts and report their step once. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
+- Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - The application serves the [artifact API](./api/README.md) routes; public `GET /` returns `{"name":"platform-services"}` as JSON. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
@@ -32,7 +32,24 @@ Platform Services is a Nuxt 4 application being developed to expose RESTful APIs
 | Durable context | Repository documentation is the minimum; personal memory is optional | No personal memory or other repository is required |
 | Reference documentation | Astro Starlight site in `docs-site/`, published to GitHub Pages from `main` | Site with HTTP API and code reference sections implemented; Pages workflow in `.github/workflows/docs.yml`, first deployment pending ([#28](https://github.com/flok-ai/platform-services/issues/28)) |
 
-Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Identity tokens through the existing pool password callback with verified TLS; default local URL/password authentication is unchanged. See the [Azure PostgreSQL setup](../README.md#azure-postgresql-with-microsoft-entra).
+## Azure resource authentication
+
+Platform Services uses its own process identity for outbound Azure requests. The incoming user session or Kubernetes ServiceAccount token controls access to the HTTP endpoint. After authorization, the same server-side Azure clients are available to the handler regardless of who called it.
+
+[`useArtifactStorage()`](../server/utils/artifact/use-artifact-storage.ts) creates one `BlobServiceClient` per Nitro process with `new DefaultAzureCredential()`. The Azure Identity SDK selects the credential from the environment, and the Blob SDK uses it to authorize requests. Blob storage has no application-level environment switch.
+
+| Runtime | How the process authenticates |
+| --- | --- |
+| Local development | `EnvironmentCredential` reads `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET` from the process environment. With the local service principal configured in `.env`, the server can reach Azure directly while AKS is off. |
+| AKS | The [Deployment](../manifests/deployment.yaml) runs as the `platform-services` ServiceAccount and sets `azure.workload.identity/use: "true"` on the pod. The workload identity webhook mounts a projected token and supplies `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_FEDERATED_TOKEN_FILE`. `WorkloadIdentityCredential` reads the token file and exchanges the token for a Microsoft Entra access token using the configured federation. |
+
+The credential chain tries environment credentials before workload identity. Keep the local client secret in the development environment. The SDK supports `AZURE_TOKEN_CREDENTIALS` if a deployment needs to pin the credential choice. See the [Azure JavaScript credential chain](https://learn.microsoft.com/en-us/azure/developer/javascript/sdk/authentication/credential-chains) and [AKS workload identity](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview).
+
+The transcript endpoint reads Blob data directly through the server identity. The artifact upload API uses the same client to obtain a user delegation key and sign SAS URLs. Direct reads require Blob data access, while signing also requires permission to obtain a delegation key.
+
+[`createDatabase()`](../server/db/connection.ts) uses the same credential chain when `NUXT_DATABASE_ENTRA_AUTH=true`. Its node-postgres password callback requests an Entra token scoped to PostgreSQL over verified TLS. With the setting off, PostgreSQL uses the connection URL's credentials. See the [Azure PostgreSQL setup](../README.md#azure-postgresql-with-microsoft-entra).
+
+A local read of a registered transcript confirmed direct PostgreSQL and Blob access with the development service principal. The transcript endpoint's AKS deployment still needs an end-to-end check.
 
 ## Open decisions
 
@@ -42,6 +59,8 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-05 / Azure credential selection (#84) | Keep credential selection in the Azure SDK chain so local development and AKS use the same clients. Incoming caller authorization stays in the HTTP guards. |
+| 2026-12-05 / step transcript reads (#84) | Expose the step's singleton transcript at `/api/runs/{runId}/steps/{stepId}/transcript`. Generated outputs such as the planner's plan use `artifacts/{name}` under the producing step when read support is added. Reuse the transcript artifact record and Blob key internally. |
 | 2026-12-05 / run reads (#83) | Expose session-guarded reads at `GET /api/runs` and `GET /api/runs/{runId}` so resource paths are independent of caller identity. The detail uses a single PostgreSQL query so step reports and the run total come from the same snapshot. |
 | 2026-12-05 / OpenAPI YAML (#82) | Generate readable YAML for the checked-in OpenAPI contract and feed it directly to Starlight. Zod and the TypeScript HTTP definitions remain the source so contract generation and freshness checks still use the same schema. |
 | 2026-12-04 / UI authentication (#58, ADR-018) | Match seeded accounts by immutable GitHub ID at sign-in and use sealed flok sessions for UI requests, so GitHub tokens are discarded and the ServiceAccount path stays separate. |

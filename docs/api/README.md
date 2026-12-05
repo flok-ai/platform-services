@@ -33,7 +33,7 @@ The `requireStepContext` guard, called explicitly by every artifact route, estab
 | Other step roles | No access. |
 
 - A different step does not inherit ownership, even with the same step role.
-- No role may read a transcript. Its producer receives 403 on a read request. Other steps receive 404.
+- No workflow role may read a transcript through the artifact API. Its producer receives 403 on a read request. Other steps receive 404.
 - Missing artifact, or not visible (no granted action): 404. Visible but wrong action: 403. For example, a planner reading its own plan, or a coder reporting an upload.
 - Write responses contain acknowledgments, not stored metadata. Metadata/list responses never contain SAS URLs.
 
@@ -59,6 +59,14 @@ Each upload report replaces the state, size, hash and details (omitted details a
 Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
 
 Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. Requests without a user session or with a workflow Authorization header receive 401. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
+
+## Step transcript read
+
+Signed-in users can call `GET /api/runs/{runId}/steps/{stepId}/transcript` to read the complete Goose JSON export. The server verifies that the uploaded transcript belongs to the requested run and step, then reads it from Blob Storage using its own identity. The response is JSON with `Cache-Control: no-store`.
+
+Invalid IDs return 400, unauthenticated requests return 401, and a mismatched step, missing upload, or missing blob returns 404. An unreadable export or upstream storage failure returns 502. Missing artifact service configuration returns 503.
+
+The step has one transcript. Future generated output reads use `/api/runs/{runId}/steps/{stepId}/artifacts/{name}`. A plan read would use `artifacts/plan` under the producing planner step.
 
 ## Run report
 

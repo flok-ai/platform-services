@@ -182,6 +182,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/runs/{runId}/steps/{stepId}/transcript:
+    get:
+      operationId: getStepTranscript
+      tags:
+        - Steps
+      summary: Read a step transcript
+      description: Returns the complete uploaded Goose JSON export through the server. Requires a signed-in user session.
+      security:
+        - UserSession: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Uuid"
+          example: 10000000-0000-4000-8000-000000000001
+        - name: stepId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Uuid"
+          example: 20000000-0000-4000-8000-000000000001
+      responses:
+        "200":
+          description: Complete transcript JSON object
+          headers: *a1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transcript"
+        "400":
+          description: Invalid body or route parameter; `data` holds z.flattenError() output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No uploaded transcript for this run and step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Transcript storage failed or the export could not be read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Artifact service configuration is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/runs/report:
     post:
       operationId: reportRun
@@ -637,6 +703,10 @@ components:
       scheme: bearer
       description: Projected Kubernetes ServiceAccount token with audience platform-services.
   schemas:
+    Transcript:
+      type: object
+      properties: {}
+      additionalProperties: {}
     RunSummary:
       type: object
       properties:

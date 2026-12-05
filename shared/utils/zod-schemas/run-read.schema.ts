@@ -5,6 +5,11 @@ import { stepFailureCauseSchema } from './step-report.schema.ts'
 
 export const runParametersSchema = z.strictObject({ runId: uuidSchema })
 
+export const stepParametersSchema = runParametersSchema.extend({ stepId: uuidSchema })
+
+// Goose owns the export schema, so preserve all fields and require only a JSON object.
+export const transcriptSchema = z.looseObject({})
+
 export const runSummarySchema = z.strictObject({
   id: uuidSchema,
   repository: createRunRequestSchema.shape.repository.nullable(),

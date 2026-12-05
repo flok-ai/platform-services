@@ -8,10 +8,12 @@ import { DefaultAzureCredential } from '@azure/identity'
 import { BlobServiceClient } from '@azure/storage-blob'
 import type { H3Event } from 'h3'
 import { useRuntimeConfig } from 'nitropack/runtime'
-import type { ArtifactStorage } from './azure-sas.utils.ts'
 
 /** Shared storage, created on first use. */
-let storage: ArtifactStorage | undefined
+let storage: {
+  service: BlobServiceClient
+  container: string
+} | undefined
 
 /**
  * Return the shared artifact storage, creating its Blob client on first use.
@@ -20,7 +22,7 @@ let storage: ArtifactStorage | undefined
  * @param event - The request event, for runtime configuration.
  * @returns The cached Azure identity-backed client and configured artifact container.
  */
-export function useArtifactStorage(event: H3Event): ArtifactStorage {
+export function useArtifactStorage(event: H3Event) {
   if (!storage) {
     const { artifactStorageAccountUrl, artifactStorageContainer } = useRuntimeConfig(event)
     storage = {
