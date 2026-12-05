@@ -2,15 +2,15 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { createError, createEvent } from 'h3'
 import { beforeEach, expect, test, vi } from 'vitest'
-import listRuns from '#server/api/runs/index.get.ts'
+import listRunsHandler from '#server/api/runs/index.get.ts'
 import getRun from '#server/api/runs/[runId].get.ts'
-import { requireViewerUser } from '../guards/require-viewer-user.ts'
-import { findViewerRun, listViewerRuns } from './viewer-repository.utils.ts'
+import { requireUser } from '../guards/require-user.ts'
+import { findRun, listRuns } from './read-repository.utils.ts'
 
-vi.mock('../guards/require-viewer-user.ts', () => ({ requireViewerUser: vi.fn() }))
-vi.mock('./viewer-repository.utils.ts', () => ({
-  listViewerRuns: vi.fn(),
-  findViewerRun: vi.fn(),
+vi.mock('../guards/require-user.ts', () => ({ requireUser: vi.fn() }))
+vi.mock('./read-repository.utils.ts', () => ({
+  listRuns: vi.fn(),
+  findRun: vi.fn(),
 }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => ({}) }))
 
@@ -41,10 +41,10 @@ beforeEach(() => {
 })
 
 test('returns run summaries and prevents caching', async () => {
-  vi.mocked(listViewerRuns).mockResolvedValue([summary])
+  vi.mocked(listRuns).mockResolvedValue([summary])
   const event = eventFor()
-  expect(await listRuns(event)).toEqual([summary])
-  expect(requireViewerUser).toHaveBeenCalledWith(event)
+  expect(await listRunsHandler(event)).toEqual([summary])
+  expect(requireUser).toHaveBeenCalledWith(event)
   expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
 })
 
@@ -53,20 +53,20 @@ test('returns the requested run and its steps', async () => {
     ...summary,
     steps: [],
   }
-  vi.mocked(findViewerRun).mockResolvedValue(detail)
+  vi.mocked(findRun).mockResolvedValue(detail)
   const event = eventFor(runId)
   expect(await getRun(event)).toEqual(detail)
-  expect(requireViewerUser).toHaveBeenCalledWith(event)
-  expect(findViewerRun).toHaveBeenCalledWith({}, runId)
+  expect(requireUser).toHaveBeenCalledWith(event)
+  expect(findRun).toHaveBeenCalledWith({}, runId)
   expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
 })
 
 test('rejects unauthenticated reads before validation or database lookup', async () => {
-  vi.mocked(requireViewerUser).mockRejectedValue(createError({ statusCode: 401 }))
-  await expect(listRuns(eventFor())).rejects.toMatchObject({ statusCode: 401 })
+  vi.mocked(requireUser).mockRejectedValue(createError({ statusCode: 401 }))
+  await expect(listRunsHandler(eventFor())).rejects.toMatchObject({ statusCode: 401 })
   await expect(getRun(eventFor('invalid'))).rejects.toMatchObject({ statusCode: 401 })
-  expect(listViewerRuns).not.toHaveBeenCalled()
-  expect(findViewerRun).not.toHaveBeenCalled()
+  expect(listRuns).not.toHaveBeenCalled()
+  expect(findRun).not.toHaveBeenCalled()
 })
 
 test('rejects an invalid run ID with a field error', async () => {
@@ -74,10 +74,10 @@ test('rejects an invalid run ID with a field error', async () => {
     statusCode: 400,
     data: { fieldErrors: { runId: [expect.any(String)] } },
   })
-  expect(findViewerRun).not.toHaveBeenCalled()
+  expect(findRun).not.toHaveBeenCalled()
 })
 
 test('returns 404 for a valid ID without a matching run', async () => {
-  vi.mocked(findViewerRun).mockResolvedValue(undefined)
+  vi.mocked(findRun).mockResolvedValue(undefined)
   await expect(getRun(eventFor(runId))).rejects.toMatchObject({ statusCode: 404 })
 })

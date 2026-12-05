@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 const apiDirectory = new URL('../../api/', import.meta.url)
-const viewerRunRoutes = ['runs/index.get.ts', 'runs/[runId].get.ts']
+const runReadRoutes = ['runs/index.get.ts', 'runs/[runId].get.ts']
 const unguardedRoutes = [
   // Unknown API paths only throw JSON 404; no input, resources or protected data.
   '[...path].ts',
@@ -35,8 +35,8 @@ for (const route of routes) {
       return
     }
 
-    const guard = viewerRunRoutes.includes(route)
-      ? /\bawait\s+requireViewerUser\s*\(\s*event\s*\)/
+    const guard = runReadRoutes.includes(route)
+      ? /\bawait\s+requireUser\s*\(\s*event\s*\)/
       : route.startsWith('artifacts/') || route === 'steps/report.post.ts'
         ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
         : route.startsWith('runs/')

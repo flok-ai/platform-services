@@ -3,9 +3,9 @@ import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema } from './run.schema.ts'
 import { stepFailureCauseSchema } from './step-report.schema.ts'
 
-export const viewerRunParametersSchema = z.strictObject({ runId: uuidSchema })
+export const runParametersSchema = z.strictObject({ runId: uuidSchema })
 
-export const viewerRunSummarySchema = z.strictObject({
+export const runSummarySchema = z.strictObject({
   id: uuidSchema,
   repository: createRunRequestSchema.shape.repository.nullable(),
   issueNumber: createRunRequestSchema.shape.issueNumber.nullable(),
@@ -17,7 +17,7 @@ export const viewerRunSummarySchema = z.strictObject({
 })
 
 const tokenCount = z.int().nonnegative().nullable()
-const viewerStepSchema = z.strictObject({
+const runStepSchema = z.strictObject({
   id: uuidSchema,
   role: stepRoleSchema,
   model: z.string().nullable(),
@@ -32,8 +32,8 @@ const viewerStepSchema = z.strictObject({
   costUsd: z.number().nonnegative().nullable(),
 })
 
-export const viewerRunListSchema = z.array(viewerRunSummarySchema)
-export const viewerRunDetailSchema = viewerRunSummarySchema.extend({ steps: z.array(viewerStepSchema) })
+export const runListSchema = z.array(runSummarySchema)
+export const runDetailSchema = runSummarySchema.extend({ steps: z.array(runStepSchema) })
 
-export type ViewerRunSummary = z.infer<typeof viewerRunSummarySchema>
-export type ViewerRunDetail = z.infer<typeof viewerRunDetailSchema>
+export type RunSummary = z.infer<typeof runSummarySchema>
+export type RunDetail = z.infer<typeof runDetailSchema>

@@ -47,7 +47,7 @@ const examples = {
   },
 }
 
-const viewerRun = {
+const run = {
   id: '10000000-0000-4000-8000-000000000001',
   repository: 'flok-ai/platform-services',
   issueNumber: 69,
@@ -137,13 +137,13 @@ export function buildArtifactHttpContract() {
     'paths': {
       '/api/runs': {
         get: {
-          operationId: 'listViewerRuns',
+          operationId: 'listRuns',
           tags: ['Runs'],
           summary: 'List run summaries',
           description: 'Returns recorded runs newest first. Status and duration are null until a final run report is available.',
-          security: [{ ViewerSession: [] }],
+          security: [{ UserSession: [] }],
           responses: {
-            200: response('ViewerRunList', [viewerRun], 'Run summaries', noStoreHeaders),
+            200: response('RunList', [run], 'Run summaries', noStoreHeaders),
             ...errors(401, 500),
           },
         },
@@ -171,23 +171,23 @@ export function buildArtifactHttpContract() {
       },
       '/api/runs/{runId}': {
         get: {
-          operationId: 'getViewerRun',
+          operationId: 'getRun',
           tags: ['Runs'],
           summary: 'Read one run and its steps',
           description: 'Steps are ordered by start time, with unreported steps last. Step status is derived from the reported exit code.',
-          security: [{ ViewerSession: [] }],
+          security: [{ UserSession: [] }],
           parameters: [
             {
               name: 'runId',
               in: 'path',
               required: true,
               schema: { $ref: '#/components/schemas/Uuid' },
-              example: viewerRun.id,
+              example: run.id,
             },
           ],
           responses: {
-            200: response('ViewerRunDetail', {
-              ...viewerRun,
+            200: response('RunDetail', {
+              ...run,
               steps: [
                 {
                   id: '20000000-0000-4000-8000-000000000001',
@@ -333,7 +333,7 @@ export function buildArtifactHttpContract() {
     },
     'components': {
       securitySchemes: {
-        ViewerSession: {
+        UserSession: {
           type: 'apiKey',
           in: 'cookie',
           name: 'nuxt-auth-session',

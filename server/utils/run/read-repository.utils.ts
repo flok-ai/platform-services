@@ -1,9 +1,9 @@
 /**
- * Read projections for the signed-in run viewer.
+ * Read projections for run summaries and detail.
  * @module
  */
 import { asc, desc, eq } from 'drizzle-orm'
-import type { ViewerRunDetail, ViewerRunSummary } from '../../../shared/utils/zod-schemas/viewer-run.schema.ts'
+import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
 import { runs, steps } from '../../db/schema.ts'
 
@@ -18,7 +18,7 @@ const runFields = {
   createdAt: runs.createdAt,
 }
 
-function toSummary(row: Pick<typeof runs.$inferSelect, keyof typeof runFields>): ViewerRunSummary {
+function toSummary(row: Pick<typeof runs.$inferSelect, keyof typeof runFields>): RunSummary {
   return {
     ...row,
     durationSeconds: row.durationSeconds === null ? null : Number(row.durationSeconds),
@@ -32,7 +32,7 @@ function toSummary(row: Pick<typeof runs.$inferSelect, keyof typeof runFields>):
  * @param db - Application client or isolated test database.
  * @returns Run summaries, including runs that have yet to report an outcome.
  */
-export async function listViewerRuns(db: Database): Promise<ViewerRunSummary[]> {
+export async function listRuns(db: Database): Promise<RunSummary[]> {
   const rows = await db.select(runFields).from(runs).orderBy(desc(runs.createdAt), desc(runs.id))
   return rows.map(toSummary)
 }
@@ -43,7 +43,7 @@ export async function listViewerRuns(db: Database): Promise<ViewerRunSummary[]> 
  * @param runId - Validated logical run ID.
  * @returns The run with steps in start order, or undefined if the run is absent.
  */
-export async function findViewerRun(db: Database, runId: string): Promise<ViewerRunDetail | undefined> {
+export async function findRun(db: Database, runId: string): Promise<RunDetail | undefined> {
   const rows = await db.select({
     run: runFields,
     step: {

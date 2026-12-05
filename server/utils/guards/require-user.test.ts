@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import type { H3Event } from 'h3'
-import { requireViewerUser } from './require-viewer-user.ts'
+import { requireUser } from './require-user.ts'
 
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
 
@@ -18,9 +18,9 @@ test('viewer identity comes from the session', async () => {
   const session = vi.fn().mockResolvedValue({ user })
   vi.stubGlobal('requireUserSession', session)
   const event = viewerRequest({})
-  await requireViewerUser(event)
+  await requireUser(event)
   expect(session).toHaveBeenCalledWith(event)
-  expect(event.context.viewerUser).toEqual(user)
+  expect(event.context.user).toEqual(user)
 })
 
 test('viewer guard rejects ServiceAccount tokens even when a session cookie is present', async () => {
@@ -30,7 +30,7 @@ test('viewer guard rejects ServiceAccount tokens even when a session cookie is p
     authorization: 'Bearer projected-token',
     cookie: 'nuxt-auth-session=viewer-session',
   })
-  await expect(requireViewerUser(event)).rejects.toMatchObject({ statusCode: 401 })
+  await expect(requireUser(event)).rejects.toMatchObject({ statusCode: 401 })
   expect(session).not.toHaveBeenCalled()
-  expect(event.context.viewerUser).toBeUndefined()
+  expect(event.context.user).toBeUndefined()
 })

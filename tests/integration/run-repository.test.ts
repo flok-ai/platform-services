@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { runs, steps } from '../../server/db/schema.ts'
 import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
-import { findViewerRun, listViewerRuns } from '../../server/utils/run/viewer-repository.utils.ts'
-import { viewerRunDetailSchema } from '../../shared/utils/zod-schemas/viewer-run.schema.ts'
+import { findRun, listRuns } from '../../server/utils/run/read-repository.utils.ts'
+import { runDetailSchema } from '../../shared/utils/zod-schemas/run-read.schema.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -272,7 +272,7 @@ test('viewer reads summaries and the selected run’s steps without internal fie
     },
   ])
 
-  const summaries = (await listViewerRuns(db)).filter(run => run.id === olderId || run.id === newerId)
+  const summaries = (await listRuns(db)).filter(run => run.id === olderId || run.id === newerId)
   expect(summaries.map(run => run.id)).toEqual([newerId, olderId])
   expect(summaries[0]).toEqual({
     id: newerId,
@@ -289,7 +289,7 @@ test('viewer reads summaries and the selected run’s steps without internal fie
     durationSeconds: null,
   })
 
-  const detail = await findViewerRun(db, newerId)
+  const detail = await findRun(db, newerId)
   expect(detail).toEqual({
     ...summaries[0],
     steps: [
@@ -323,11 +323,11 @@ test('viewer reads summaries and the selected run’s steps without internal fie
       },
     ],
   })
-  expect(viewerRunDetailSchema.safeParse(detail).success).toBe(true)
-  expect(await findViewerRun(db, randomUUID())).toBeUndefined()
+  expect(runDetailSchema.safeParse(detail).success).toBe(true)
+  expect(await findRun(db, randomUUID())).toBeUndefined()
   const noStepsId = randomUUID()
   await db.insert(runs).values({ id: noStepsId })
-  expect(await findViewerRun(db, noStepsId)).toMatchObject({
+  expect(await findRun(db, noStepsId)).toMatchObject({
     id: noStepsId,
     steps: [],
   })

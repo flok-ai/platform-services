@@ -12,13 +12,13 @@ security:
 paths:
   /api/runs:
     get:
-      operationId: listViewerRuns
+      operationId: listRuns
       tags:
         - Runs
       summary: List run summaries
       description: Returns recorded runs newest first. Status and duration are null until a final run report is available.
       security:
-        - ViewerSession: []
+        - UserSession: []
       responses:
         "200":
           description: Run summaries
@@ -31,7 +31,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ViewerRunList"
+                $ref: "#/components/schemas/RunList"
               example:
                 - id: 10000000-0000-4000-8000-000000000001
                   repository: flok-ai/platform-services
@@ -114,13 +114,13 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/runs/{runId}:
     get:
-      operationId: getViewerRun
+      operationId: getRun
       tags:
         - Runs
       summary: Read one run and its steps
       description: Steps are ordered by start time, with unreported steps last. Step status is derived from the reported exit code.
       security:
-        - ViewerSession: []
+        - UserSession: []
       parameters:
         - name: runId
           in: path
@@ -135,7 +135,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ViewerRunDetail"
+                $ref: "#/components/schemas/RunDetail"
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 repository: flok-ai/platform-services
@@ -627,7 +627,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
-    ViewerSession:
+    UserSession:
       type: apiKey
       in: cookie
       name: nuxt-auth-session
@@ -637,7 +637,7 @@ components:
       scheme: bearer
       description: Projected Kubernetes ServiceAccount token with audience platform-services.
   schemas:
-    ViewerRunSummary:
+    RunSummary:
       type: object
       properties:
         id:
@@ -682,11 +682,11 @@ components:
         - costUsd
         - createdAt
       additionalProperties: false
-    ViewerRunList:
+    RunList:
       type: array
       items:
-        $ref: "#/components/schemas/ViewerRunSummary"
-    ViewerRunDetail:
+        $ref: "#/components/schemas/RunSummary"
+    RunDetail:
       type: object
       properties:
         id:

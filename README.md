@@ -208,8 +208,8 @@ Forward the service and open `http://localhost:4000/login` in a browser.
 kubectl port-forward -n platform svc/platform-services 4000:80
 ```
 
-- Sign in with the seeded account and confirm that `/viewer` opens and the row's `last_login_at` is set.
-- In a separate browser profile, sign in with an unseeded account and confirm that `/login/unauthorized` opens. Opening `/viewer` in that profile should redirect to login.
+- Sign in with the seeded account and confirm that `/runs` opens and the row's `last_login_at` is set.
+- In a separate browser profile, sign in with an unseeded account and confirm that `/login/unauthorized` opens. Opening `/runs` in that profile should redirect to login.
 
 The allowlist is checked at OAuth sign-in. Removing an account prevents future sign-ins. Its already-issued session remains valid until the cookie expires or is cleared. Viewer APIs use the session guard. Workflow APIs require the caller's ServiceAccount token.
 
