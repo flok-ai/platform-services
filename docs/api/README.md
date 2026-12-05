@@ -54,6 +54,12 @@ Repeated POSTs replace the descriptive metadata (last write wins; omitted option
 
 Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. The default report limits are 1,000,000 bytes for `plan` and 10,000,000 bytes for `transcript`. The limits apply to the reported size. The bytes go directly to Azure.
 
+## Viewer run reads
+
+Signed-in viewers can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
+
+Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. Requests without a viewer session or with a workflow Authorization header receive 401. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
+
 ## Run report
 
 `POST /api/runs/report` accepts the final Argo outcome from the exit handler’s pod-bound `run-reporter` ServiceAccount token in `agents`. The service uses the verified pod’s Workflow UID to find the registered run.

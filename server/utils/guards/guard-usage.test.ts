@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 const apiDirectory = new URL('../../api/', import.meta.url)
+const viewerRunRoutes = ['runs/index.get.ts', 'runs/[runId].get.ts']
 const unguardedRoutes = [
   // Unknown API paths only throw JSON 404; no input, resources or protected data.
   '[...path].ts',
@@ -11,7 +12,7 @@ const unguardedRoutes = [
 
 // Deliberately regex-based: commented-out code can fool these checks. This checks
 // visible guard placement, not runtime control flow or authentication behavior.
-const inputCall = /\b(?:readArtifactBody|readArtifactId|readBody|readValidatedBody|getQuery|getValidatedQuery|getRouter\w*)\s*\(/
+const inputCall = /\b(?:readArtifactBody|readArtifactId|readBody|readValidatedBody|getQuery|getValidatedQuery|getValidatedRouterParams|getRouter\w*)\s*\(/
 
 const files = await readdir(apiDirectory, {
   recursive: true,
@@ -34,12 +35,12 @@ for (const route of routes) {
       return
     }
 
-    const guard = route.startsWith('artifacts/') || route === 'steps/report.post.ts'
-      ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
-      : route.startsWith('runs/')
-        ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/
-        : route.startsWith('viewer/')
-          ? /\bawait\s+requireViewerUser\s*\(\s*event\s*\)/
+    const guard = viewerRunRoutes.includes(route)
+      ? /\bawait\s+requireViewerUser\s*\(\s*event\s*\)/
+      : route.startsWith('artifacts/') || route === 'steps/report.post.ts'
+        ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
+        : route.startsWith('runs/')
+          ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/
           : undefined
     expect(guard, `${route}: classify the route with a required guard or a justified allow-list entry`).toBeDefined()
     const guardIndex = source.search(guard!)

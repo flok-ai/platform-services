@@ -47,6 +47,17 @@ const examples = {
   },
 }
 
+const viewerRun = {
+  id: '10000000-0000-4000-8000-000000000001',
+  repository: 'flok-ai/platform-services',
+  issueNumber: 69,
+  prUrl: 'https://github.com/flok-ai/platform-services/pull/70',
+  status: 'Succeeded',
+  durationSeconds: 30.5,
+  costUsd: 0.012345,
+  createdAt: '2026-11-30T10:00:00.000Z',
+}
+
 const noStoreHeaders = {
   'Cache-Control': {
     schema: {
@@ -125,6 +136,17 @@ export function buildArtifactHttpContract() {
     'security': [{ StepBearer: [] }],
     'paths': {
       '/api/runs': {
+        get: {
+          operationId: 'listViewerRuns',
+          tags: ['Runs'],
+          summary: 'List run summaries',
+          description: 'Returns recorded runs newest first. Status and duration are null until a final run report is available.',
+          security: [{ ViewerSession: [] }],
+          responses: {
+            200: response('ViewerRunList', [viewerRun], 'Run summaries', noStoreHeaders),
+            ...errors(401, 500),
+          },
+        },
         post: {
           operationId: 'createRun',
           tags: ['Runs'],
@@ -144,6 +166,47 @@ export function buildArtifactHttpContract() {
               runId: '10000000-0000-4000-8000-000000000001',
             }, 'Run registered', noStoreHeaders),
             ...errors(400, 401, 403, 500, 503),
+          },
+        },
+      },
+      '/api/runs/{runId}': {
+        get: {
+          operationId: 'getViewerRun',
+          tags: ['Runs'],
+          summary: 'Read one run and its steps',
+          description: 'Steps are ordered by start time, with unreported steps last. Step status is derived from the reported exit code.',
+          security: [{ ViewerSession: [] }],
+          parameters: [
+            {
+              name: 'runId',
+              in: 'path',
+              required: true,
+              schema: { $ref: '#/components/schemas/Uuid' },
+              example: viewerRun.id,
+            },
+          ],
+          responses: {
+            200: response('ViewerRunDetail', {
+              ...viewerRun,
+              steps: [
+                {
+                  id: '20000000-0000-4000-8000-000000000001',
+                  role: 'planner',
+                  model: 'example-model',
+                  status: 'Succeeded',
+                  exitCode: 0,
+                  cause: null,
+                  durationSeconds: 27,
+                  inputTokens: 2000,
+                  outputTokens: 500,
+                  cacheReadInputTokens: 0,
+                  cacheWriteInputTokens: 0,
+                  costUsd: 0.012345,
+                },
+              ],
+            }, 'Run and steps', noStoreHeaders),
+            ...errors(400, 401, 500),
+            404: response('ErrorResponse', undefined, 'Run not found'),
           },
         },
       },
@@ -270,6 +333,12 @@ export function buildArtifactHttpContract() {
     },
     'components': {
       securitySchemes: {
+        ViewerSession: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'nuxt-auth-session',
+          description: 'Sealed viewer session established by GitHub sign-in.',
+        },
         StepBearer: {
           type: 'http',
           scheme: 'bearer',

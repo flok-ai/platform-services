@@ -4,7 +4,7 @@
 
 Platform Services is a Nuxt 4 application being developed to expose RESTful APIs. The first viewer pages provide GitHub sign-in.
 
-- The [run viewer sign-in](../README.md#run-viewer-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The viewer page middleware denies unauthenticated navigation, and viewer API handlers use the explicit session guard. Run data views are tracked in #59.
+- The [run viewer sign-in](../README.md#run-viewer-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The viewer page middleware denies unauthenticated navigation, and viewer API handlers use the explicit session guard. The [viewer read API](./api/README.md#viewer-run-reads) lists runs and returns one run with its steps. Viewer pages are tracked in #59.
 - Agent pods upload write-only transcripts and report their step once. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
@@ -42,6 +42,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-05 / viewer run reads (#83) | Expose session-guarded reads at `GET /api/runs` and `GET /api/runs/{runId}` so resource paths are independent of caller identity. The detail uses a single PostgreSQL query so step reports and the run total come from the same snapshot. |
 | 2026-12-05 / OpenAPI YAML (#82) | Generate readable YAML for the checked-in OpenAPI contract and feed it directly to Starlight. Zod and the TypeScript HTTP definitions remain the source so contract generation and freshness checks still use the same schema. |
 | 2026-12-04 / viewer authentication (#58, ADR-018) | Match seeded accounts by immutable GitHub ID at sign-in and use sealed flok sessions for viewer requests, so GitHub tokens are discarded and the ServiceAccount path stays separate. |
 | 2026-11-30 / run reporting (#57) | Argo’s exit handler submits the final run outcome once via its own ServiceAccount, preserving the outcome after Workflow deletion and deriving the run cause from reported steps. |
