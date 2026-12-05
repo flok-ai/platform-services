@@ -4,9 +4,9 @@ One current file and metadata record per producing step/name. Repeated writes fr
 
 Workflow pods authenticate using their own projected Kubernetes ServiceAccount token with audience `platform-services`. Foreman registers the Workflow before agent pods call the artifact routes. [Authentication contract](./implementation.md#run-creation-and-authentication)
 
-## Viewer sign-in
+## Run UI sign-in
 
-`GET /api/auth/github` starts GitHub OAuth and handles the callback. A seeded GitHub ID receives a sealed flok session and a redirect to `/viewer`. An unseeded ID goes to `/login/unauthorized`, OAuth failures return to `/login?error=github`, and a request with an authorization header receives 401. See [viewer setup and verification](../../README.md#run-viewer-sign-in).
+`GET /api/auth/github` starts GitHub OAuth and handles the callback. A seeded GitHub ID receives a sealed flok session and a redirect to `/runs`. An unseeded ID goes to `/login/unauthorized`, OAuth failures return to `/login?error=github`, and a request with an authorization header receives 401. See [run UI setup and verification](../../README.md#run-ui-sign-in).
 
 ## Operations
 
@@ -53,6 +53,12 @@ Repeated POSTs replace the descriptive metadata (last write wins; omitted option
 | `failed` | Latest report: upload failed | No | 409 |
 
 Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. The default report limits are 1,000,000 bytes for `plan` and 10,000,000 bytes for `transcript`. The limits apply to the reported size. The bytes go directly to Azure.
+
+## Run reads
+
+Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
+
+Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. Requests without a user session or with a workflow Authorization header receive 401. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
 
 ## Run report
 

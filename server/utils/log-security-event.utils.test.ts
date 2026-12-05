@@ -58,9 +58,9 @@ test('logs portable OAuth requests without recording callback parameters', () =>
     res: { headers: new Headers() },
     context: {},
   }
-  logSecurityEvent(event, 'viewer_github_user_unseeded', { githubId: 123 })
+  logSecurityEvent(event, 'github_user_unseeded', { githubId: 123 })
   expect(warn).toHaveBeenLastCalledWith(expect.objectContaining({
-    reason: 'viewer_github_user_unseeded',
+    reason: 'github_user_unseeded',
     githubId: 123,
     ip: '127.0.0.1',
     userAgent: 'test-browser',

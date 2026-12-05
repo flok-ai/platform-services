@@ -3,7 +3,7 @@ import type { RequestEvent } from 'nuxt/server'
 import { z } from 'zod'
 import { useDB } from '../../db/use-db.ts'
 import { logSecurityEvent } from '../../utils/log-security-event.utils.ts'
-import { refreshViewerUser } from '../../utils/user/repository.utils.ts'
+import { refreshUser } from '../../utils/user/repository.utils.ts'
 
 const profileSchema = z.object({
   id: z.int().positive(),
@@ -24,37 +24,37 @@ const githubOAuth = defineOAuthGitHubEventHandler({
   async onSuccess(event: RequestEvent, { user }: { user: unknown }) {
     const profile = profileSchema.safeParse(user)
     if (!profile.success) {
-      return signInFailed(event, 'viewer_github_invalid_profile')
+      return signInFailed(event, 'github_invalid_profile')
     }
 
     let account
     try {
-      account = await refreshViewerUser(useDB(), profile.data)
+      account = await refreshUser(useDB(), profile.data)
     } catch (error) {
-      return signInFailed(event, 'viewer_github_account_refresh_failed', error)
+      return signInFailed(event, 'github_account_refresh_failed', error)
     }
 
     try {
       if (!account) {
-        logSecurityEvent(event, 'viewer_github_user_unseeded', { githubId: profile.data.id })
+        logSecurityEvent(event, 'github_user_unseeded', { githubId: profile.data.id })
         await clearUserSession(event)
         return sendRedirect(event, '/login/unauthorized')
       }
 
       await replaceUserSession(event, { user: account })
-      return sendRedirect(event, '/viewer')
+      return sendRedirect(event, '/runs')
     } catch (error) {
-      return signInFailed(event, 'viewer_github_session_failed', error)
+      return signInFailed(event, 'github_session_failed', error)
     }
   },
   onError(event: RequestEvent, error: unknown) {
-    return signInFailed(event, 'viewer_github_oauth_rejected', error)
+    return signInFailed(event, 'github_oauth_rejected', error)
   },
 })
 
 export default defineEventHandler(async (event) => {
   if (getRequestHeader(event, 'authorization') !== undefined) {
-    logSecurityEvent(event, 'viewer_authorization_header')
+    logSecurityEvent(event, 'user_authorization_header')
     throw createError({
       status: 401,
       message: 'Unauthorized',
@@ -63,6 +63,6 @@ export default defineEventHandler(async (event) => {
   try {
     return await githubOAuth(event)
   } catch (error) {
-    return signInFailed(event, 'viewer_github_oauth_request_failed', error)
+    return signInFailed(event, 'github_oauth_request_failed', error)
   }
 })

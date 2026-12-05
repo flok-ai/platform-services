@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { runs, steps } from '../../server/db/schema.ts'
 import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
+import { findRun, listRuns } from '../../server/utils/run/read-repository.utils.ts'
+import { runDetailSchema } from '../../shared/utils/zod-schemas/run-read.schema.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -221,5 +223,112 @@ test.each([['Succeeded', null], ['Error', 'unclassified']] as const)('stores %s 
     status,
     cause,
     failures: [],
+  })
+})
+
+test('reads summaries and the selected run’s steps without internal fields', async () => {
+  const db = connection.db
+  const olderId = randomUUID()
+  const newerId = randomUUID()
+  const finishedStepId = randomUUID()
+  const pendingStepId = randomUUID()
+  await db.insert(runs).values([
+    {
+      id: olderId,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+    },
+    {
+      id: newerId,
+      ...metadata,
+      createdAt: new Date('2026-01-02T00:00:00Z'),
+      status: 'Failed',
+      durationSeconds: '12.3',
+      costUsd: '0.012345',
+    },
+  ])
+  await db.insert(steps).values([
+    {
+      id: pendingStepId,
+      runId: newerId,
+      role: 'reviewer',
+    },
+    {
+      id: finishedStepId,
+      runId: newerId,
+      role: 'planner',
+      nodeId: 'internal-node',
+      model: 'example-model',
+      startedAt: '2026-01-02T00:00:00Z',
+      finishedAt: '2026-01-02T00:00:02.500Z',
+      exitCode: 143,
+      cause: 'time-limit',
+      inputTokens: 10,
+      costUsd: '0.012345',
+    },
+    {
+      id: randomUUID(),
+      runId: olderId,
+      role: 'coder',
+    },
+  ])
+
+  const summaries = (await listRuns(db)).filter(run => run.id === olderId || run.id === newerId)
+  expect(summaries.map(run => run.id)).toEqual([newerId, olderId])
+  expect(summaries[0]).toEqual({
+    id: newerId,
+    repository: metadata.repository,
+    issueNumber: metadata.issueNumber,
+    prUrl: null,
+    status: 'Failed',
+    durationSeconds: 12.3,
+    costUsd: 0.012345,
+    createdAt: '2026-01-02T00:00:00.000Z',
+  })
+  expect(summaries[1]).toMatchObject({
+    status: null,
+    durationSeconds: null,
+  })
+
+  const detail = await findRun(db, newerId)
+  expect(detail).toEqual({
+    ...summaries[0],
+    steps: [
+      {
+        id: finishedStepId,
+        role: 'planner',
+        model: 'example-model',
+        status: 'Failed',
+        exitCode: 143,
+        cause: 'time-limit',
+        durationSeconds: 2.5,
+        inputTokens: 10,
+        outputTokens: null,
+        cacheReadInputTokens: null,
+        cacheWriteInputTokens: null,
+        costUsd: 0.012345,
+      },
+      {
+        id: pendingStepId,
+        role: 'reviewer',
+        model: null,
+        status: null,
+        exitCode: null,
+        cause: null,
+        durationSeconds: null,
+        inputTokens: null,
+        outputTokens: null,
+        cacheReadInputTokens: null,
+        cacheWriteInputTokens: null,
+        costUsd: null,
+      },
+    ],
+  })
+  expect(runDetailSchema.safeParse(detail).success).toBe(true)
+  expect(await findRun(db, randomUUID())).toBeUndefined()
+  const noStepsId = randomUUID()
+  await db.insert(runs).values({ id: noStepsId })
+  expect(await findRun(db, noStepsId)).toMatchObject({
+    id: noStepsId,
+    steps: [],
   })
 })

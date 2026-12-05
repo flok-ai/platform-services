@@ -1,5 +1,5 @@
 /**
- * Persistence for the viewer's seeded GitHub accounts.
+ * Persistence for seeded GitHub accounts.
  * @module
  */
 import { eq } from 'drizzle-orm'
@@ -20,7 +20,7 @@ export interface GitHubProfile {
  * @param profile - Verified GitHub identity and current profile.
  * @returns The flok identity to seal in the session, or undefined for an unseeded ID.
  */
-export async function refreshViewerUser(db: Database, profile: GitHubProfile) {
+export async function refreshUser(db: Database, profile: GitHubProfile) {
   const matches = await db.update(users).set({
     username: profile.login,
     displayName: profile.name,

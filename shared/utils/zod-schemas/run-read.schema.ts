@@ -1,0 +1,39 @@
+import { z } from 'zod'
+import { utcInstantSchema, uuidSchema } from './common.schema.ts'
+import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema } from './run.schema.ts'
+import { stepFailureCauseSchema } from './step-report.schema.ts'
+
+export const runParametersSchema = z.strictObject({ runId: uuidSchema })
+
+export const runSummarySchema = z.strictObject({
+  id: uuidSchema,
+  repository: createRunRequestSchema.shape.repository.nullable(),
+  issueNumber: createRunRequestSchema.shape.issueNumber.nullable(),
+  prUrl: runReportRequestSchema.shape.prUrl,
+  status: runReportRequestSchema.shape.status.nullable(),
+  durationSeconds: z.number().nonnegative().nullable(),
+  costUsd: z.number().nonnegative(),
+  createdAt: utcInstantSchema,
+})
+
+const tokenCount = z.int().nonnegative().nullable()
+const runStepSchema = z.strictObject({
+  id: uuidSchema,
+  role: stepRoleSchema,
+  model: z.string().nullable(),
+  status: z.enum(['Succeeded', 'Failed']).nullable(),
+  exitCode: z.int().min(0).max(255).nullable(),
+  cause: stepFailureCauseSchema.nullable(),
+  durationSeconds: z.number().nonnegative().nullable(),
+  inputTokens: tokenCount,
+  outputTokens: tokenCount,
+  cacheReadInputTokens: tokenCount,
+  cacheWriteInputTokens: tokenCount,
+  costUsd: z.number().nonnegative().nullable(),
+})
+
+export const runListSchema = z.array(runSummarySchema)
+export const runDetailSchema = runSummarySchema.extend({ steps: z.array(runStepSchema) })
+
+export type RunSummary = z.infer<typeof runSummarySchema>
+export type RunDetail = z.infer<typeof runDetailSchema>

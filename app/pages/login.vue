@@ -5,9 +5,9 @@ const route = useRoute()
 
 <template>
   <main>
-    <h1>Sign in to the run viewer</h1>
+    <h1>Sign in to view runs</h1>
     <p v-if="route.path === '/login/unauthorized'">
-      This GitHub account does not have access to the run viewer.
+      This GitHub account does not have access to runs.
     </p>
     <p v-else-if="route.query.error === 'github'">
       GitHub sign-in failed. Try again.

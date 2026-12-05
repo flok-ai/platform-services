@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   // Private server configuration, set via NUXT_DATABASE_URL,
   // NUXT_ARTIFACT_STORAGE_ACCOUNT_URL, NUXT_ARTIFACT_STORAGE_CONTAINER and NUXT_LOG_LEVEL.
   runtimeConfig: {
-    appSecret: '', // NUXT_APP_SECRET seals viewer sessions.
+    appSecret: '', // NUXT_APP_SECRET seals user sessions.
     databaseUrl: '',
     databaseEntraAuth: false,
     artifactStorageAccountUrl: '',
