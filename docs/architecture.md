@@ -42,6 +42,7 @@ Database authentication: opt-in `NUXT_DATABASE_ENTRA_AUTH=true` uses Azure Ident
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-05 / OpenAPI YAML (#82) | Generate readable YAML for the checked-in OpenAPI contract and feed it directly to Starlight. Zod and the TypeScript HTTP definitions remain the source so contract generation and freshness checks still use the same schema. |
 | 2026-12-04 / viewer authentication (#58, ADR-018) | Match seeded accounts by immutable GitHub ID at sign-in and use sealed flok sessions for viewer requests, so GitHub tokens are discarded and the ServiceAccount path stays separate. |
 | 2026-11-30 / run reporting (#57) | Argo’s exit handler submits the final run outcome once via its own ServiceAccount, preserving the outcome after Workflow deletion and deriving the run cause from reported steps. |
 | 2026-11-30 / cache-write pricing (#74) | Price cache reads and writes as subsets of Goose input to avoid double-charging cache writes. The Codex cache-write rate equals the standard input rate. |

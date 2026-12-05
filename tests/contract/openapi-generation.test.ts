@@ -1,14 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { assert, expect, test } from 'vitest'
 import SwaggerParser from '@apidevtools/swagger-parser'
+import { stringify } from 'yaml'
 import { artifactSchemas } from '../../shared/utils/zod-schemas/index.ts'
 import type { ArtifactSchemaName } from '../../shared/utils/zod-schemas/index.ts'
 import { buildArtifactOpenApi } from '../../scripts/openapi/artifact-openapi.utils.ts'
 
 // Compare serialized bytes so a hand edit cannot bypass regeneration.
 test('committed OpenAPI matches freshly generated output', async () => {
-  const committed = await readFile(new URL('../../docs/api/artifact.openapi.json', import.meta.url), 'utf8')
-  expect(committed, 'Run npm run generate:artifact-openapi').toBe(`${JSON.stringify(buildArtifactOpenApi(), null, 2)}\n`)
+  const committed = await readFile(new URL('../../docs/api/artifact.openapi.yaml', import.meta.url), 'utf8')
+  expect(committed, 'Run npm run generate:artifact-openapi').toBe(stringify(buildArtifactOpenApi(), { lineWidth: 0 }))
 })
 
 test('OpenAPI generation is deterministic and does not retain caller mutations', async () => {
@@ -23,7 +24,8 @@ test('OpenAPI generation is deterministic and does not retain caller mutations',
 })
 
 test('generated OpenAPI structure and internal references validate without network access', async () => {
-  const document = await SwaggerParser.validate(JSON.parse(JSON.stringify(buildArtifactOpenApi())), { resolve: { external: false } })
+  const path = new URL('../../docs/api/artifact.openapi.yaml', import.meta.url)
+  const document = await SwaggerParser.validate(path.pathname, { resolve: { external: false } })
   assert('openapi' in document)
   expect(document.openapi).toBe('3.0.3')
 })
