@@ -66,7 +66,7 @@ The first report returns `200` with `{ "runId": "<uuid>" }`. Later valid reports
 
 For transcript uploads, register `{"name":"transcript","contentType":"application/json"}`, PUT the file to the SAS URL with the returned headers, then report its size and SHA-256. The step report is a separate request.
 
-`POST /api/steps/report` takes UTC `startedAt` and `finishedAt` instants in order, an integer `exitCode` from 0 to 255, and `usage`. Use `null` usage if the export failed. Otherwise send `inputTokens`, `outputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens` as non-negative integers or null where Goose omitted the count. The live pod supplies its step identity and model. See the [OpenAPI examples](./artifact.openapi.json).
+`POST /api/steps/report` takes UTC `startedAt` and `finishedAt` instants in order, an integer `exitCode` from 0 to 255, and `usage`. Use `null` usage if the export failed. Otherwise send `inputTokens`, `outputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens` as non-negative integers or null where Goose omitted the count. The live pod supplies its step identity and model. See the [OpenAPI examples](./artifact.openapi.yaml).
 
 The service returns 401 for invalid credentials, 403 for a caller without an agent step in a registered run, and 400 for an invalid body. After the first accepted report, another valid report for the same step returns 409 and leaves the step and run total unchanged.
 
@@ -91,4 +91,4 @@ The [runtime configuration](../../README.md#runtime-configuration) lists both up
 ## References
 
 - [Implementation contract](./implementation.md): validation, persistence, storage, and schema workflow.
-- [OpenAPI](./artifact.openapi.json): generated request/response shapes.
+- [OpenAPI](./artifact.openapi.yaml): generated request/response shapes.

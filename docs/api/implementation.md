@@ -109,4 +109,4 @@ References: [user delegation SAS](https://learn.microsoft.com/en-us/rest/api/sto
 | `scripts/openapi/artifact-http.ts` | Methods, paths, responses, documentation examples. |
 | `server/db/schema.ts` | Persistence; run `npm run db:generate` and commit the reviewed SQL. |
 
-Run `npm run generate:artifact-openapi` after schema/HTTP edits and commit the generated JSON. Never hand-edit OpenAPI or migrations. Contract tests check generated-file freshness, OpenAPI validity and that documentation examples satisfy their schemas.
+Run `npm run generate:artifact-openapi` after schema/HTTP edits and commit the generated YAML. Never hand-edit OpenAPI or migrations. Contract tests check generated-file freshness, OpenAPI validity and that documentation examples satisfy their schemas.

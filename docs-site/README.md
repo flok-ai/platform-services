@@ -4,7 +4,7 @@ An [Astro](https://astro.build/) site using the [Starlight](https://starlight.as
 
 | Section | Source | Plugin | URL path |
 | --- | --- | --- | --- |
-| HTTP API | [`docs/api/artifact.openapi.json`](../docs/api/artifact.openapi.json), generated from Zod by `npm run generate:artifact-openapi` | [starlight-openapi](https://github.com/HiDeoo/starlight-openapi) ([docs](https://starlight-openapi.vercel.app/getting-started/)) | `/http-api/` |
+| HTTP API | [`docs/api/artifact.openapi.yaml`](../docs/api/artifact.openapi.yaml), generated from Zod by `npm run generate:artifact-openapi` | [starlight-openapi](https://github.com/HiDeoo/starlight-openapi) ([docs](https://starlight-openapi.vercel.app/getting-started/)) | `/http-api/` |
 | Code reference | JSDoc in `server/utils/` and `server/db/` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) ([docs](https://starlight-typedoc.vercel.app/getting-started/)), which runs [TypeDoc](https://typedoc.org/) with [typedoc-plugin-markdown](https://typedoc-plugin-markdown.org/) | `/code/` |
 
 Both plugins regenerate their pages on every build, so the site always reflects the committed code and contract. Once the Pages workflow is in place (see [Deployment](#deployment)), the site is published at <https://flok-ai.github.io/platform-services/>.
@@ -52,7 +52,7 @@ docs-site/
 The HTTP API pages are generated in memory and are not written to `src/`.
 
 - **Code reference scope:** edit `typedoc.json`, not `astro.config.mjs`. Output formatting (one page per module, tables, code-block signatures) is in the `typeDoc` options in `astro.config.mjs`. TypeDoc paths there are relative to this folder (`../server/...`). The plugin skips TypeDoc validation, so `build` runs `check` first.
-- **HTTP API:** edit the Zod schemas or `scripts/openapi/artifact-http.ts`, then `npm run generate:artifact-openapi`. Never edit the JSON by hand.
+- **HTTP API:** edit the Zod schemas or `scripts/openapi/artifact-http.ts`, then `npm run generate:artifact-openapi`. Regenerate the YAML after changing its sources.
 
 ## Adding handwritten pages
 

@@ -17,7 +17,7 @@ Applies to `shared/**`, in addition to the root instructions.
 
 ## Artifact contracts
 
-- Follow the [ontology](../docs/plans/artifact-service.md#ontology) and [schema/type contract](../docs/api/implementation.md#code-boundaries). Generate OpenAPI from domain schemas; do not edit generated JSON.
+- Follow the [ontology](../docs/plans/artifact-service.md#ontology) and [schema/type contract](../docs/api/implementation.md#code-boundaries). Generate OpenAPI from domain schemas; do not edit generated YAML.
 - Use `z.strictObject` at every object level. Reject unknown fields; do not coerce, default, or transform wire values. Put cross-field ownership and authorization checks in explicit functions.
 - Follow the contract's request/response allowlists and UTC timestamp format; keep server-owned metadata out of write payloads.
 - Schema unit tests import domain schemas directly. OpenAPI freshness and documentation-example checks belong in `tests/contract/`; run `npm run test:contract` when changing shapes or examples.

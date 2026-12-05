@@ -55,7 +55,7 @@ export default defineConfig({
         starlightOpenAPI([
           {
             base: 'http-api',
-            schema: '../docs/api/artifact.openapi.json',
+            schema: '../docs/api/artifact.openapi.yaml',
             sidebar: {
               label: 'HTTP API',
               collapsed: false,

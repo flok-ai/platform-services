@@ -5,7 +5,7 @@ description: Generated reference documentation for the Platform Services API and
 
 Reference documentation generated from the [platform-services repository](https://github.com/flok-ai/platform-services). Every push to `main` rebuilds this site, so it reflects the current code.
 
-- **HTTP API**: the artifact, run and step-report APIs, generated from the OpenAPI contract in `docs/api/artifact.openapi.json`.
+- **HTTP API**: the artifact, run and step-report APIs, generated from the OpenAPI contract in `docs/api/artifact.openapi.yaml`.
 - **Code reference**: the server utilities and database modules, generated from their JSDoc.
 
 Architecture, decisions and plans live in the repository's [docs folder](https://github.com/flok-ai/platform-services/tree/main/docs).

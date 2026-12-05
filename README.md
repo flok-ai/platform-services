@@ -18,7 +18,7 @@ The development server defaults to `http://localhost:3000`.
 
 ### Documentation site
 
-[`docs-site/`](./docs-site/) is an [Astro Starlight](https://starlight.astro.build/) site with two generated sections: **HTTP API** from the [OpenAPI contract](./docs/api/README.md) (`docs/api/artifact.openapi.json`, via [starlight-openapi](https://github.com/HiDeoo/starlight-openapi)) and **Code reference** from the JSDoc in `server/utils/` and `server/db/` (via [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc)). `shared/` schemas and route handlers have no JSDoc by design: the schemas and the HTTP contract document them.
+[`docs-site/`](./docs-site/) is an [Astro Starlight](https://starlight.astro.build/) site with two generated sections: **HTTP API** from the [OpenAPI contract](./docs/api/README.md) (`docs/api/artifact.openapi.yaml`, via [starlight-openapi](https://github.com/HiDeoo/starlight-openapi)) and **Code reference** from the JSDoc in `server/utils/` and `server/db/` (via [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc)). `shared/` schemas and route handlers have no JSDoc by design: the schemas and the HTTP contract document them.
 
 The site has its own dependencies. Install the root dependencies first: TypeDoc reads the Nuxt-generated tsconfig.
 
@@ -79,7 +79,7 @@ Each artifact route awaits `requireStepContext`. The guard verifies a projected 
 
 A run permits one planner record. A planner retry that starts a pod with a new Argo node ID is rejected.
 
-`shared/utils/zod-schemas/` is the schema source of truth. `npm run generate:artifact-openapi` generates `docs/api/artifact.openapi.json` from those schemas and the HTTP definitions in `scripts/openapi/artifact-http.ts`; edit those sources, not the JSON. See the [schema workflow](./docs/api/implementation.md#schema-workflow).
+`shared/utils/zod-schemas/` is the schema source of truth. `npm run generate:artifact-openapi` generates `docs/api/artifact.openapi.yaml` from those schemas and the HTTP definitions in `scripts/openapi/artifact-http.ts`; edit those sources and regenerate the YAML. See the [schema workflow](./docs/api/implementation.md#schema-workflow).
 
 ### Step reports and cost
 
