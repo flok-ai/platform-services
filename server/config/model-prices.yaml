@@ -24,3 +24,11 @@ models:
     output: 14.00
     cacheRead: 0.175
     cacheWrite: 1.75 # Cache writes are billed as normal input.
+
+  anthropic/claude-sonnet-5:
+    checked: 2026-12-05
+    source: https://vercel.com/ai-gateway/models/anthropic/claude-sonnet-5
+    input: 2.00
+    output: 10.00
+    cacheRead: 0.20
+    cacheWrite: 2.50 # Anthropic bills cache writes at 1.25 times the input rate.
