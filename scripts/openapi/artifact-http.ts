@@ -337,7 +337,7 @@ export function buildArtifactHttpContract() {
           type: 'apiKey',
           in: 'cookie',
           name: 'nuxt-auth-session',
-          description: 'Sealed viewer session established by GitHub sign-in.',
+          description: 'Sealed user session established by GitHub sign-in.',
         },
         StepBearer: {
           type: 'http',

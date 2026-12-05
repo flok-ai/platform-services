@@ -4,7 +4,7 @@ import { requireUser } from './require-user.ts'
 
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
 
-function viewerRequest(headers: Record<string, string>) {
+function userRequest(headers: Record<string, string>) {
   return {
     node: { req: { headers } },
     context: {},
@@ -13,22 +13,22 @@ function viewerRequest(headers: Record<string, string>) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('viewer identity comes from the session', async () => {
-  const user = { id: 'viewer-id' }
+test('user identity comes from the session', async () => {
+  const user = { id: 'user-id' }
   const session = vi.fn().mockResolvedValue({ user })
   vi.stubGlobal('requireUserSession', session)
-  const event = viewerRequest({})
+  const event = userRequest({})
   await requireUser(event)
   expect(session).toHaveBeenCalledWith(event)
   expect(event.context.user).toEqual(user)
 })
 
-test('viewer guard rejects ServiceAccount tokens even when a session cookie is present', async () => {
+test('user guard rejects ServiceAccount tokens even when a session cookie is present', async () => {
   const session = vi.fn()
   vi.stubGlobal('requireUserSession', session)
-  const event = viewerRequest({
+  const event = userRequest({
     authorization: 'Bearer projected-token',
-    cookie: 'nuxt-auth-session=viewer-session',
+    cookie: 'nuxt-auth-session=user-session',
   })
   await expect(requireUser(event)).rejects.toMatchObject({ statusCode: 401 })
   expect(session).not.toHaveBeenCalled()

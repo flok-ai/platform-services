@@ -14,7 +14,7 @@ import { logSecurityEvent } from '../log-security-event.utils.ts'
 export async function requireUser(event: H3Event) {
   // A request presenting workflow credentials cannot fall back to a cookie.
   if (getHeader(event, 'authorization') !== undefined) {
-    logSecurityEvent(event, 'viewer_authorization_header')
+    logSecurityEvent(event, 'user_authorization_header')
     throw createError({
       statusCode: 401,
       message: 'Unauthorized',

@@ -171,9 +171,9 @@ test('authenticates run-reporter without granting step context', async () => {
   expect(event.context.step).toBeUndefined()
 })
 
-test('agent guards reject a viewer session without a ServiceAccount token', async () => {
+test('agent guards reject a user session without a ServiceAccount token', async () => {
   const event = {
-    node: { req: { headers: { cookie: 'nuxt-auth-session=viewer-session' } } },
+    node: { req: { headers: { cookie: 'nuxt-auth-session=user-session' } } },
     context: {},
   } as unknown as H3Event
   await expect(requireWorkflowCaller(event)).rejects.toMatchObject({ statusCode: 401 })

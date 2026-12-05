@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { users } from '../../server/db/schema.ts'
-import { refreshViewerUser } from '../../server/utils/user/repository.utils.ts'
+import { refreshUser } from '../../server/utils/user/repository.utils.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -27,17 +27,17 @@ test('refreshes only seeded GitHub IDs and leaves the original account ID intact
   const profile = {
     id: 123,
     login: 'new-login',
-    name: 'Viewer Name',
+    name: 'User Name',
     avatar_url: 'https://avatars.githubusercontent.com/u/123',
   }
-  await expect(refreshViewerUser(db, {
+  await expect(refreshUser(db, {
     ...profile,
     id: 456,
     login: seeded.username,
   })).resolves.toBeUndefined()
   expect(await db.select().from(users)).toEqual([seeded])
 
-  await expect(refreshViewerUser(db, profile)).resolves.toEqual({
+  await expect(refreshUser(db, profile)).resolves.toEqual({
     id: seeded.id,
     username: profile.login,
     displayName: profile.name,

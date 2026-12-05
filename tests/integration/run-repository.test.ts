@@ -226,7 +226,7 @@ test.each([['Succeeded', null], ['Error', 'unclassified']] as const)('stores %s 
   })
 })
 
-test('viewer reads summaries and the selected run’s steps without internal fields', async () => {
+test('reads summaries and the selected run’s steps without internal fields', async () => {
   const db = connection.db
   const olderId = randomUUID()
   const newerId = randomUUID()

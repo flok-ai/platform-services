@@ -2,10 +2,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { RequestEvent } from 'nuxt/server'
 import { sendRedirect } from 'nuxt/server'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
-import { refreshViewerUser } from './repository.utils.ts'
+import { refreshUser } from './repository.utils.ts'
 
 vi.mock('../../db/use-db.ts', () => ({ useDB: vi.fn() }))
-vi.mock('./repository.utils.ts', () => ({ refreshViewerUser: vi.fn() }))
+vi.mock('./repository.utils.ts', () => ({ refreshUser: vi.fn() }))
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
 vi.mock('nuxt/server', () => ({
   isNuxtError: vi.fn(() => false),
@@ -21,8 +21,8 @@ afterEach(() => {
 })
 
 const account = {
-  id: 'viewer-id',
-  username: 'viewer',
+  id: 'user-id',
+  username: 'user',
   displayName: null,
   avatarUrl: null,
 }
@@ -41,7 +41,7 @@ test.each([
 ])('$label', async ({ user, destination }) => {
   const profile = {
     id: 123,
-    login: 'viewer',
+    login: 'user',
     name: null,
     avatar_url: null,
   }
@@ -59,19 +59,19 @@ test.each([
   vi.stubGlobal('clearUserSession', vi.fn())
   const writeSession = vi.fn()
   vi.stubGlobal('replaceUserSession', writeSession)
-  vi.mocked(refreshViewerUser).mockResolvedValue(user)
+  vi.mocked(refreshUser).mockResolvedValue(user)
 
   const { default: callback } = await import('../../api/auth/github.get.ts')
   const event = {} as RequestEvent
   await callback(event)
 
   expect(defineOAuthHandler).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ config: { scope: [] } }))
-  expect(refreshViewerUser).toHaveBeenCalledWith(undefined, profile)
+  expect(refreshUser).toHaveBeenCalledWith(undefined, profile)
   expect(sendRedirect).toHaveBeenCalledWith(event, destination)
   if (user) {
     expect(writeSession).toHaveBeenCalledExactlyOnceWith(event, { user })
   } else {
-    expect(logSecurityEvent).toHaveBeenCalledWith(event, 'viewer_github_user_unseeded', { githubId: profile.id })
+    expect(logSecurityEvent).toHaveBeenCalledWith(event, 'github_user_unseeded', { githubId: profile.id })
     expect(writeSession).not.toHaveBeenCalled()
   }
 })

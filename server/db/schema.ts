@@ -102,7 +102,7 @@ export const artifacts = pgTable('artifacts', {
     OR (${table.state} = 'failed' AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL)`),
 ])
 
-/** Seeded account allowed to sign in to the run viewer. */
+/** Seeded account allowed to sign in. */
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   githubId: bigint('github_id', { mode: 'number' }).notNull(),
