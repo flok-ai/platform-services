@@ -190,9 +190,9 @@ Before applying the Deployment manifest, provision the `platform-services-secret
 
 | Mounted file | Private runtime setting |
 | --- | --- |
-| `viewer-github-oauth-client-id` | `NUXT_OAUTH_GITHUB_CLIENT_ID` |
-| `viewer-github-oauth-client-secret` | `NUXT_OAUTH_GITHUB_CLIENT_SECRET` |
-| `viewer-session-password` | `NUXT_APP_SECRET` ([at least 32 characters](https://nuxt.com/modules/auth-utils#quick-setup)) |
+| `github-oauth-client-id` | `NUXT_OAUTH_GITHUB_CLIENT_ID` |
+| `github-oauth-client-secret` | `NUXT_OAUTH_GITHUB_CLIENT_SECRET` |
+| `session-password` | `NUXT_APP_SECRET` ([at least 32 characters](https://nuxt.com/modules/auth-utils#quick-setup)) |
 
 After startup migrations have run, use an authorized PostgreSQL connection to the `workflow` database to seed the account. Get the member's numeric GitHub ID with `gh api users/<login> --jq .id` and substitute that ID and login below. Re-running the insert preserves an existing account.
 

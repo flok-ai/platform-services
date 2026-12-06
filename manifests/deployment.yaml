@@ -50,7 +50,8 @@ spec:
             - name: NUXT_ARTIFACT_STORAGE_CONTAINER
               value: ${ARTIFACT_STORAGE_CONTAINER}
           volumeMounts:
-            - name: viewer-secrets
+            # github oauth client config
+            - name: kv-secrets
               mountPath: /mnt/secrets
               readOnly: true
           readinessProbe:
@@ -71,7 +72,7 @@ spec:
             capabilities:
               drop: [ALL]
       volumes:
-        - name: viewer-secrets
+        - name: kv-secrets
           csi:
             driver: secrets-store.csi.k8s.io
             readOnly: true
