@@ -32,7 +32,7 @@ async function signOut() {
       </template>
     </ShellSidebar>
 
-    <UiSidebarInset>
+    <UiSidebarInset class="min-w-0">
       <header class="flex h-14 shrink-0 items-center gap-3 px-4">
         <UiSidebarTrigger />
         <template v-if="typeof route.meta.breadcrumb === 'string'">
