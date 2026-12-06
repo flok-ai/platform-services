@@ -8,6 +8,7 @@ export default defineNuxtConfig({
     'nuxt-auth-utils',
     '@nuxt/fonts',
     'shadcn-nuxt',
+    '@pinia/nuxt',
   ],
   devtools: { enabled: true },
   css: ['~/assets/css/tailwind.css'],
