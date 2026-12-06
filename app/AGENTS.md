@@ -9,7 +9,8 @@ Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when 
 - Use Composition API, PascalCase template component names, and kebab-case attributes. Preserve Nuxt's special filenames and routing conventions.
 - Group components by feature. Use `defineModel()` for two-way binding.
 - Use a single template root for attribute inheritance. Offer a prop fallback for customization slots where applicable.
-- Prefer Nuxt UI primitives and Tailwind utilities when installed. Use a button variant before adding a custom button or scoped style.
+- Use shadcn-vue primitives from `app/components/ui/` and Tailwind utilities. Use a button variant before adding a custom button or scoped style.
+- Add registry components through the root `components.json` configuration. Keep Flok theme tokens in `app/assets/css/tailwind.css` and page-specific behavior in the owning page or feature.
 - Pages own route params and query state. A page composable can handle the router on its behalf. Children emit intent such as `select`, `saved`, or `close`.
 
 ## Fetch ownership and Nuxt lifecycle
@@ -33,9 +34,14 @@ Use the [Flok design system](../DESIGN.md) for visual decisions and the [API ref
 
 Keep the surrounding page in place while data loads. Distinguish loading, empty, and error states. Preserve existing content during a refresh when it remains relevant to the selection.
 
+### Application shell
+
+- Signed-in pages use the named `platform` layout and declare their breadcrumb in page metadata. Home is `/` and Runs is `/runs`.
+- Keep shell components in `app/components/shell/`. Read the existing GitHub profile from `useUserSession()` in the layout.
+
 ### Sign-in
 
-- Lead with **Sign in to view runs** and a single GitHub sign-in action.
+- Lead with **Platform Login** and a single GitHub sign-in action.
 - Distinguish a failed sign-in from an account that lacks access so users can tell whether retrying can help.
 
 ### Runs

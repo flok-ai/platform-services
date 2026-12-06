@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--background);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--primary);
+  --color-brand-orange: #ec713f;
+  --color-navy: #191d29;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light dark;
+  --background: oklch(98.4% 0.003 247.858);
+  --foreground: #191d29;
+  --card: #fff;
+  --primary: #006d62;
+  --primary-foreground: #fff;
+  --secondary: oklch(96.8% 0.007 247.896);
+  --muted-foreground: oklch(44.6% 0.043 257.281);
+  --destructive: oklch(50.5% 0.213 27.518);
+  --border: oklch(92.9% 0.013 255.508);
+  --sidebar: var(--secondary);
+  --sidebar-accent: var(--border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #191d29;
+    --foreground: oklch(98.4% 0.003 247.858);
+    --card: oklch(27.9% 0.041 260.031);
+    --primary: #57d9c6;
+    --primary-foreground: #191d29;
+    --secondary: oklch(37.2% 0.044 257.287);
+    --muted-foreground: oklch(86.9% 0.022 252.894);
+    --destructive: oklch(80.8% 0.114 19.571);
+    --border: oklch(44.6% 0.043 257.281);
+    --sidebar: var(--card);
+    --sidebar-accent: var(--secondary);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+}

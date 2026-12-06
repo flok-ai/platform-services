@@ -11,3 +11,15 @@ display, in its documentation and in any "About" or credits section, the
 attribution "Based on flok by Julie Ng (https://github.com/flok-ai/flok)".
 
 Versions up to and including v0.1.0 were released under the MIT License.
+
+The login layout, application sidebar, and shared UI primitives are adapted
+from shadcn-vue by unovue (https://github.com/unovue/shadcn-vue).
+See LICENSES/MIT.txt.
+
+The wordmark uses the pixel goose artwork from the Flok website by Julie Ng
+(https://github.com/flok-ai/flok-ai.com/blob/main/app/utils/goose-sprite.mjs).
+The SVG paths are embedded in the Platform Services wordmark component.
+
+The GitHub sign-in button uses the GitHub mark from Primer Octicons via Iconify
+(https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg).
+See LICENSES/MIT.txt.
