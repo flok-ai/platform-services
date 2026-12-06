@@ -16,7 +16,7 @@ Shared instructions for every coding agent working in this repository.
 | --- | --- |
 | Server routes and utilities | [server/AGENTS.md](./server/AGENTS.md) |
 | Database schema and migrations | Server instructions, then [server/db/AGENTS.md](./server/db/AGENTS.md) |
-| Vue application and future UI | [app/AGENTS.md](./app/AGENTS.md) |
+| Vue application and UI | [app/AGENTS.md](./app/AGENTS.md) and [UI implementation guidance](./.agents/ui-guidance.md) |
 | Shared schemas, types, constants, utilities | [shared/AGENTS.md](./shared/AGENTS.md) |
 
 - When adding a REST route or HTTP method, read the [add-api-endpoint skill](./.agents/skills/add-api-endpoint/SKILL.md). Read it directly if your client does not discover skills.

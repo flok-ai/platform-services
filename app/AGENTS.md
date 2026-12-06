@@ -1,24 +1,30 @@
 # Vue application instructions
 
-Applies to `app/**`, in addition to the root instructions.
+Applies to `app/**`, in addition to the root instructions. See the [UI implementation guide](../.agents/ui-guidance.md) for the expense file map and the run and transcript data flows.
+
+Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when working in `app/components/` and the [Pinia stores skill](../.agents/skills/pinia-stores/SKILL.md) when working in `app/stores/`.
 
 ## Components
 
 - Use Composition API, PascalCase template component names, and kebab-case attributes. Preserve Nuxt's special filenames and routing conventions.
 - Group components by feature. Use `defineModel()` for two-way binding.
 - Use a single template root for attribute inheritance. Offer a prop fallback for customization slots where applicable.
-- Prefer Nuxt UI components and Tailwind utilities when installed.
-- Pages own route/query state; children emit intent and pages update the URL.
+- Prefer Nuxt UI primitives and Tailwind utilities when installed. Use a button variant before adding a custom button or scoped style.
+- Pages own route params and query state. A page composable can handle the router on its behalf. Children emit intent such as `select`, `saved`, or `close`.
 
-## Data lifecycle and stores
+## Fetch ownership and Nuxt lifecycle
 
-- Fetch in the owning page or composable; leaf components consume props or reactive cached data. Keep reads reactive when IDs change; watch IDs with `{ immediate: true }` for lazy relational fetching.
-- Use `useFetch`/`useAsyncData` for SSR data, not bare setup-time `$fetch`. Keep async-data handlers focused on returning data; consider `callOnce` for store-populating actions; it does not return fetched data.
+- Pick one owner per read. A page or its composable loads data keyed by the route or selection. A self-fetching container can own an independent list or widget and call the Pinia action itself. Repeated rows, cards, and panels that switch records render props or reactive store getters.
+- Read the current ID in a computed getter, for example `computed(() => store.getExpenseById(props.expenseId))`. For a lazy read triggered by an ID, watch the getter with `{ immediate: true }` so the first render and subsequent ID changes both work. Avoid fetching from a reused component's setup body with an ID that can change.
+- Choose one hydration-aware entry point for the initial read. Use `useFetch` or `useAsyncData` when Nuxt owns the returned data. Include the resource identity and relevant filters in the key. Use `callOnce` to populate Pinia when the page reads the result from the store. A later selection change calls the cache-aware action for the new selection.
+- Call store actions directly from user event handlers. Run browser-only work on the client and use `<ClientOnly>` for content that requires browser APIs to render.
+
+## Pinia, forms, and API boundaries
+
 - Pinia stores own one domain's state, API calls, validation, loading, and errors. Import stores explicitly and coordinate domains in pages/composables, not between stores.
-- Store actions use `$fetch`, or `useRequestFetch` to forward SSR request cookies. Do not nest `useFetch` state inside store state.
-- Preserve reactivity with store references, computed getters, or `storeToRefs`; keep editable form snapshots separate.
-- Cache only with explicit freshness/invalidation rules. Retain rollback snapshots for optimistic writes.
-- Reuse shared Zod schemas for domain validation before mutations. Components display errors rather than duplicating validation rules.
-- Restrict browser-only features to client execution or `<ClientOnly>`.
+- Use setup stores in `app/stores/name.store.ts`. Use `$fetch` inside actions and capture `useRequestFetch()` during store setup for authenticated reads that need SSR cookies. Keep Nuxt async-data refs out of Pinia state.
+- Keep cache state and pending requests scoped to the store instance. Key reads, loading, and errors by resource ID or list query. Return usable cached data before requesting it again. Define when entries get refreshed or invalidated and keep rollback snapshots for optimistic writes.
+- Preserve reactivity with store references, computed getters, or `storeToRefs`. Seed edit forms from the current record into a local draft. When a form is reused for another ID, initialize the draft for the new record.
+- Validate outgoing changes in the store using the shared Zod schema. Components display validation errors and the server validates incoming requests. Reuse shared status values and types where available.
 
 References: [Nuxt data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching), [callOnce](https://nuxt.com/docs/4.x/api/utils/call-once), and [Pinia with Nuxt](https://pinia.vuejs.org/ssr/nuxt.html).
