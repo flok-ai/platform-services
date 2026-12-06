@@ -6,6 +6,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers use an explicit session guard. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
 - Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
+- The signed-in transcript page at `/runs/{runId}/steps/{stepId}/transcript` loads a Goose export when opened. The run-detail entry point is tracked in #86.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - The application serves the [artifact API](./api/README.md) routes. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
@@ -59,6 +60,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-06 / transcript viewer (#87) | Give the conversation the full content width and show tool results with their calls. Collapse long results by default and open the complete, highlighted export in a Sheet. Keep transcript data in the active page so navigation releases it. |
 | 2026-12-06 / runs list (#85) | Use the official Pinia Nuxt module for the first store. Keep the runs list fresh for one minute within the signed-in session and revalidate on navigation once stale. Use the existing authenticated run summary endpoint for SSR and client reads. |
 | 2026-12-06 / application shell | Use a named Nuxt layout built from shadcn-vue `sidebar-07` for signed-in pages. Put Home at `/` so the application opens at its natural entry point. The sidebar displays the existing session profile and provides sign-out. |
 | 2026-12-06 / UI foundation (#59) | Use shadcn-vue and Tailwind CSS v4 for Flok. Keep the registry components in the app so they can be reviewed and themed locally. The first screen adapts `login-03` and introduces only the Button and Card primitives it needs. Keep theme tokens in one stylesheet and use the existing Nuxt Fonts dependency to serve Space Grotesk. |
