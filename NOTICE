@@ -19,3 +19,7 @@ See LICENSES/MIT.txt.
 The wordmark uses the pixel goose artwork from the Flok website by Julie Ng
 (https://github.com/flok-ai/flok-ai.com/blob/main/app/utils/goose-sprite.mjs).
 The SVG paths are embedded in the Platform Services wordmark component.
+
+The GitHub sign-in button uses the GitHub mark from Primer Octicons via Iconify
+(https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg).
+See LICENSES/MIT.txt.

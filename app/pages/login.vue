@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import githubMark from '@iconify-icons/octicon/mark-github'
+import { Icon } from '@iconify/vue/offline'
+
 definePageMeta({ alias: '/login/unauthorized' })
 const route = useRoute()
 </script>
@@ -34,6 +37,10 @@ const route = useRoute()
             size="lg"
             class="w-full"
           >
+            <Icon
+              :icon="githubMark"
+              aria-hidden="true"
+            />
             Sign in with GitHub
           </UiButton>
         </UiCardContent>
