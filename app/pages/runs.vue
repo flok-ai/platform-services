@@ -1,6 +1,10 @@
+<script setup lang="ts">
+definePageMeta({
+  layout: 'platform',
+  breadcrumb: 'Runs',
+})
+</script>
+
 <template>
-  <main>
-    <h1>Runs</h1>
-    <p>Signed in with GitHub.</p>
-  </main>
+  <div />
 </template>

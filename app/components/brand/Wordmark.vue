@@ -1,7 +1,15 @@
+<script setup lang="ts">
+defineProps<{ compact?: boolean }>()
+</script>
+
 <template>
-  <div class="inline-flex items-center gap-3 text-5xl/none font-bold tracking-[-3.5px] max-md:text-[39px] max-md:tracking-[-2.7px]">
+  <div
+    class="inline-flex items-center font-bold"
+    :class="compact ? 'gap-1.5 text-xl/none tracking-tight' : 'gap-3 text-5xl/none tracking-[-3.5px] max-md:text-[39px] max-md:tracking-[-2.7px]'"
+  >
     <svg
-      class="size-11 shrink-0 text-primary max-md:size-9"
+      class="shrink-0 text-primary"
+      :class="compact ? 'size-5' : 'size-11 max-md:size-9'"
       viewBox="-2 0 30 30"
       shape-rendering="crispEdges"
       aria-hidden="true"
@@ -23,6 +31,6 @@
         class="fill-navy"
       />
     </svg>
-    <span>flok<span class="text-brand-orange">.</span></span>
+    <span :class="compact ? 'group-data-[collapsible=icon]:hidden' : undefined">flok<span class="text-brand-orange">.</span></span>
   </div>
 </template>

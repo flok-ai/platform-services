@@ -2,13 +2,13 @@
 
 ## Current state
 
-Platform Services is a Nuxt 4 application being developed to expose RESTful APIs. The run UI provides GitHub sign-in.
+Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-authenticated web application.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers use an explicit session guard. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
 - Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
-- The application serves the [artifact API](./api/README.md) routes; public `GET /` returns `{"name":"platform-services"}` as JSON. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
+- The application serves the [artifact API](./api/README.md) routes. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
 - Installed runtime dependencies include Nuxt/Vue, Zod, YAML, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
 - Node.js 24 and npm are the development baseline. Nuxt project references are configured in [tsconfig.json](../tsconfig.json).
 - Implemented: handwritten Zod schemas, step-context validation, policy, five routes with explicit guards (`requireStepContext`, `requireArtifactConfiguration`, `requireArtifactAccess`), Drizzle/PostgreSQL query functions with generated migrations, and Azure user delegation SAS signing. Routes call these functions directly; there is no service layer. The asynchronous `requireStepContext` guard verifies a pod-bound token and derives artifact bindings from the pod’s registered run. Test-only fixtures live under `tests/support/`; repository and guard integration tests under `tests/integration/` need Docker (`npm run db:up`, `npm run test:db`).
@@ -26,7 +26,7 @@ Platform Services is a Nuxt 4 application being developed to expose RESTful APIs
 | First release | RESTful APIs, with UI deferred | [Artifact API](./api/README.md) implemented; ServiceAccount authentication and foreman run registration implemented; live cutover verification is tracked in flok#41 |
 | Language | TypeScript by default, including Vue script logic | Applies to all server code and tests |
 | Persistence | Drizzle is the ORM | PostgreSQL 17 schema, migrations and artifact repository implemented; tested against disposable Docker PostgreSQL; Azure database provisioned per #44; production builds migrate at startup as the app identity (#45); cluster connectivity unverified |
-| UI | shadcn-vue for components, Tailwind CSS v4 for styling, and Pinia for shared domain state when needed | Tailwind and shadcn-vue power the GitHub sign-in page. Pinia is deferred. |
+| UI | shadcn-vue for components, Tailwind CSS v4 for styling, and Pinia for shared domain state when needed | Tailwind and shadcn-vue power the GitHub sign-in page and the sidebar layout shared by Home and Runs. Pinia is deferred. |
 | Vue naming | PascalCase reusable component filenames | Applies to new components; Nuxt special filenames retain framework conventions |
 | Agent guidance | Root and nested `AGENTS.md`; portable workflows under `.agents/skills/` | Shared guidance authored here; client adapters are managed separately |
 | Durable context | Repository documentation is the minimum; personal memory is optional | No personal memory or other repository is required |
@@ -59,6 +59,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-06 / application shell | Use a named Nuxt layout built from shadcn-vue `sidebar-07` for signed-in pages. Put Home at `/` so the application opens at its natural entry point. The sidebar displays the existing session profile and provides sign-out. |
 | 2026-12-06 / UI foundation (#59) | Use shadcn-vue and Tailwind CSS v4 for Flok. Keep the registry components in the app so they can be reviewed and themed locally. The first screen adapts `login-03` and introduces only the Button and Card primitives it needs. Keep theme tokens in one stylesheet and use the existing Nuxt Fonts dependency to serve Space Grotesk. |
 | 2026-12-05 / Azure credential selection (#84) | Keep credential selection in the Azure SDK chain so local development and AKS use the same clients. Incoming caller authorization stays in the HTTP guards. |
 | 2026-12-05 / step transcript reads (#84) | Expose the step's singleton transcript at `/api/runs/{runId}/steps/{stepId}/transcript`. Generated outputs such as the planner's plan use `artifacts/{name}` under the producing step when read support is added. Reuse the transcript artifact record and Blob key internally. |

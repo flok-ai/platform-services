@@ -34,9 +34,14 @@ Use the [Flok design system](../DESIGN.md) for visual decisions and the [API ref
 
 Keep the surrounding page in place while data loads. Distinguish loading, empty, and error states. Preserve existing content during a refresh when it remains relevant to the selection.
 
+### Application shell
+
+- Signed-in pages use the named `platform` layout and declare their breadcrumb in page metadata. Home is `/` and Runs is `/runs`.
+- Keep shell components in `app/components/shell/`. Read the existing GitHub profile from `useUserSession()` in the layout.
+
 ### Sign-in
 
-- Lead with **Sign in to view runs** and a single GitHub sign-in action.
+- Lead with **Platform Login** and a single GitHub sign-in action.
 - Distinguish a failed sign-in from an account that lacks access so users can tell whether retrying can help.
 
 ### Runs

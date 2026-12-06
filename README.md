@@ -31,8 +31,6 @@ npm run docs:build  # docs:check, then the static site into docs-site/dist/
 
 [docs-site/typedoc.json](./docs-site/typedoc.json) defines the documented scope and validation for both the site and `docs:check`. The documentation commands are not part of `verify`.
 
-`GET /` is public and returns `200 OK` with `application/json`: `{"name":"platform-services"}`. It accepts no input and identifies the service; it does not check dependency health (see [readiness](#logging-and-readiness)).
-
 ## Verification and production
 
 ```bash
@@ -183,6 +181,8 @@ Request and response bodies, authorization headers and full step context are nev
 The readiness probe is configured in [manifests/deployment.yaml](./manifests/deployment.yaml). There is no liveness endpoint.
 
 ## Run UI sign-in
+
+The signed-in application opens at `/` (Home) or `/runs`. Both pages use the same sidebar shell. Unauthenticated visitors are redirected to `/login`.
 
 The UI uses a GitHub OAuth app owned by `flok-ai`. Register `http://localhost:4000` as its homepage and `http://localhost:4000/api/auth/github` as its callback URL. The app requests no GitHub scopes.
 
