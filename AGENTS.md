@@ -6,6 +6,13 @@ Shared instructions for every coding agent working in this repository.
 
 - Do not commit or push – all credentials are on a physical YubiKey that agents have zero access to. Just work interactively with Julie (human).
 
+## Branch cleanup after merge
+
+- When the human developer confirms a pull request was merged, clean up its local head branch and, if it still exists, its remote head branch when the name starts with `agent/`, `codex/`, or `claude/`. That confirmation authorizes cleanup without a second approval request. Follow any instructions the human developer gives for that particular cleanup.
+- Confirm the pull request's head branch and remote before deleting. Squash and rebase merges can change commit IDs, so a failed ancestry check alone does not establish that the work is unmerged. Preserve any commits added to the branch after the merged pull request.
+- Remove stale worktree registrations that block deletion of the confirmed local branch. If a live worktree still uses the branch, preserve it and report the path.
+- Remote deletion for these prefixes is an explicit exception to the general push restriction and the shared branch deletion rules. Use the configured agent credentials.
+
 ## Project and reading order
 
 - Nuxt 4 application for RESTful platform APIs. TypeScript is the default; UI work follows the initial release.
