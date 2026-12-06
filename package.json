@@ -37,7 +37,7 @@
     "@azure/identity": "4.14.1",
     "@azure/storage-blob": "12.34.0",
     "drizzle-orm": "0.45.4",
-    "nuxt": "^4.6.4",
+    "nuxt": "^4.7.1",
     "nuxt-auth-utils": "0.6.2",
     "pg": "8.23.1",
     "pino": "10.4.0",
