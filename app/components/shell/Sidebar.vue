@@ -40,7 +40,7 @@ const links = [
           >
             <UiSidebarMenuButton
               as-child
-              :is-active="route.path === link.to"
+              :is-active="route.path === link.to || route.path.startsWith(`${link.to}/`)"
               :tooltip="link.label"
             >
               <NuxtLink

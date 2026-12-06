@@ -12,7 +12,7 @@ attribution "Based on flok by Julie Ng (https://github.com/flok-ai/flok)".
 
 Versions up to and including v0.1.0 were released under the MIT License.
 
-The login layout, application sidebar, and their UI primitives are adapted
+The login layout, application sidebar, and shared UI primitives are adapted
 from shadcn-vue by unovue (https://github.com/unovue/shadcn-vue).
 See LICENSES/MIT.txt.
 

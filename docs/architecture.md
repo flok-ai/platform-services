@@ -26,7 +26,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 | First release | RESTful APIs, with UI deferred | [Artifact API](./api/README.md) implemented; ServiceAccount authentication and foreman run registration implemented; live cutover verification is tracked in flok#41 |
 | Language | TypeScript by default, including Vue script logic | Applies to all server code and tests |
 | Persistence | Drizzle is the ORM | PostgreSQL 17 schema, migrations and artifact repository implemented; tested against disposable Docker PostgreSQL; Azure database provisioned per #44; production builds migrate at startup as the app identity (#45); cluster connectivity unverified |
-| UI | shadcn-vue for components, Tailwind CSS v4 for styling, and Pinia for shared domain state when needed | Tailwind and shadcn-vue power the GitHub sign-in page and the sidebar layout shared by Home and Runs. Pinia is deferred. |
+| UI | shadcn-vue for components, Tailwind CSS v4 for styling, and Pinia for shared domain state when needed | The GitHub sign-in page and signed-in shell use Tailwind and shadcn-vue. The runs list uses Pinia and the existing run read API. |
 | Vue naming | PascalCase reusable component filenames | Applies to new components; Nuxt special filenames retain framework conventions |
 | Agent guidance | Root and nested `AGENTS.md`; portable workflows under `.agents/skills/` | Shared guidance authored here; client adapters are managed separately |
 | Durable context | Repository documentation is the minimum; personal memory is optional | No personal memory or other repository is required |
@@ -59,6 +59,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-06 / runs list (#85) | Use the official Pinia Nuxt module for the first store. Keep the runs list fresh for one minute within the signed-in session and revalidate on navigation once stale. Use the existing authenticated run summary endpoint for SSR and client reads. |
 | 2026-12-06 / application shell | Use a named Nuxt layout built from shadcn-vue `sidebar-07` for signed-in pages. Put Home at `/` so the application opens at its natural entry point. The sidebar displays the existing session profile and provides sign-out. |
 | 2026-12-06 / UI foundation (#59) | Use shadcn-vue and Tailwind CSS v4 for Flok. Keep the registry components in the app so they can be reviewed and themed locally. The first screen adapts `login-03` and introduces only the Button and Card primitives it needs. Keep theme tokens in one stylesheet and use the existing Nuxt Fonts dependency to serve Space Grotesk. |
 | 2026-12-05 / Azure credential selection (#84) | Keep credential selection in the Azure SDK chain so local development and AKS use the same clients. Incoming caller authorization stays in the HTTP guards. |
