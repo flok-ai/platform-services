@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
@@ -7,6 +8,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -19,6 +22,12 @@
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--primary);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--primary);
   --color-brand-orange: #ec713f;
   --color-navy: #191d29;
   --font-mono: "Space Mono", ui-monospace, monospace;
@@ -35,6 +44,8 @@
   --muted-foreground: oklch(44.6% 0.043 257.281);
   --destructive: oklch(50.5% 0.213 27.518);
   --border: oklch(92.9% 0.013 255.508);
+  --sidebar: var(--secondary);
+  --sidebar-accent: var(--border);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,6 +59,8 @@
     --muted-foreground: oklch(86.9% 0.022 252.894);
     --destructive: oklch(80.8% 0.114 19.571);
     --border: oklch(44.6% 0.043 257.281);
+    --sidebar: var(--card);
+    --sidebar-accent: var(--secondary);
   }
 }
 
