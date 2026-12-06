@@ -9,7 +9,8 @@ Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when 
 - Use Composition API, PascalCase template component names, and kebab-case attributes. Preserve Nuxt's special filenames and routing conventions.
 - Group components by feature. Use `defineModel()` for two-way binding.
 - Use a single template root for attribute inheritance. Offer a prop fallback for customization slots where applicable.
-- Prefer Nuxt UI primitives and Tailwind utilities when installed. Use a button variant before adding a custom button or scoped style.
+- Use shadcn-vue primitives from `app/components/ui/` and Tailwind utilities. Use a button variant before adding a custom button or scoped style.
+- Add registry components through the root `components.json` configuration. Keep Flok theme tokens in `app/assets/css/tailwind.css` and page-specific behavior in the owning page or feature.
 - Pages own route params and query state. A page composable can handle the router on its behalf. Children emit intent such as `select`, `saved`, or `close`.
 
 ## Fetch ownership and Nuxt lifecycle

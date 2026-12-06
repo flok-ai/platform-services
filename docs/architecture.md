@@ -26,7 +26,7 @@ Platform Services is a Nuxt 4 application being developed to expose RESTful APIs
 | First release | RESTful APIs, with UI deferred | [Artifact API](./api/README.md) implemented; ServiceAccount authentication and foreman run registration implemented; live cutover verification is tracked in flok#41 |
 | Language | TypeScript by default, including Vue script logic | Applies to all server code and tests |
 | Persistence | Drizzle is the ORM | PostgreSQL 17 schema, migrations and artifact repository implemented; tested against disposable Docker PostgreSQL; Azure database provisioned per #44; production builds migrate at startup as the app identity (#45); cluster connectivity unverified |
-| UI | Pinia, Tailwind CSS, Nuxt UI | Deferred; not installed |
+| UI | shadcn-vue for components, Tailwind CSS v4 for styling, and Pinia for shared domain state when needed | Tailwind and shadcn-vue power the GitHub sign-in page. Pinia is deferred. |
 | Vue naming | PascalCase reusable component filenames | Applies to new components; Nuxt special filenames retain framework conventions |
 | Agent guidance | Root and nested `AGENTS.md`; portable workflows under `.agents/skills/` | Shared guidance authored here; client adapters are managed separately |
 | Durable context | Repository documentation is the minimum; personal memory is optional | No personal memory or other repository is required |
@@ -59,6 +59,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-06 / UI foundation (#59) | Use shadcn-vue and Tailwind CSS v4 for Flok. Keep the registry components in the app so they can be reviewed and themed locally. The first screen adapts `login-03` and introduces only the Button and Card primitives it needs. Keep theme tokens in one stylesheet and use the existing Nuxt Fonts dependency to serve Space Grotesk. |
 | 2026-12-05 / Azure credential selection (#84) | Keep credential selection in the Azure SDK chain so local development and AKS use the same clients. Incoming caller authorization stays in the HTTP guards. |
 | 2026-12-05 / step transcript reads (#84) | Expose the step's singleton transcript at `/api/runs/{runId}/steps/{stepId}/transcript`. Generated outputs such as the planner's plan use `artifacts/{name}` under the producing step when read support is added. Reuse the transcript artifact record and Blob key internally. |
 | 2026-12-05 / run reads (#83) | Expose session-guarded reads at `GET /api/runs` and `GET /api/runs/{runId}` so resource paths are independent of caller identity. The detail uses a single PostgreSQL query so step reports and the run total come from the same snapshot. |

@@ -4,14 +4,40 @@ const route = useRoute()
 </script>
 
 <template>
-  <main>
-    <h1>Sign in to view runs</h1>
-    <p v-if="route.path === '/login/unauthorized'">
-      This GitHub account does not have access to runs.
-    </p>
-    <p v-else-if="route.query.error === 'github'">
-      GitHub sign-in failed. Try again.
-    </p>
-    <a href="/api/auth/github">Sign in with GitHub</a>
+  <main class="flex min-h-svh flex-col items-center justify-center bg-muted p-6 md:p-10">
+    <div class="flex w-full max-w-sm flex-col gap-6">
+      <BrandWordmark class="self-center" />
+      <UiCard class="shadow-none">
+        <UiCardHeader class="text-center">
+          <h1 class="text-xl leading-none font-semibold">
+            Sign in to view runs
+          </h1>
+        </UiCardHeader>
+        <UiCardContent class="flex flex-col gap-4">
+          <p
+            v-if="route.path === '/login/unauthorized'"
+            role="alert"
+            class="text-sm text-destructive"
+          >
+            This GitHub account does not have access to runs.
+          </p>
+          <p
+            v-else-if="route.query.error === 'github'"
+            role="alert"
+            class="text-sm text-destructive"
+          >
+            GitHub sign-in failed. Try again.
+          </p>
+          <UiButton
+            as="a"
+            href="/api/auth/github"
+            size="lg"
+            class="w-full"
+          >
+            Sign in with GitHub
+          </UiButton>
+        </UiCardContent>
+      </UiCard>
+    </div>
   </main>
 </template>

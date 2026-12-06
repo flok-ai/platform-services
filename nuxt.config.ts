@@ -1,9 +1,16 @@
 import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', 'nuxt-auth-utils'],
+  modules: [
+    '@nuxt/eslint',
+    'nuxt-auth-utils',
+    '@nuxt/fonts',
+    'shadcn-nuxt',
+  ],
   devtools: { enabled: true },
+  css: ['~/assets/css/tailwind.css'],
   // Private server configuration, set via NUXT_DATABASE_URL,
   // NUXT_ARTIFACT_STORAGE_ACCOUNT_URL, NUXT_ARTIFACT_STORAGE_CONTAINER and NUXT_LOG_LEVEL.
   runtimeConfig: {
@@ -23,6 +30,7 @@ export default defineNuxtConfig({
     },
   },
   compatibilityDate: '2025-07-15',
+  vite: { plugins: [tailwindcss()] },
   hooks: {
     // Log unexpected request errors as JSON before Nuxt's own error handler runs.
     'nitro:config'(config) {
@@ -38,5 +46,9 @@ export default defineNuxtConfig({
         commaDangle: 'always-multiline',
       },
     },
+  },
+  shadcn: {
+    componentDir: '~/components/ui',
+    prefix: 'Ui',
   },
 })
