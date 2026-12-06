@@ -12,8 +12,8 @@ const route = useRoute()
       <BrandWordmark class="self-center" />
       <UiCard class="shadow-none">
         <UiCardHeader class="text-center">
-          <h1 class="text-xl leading-none font-semibold">
-            Sign in to view runs
+          <h1 class="mt-2 mb-3 text-xl leading-none font-semibold">
+            Platform Login
           </h1>
         </UiCardHeader>
         <UiCardContent class="flex flex-col gap-4">
@@ -43,6 +43,14 @@ const route = useRoute()
             />
             Sign in with GitHub
           </UiButton>
+          <p class="my-2 text-center text-sm text-muted-foreground">
+            Flok is in closed alpha.<br>
+            Learn more at
+            <a
+              href="https://flok-ai.com/"
+              class="underline"
+            >flok-ai.com</a>
+          </p>
         </UiCardContent>
       </UiCard>
     </div>
