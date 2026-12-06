@@ -3,6 +3,8 @@ import githubMark from '@iconify-icons/octicon/mark-github'
 import { Icon } from '@iconify/vue/offline'
 
 definePageMeta({ alias: '/login/unauthorized' })
+useHead({ title: 'Platform Login | Flok' })
+
 const route = useRoute()
 </script>
 
