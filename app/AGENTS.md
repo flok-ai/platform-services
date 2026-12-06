@@ -27,4 +27,32 @@ Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when 
 - Preserve reactivity with store references, computed getters, or `storeToRefs`. Seed edit forms from the current record into a local draft. When a form is reused for another ID, initialize the draft for the new record.
 - Validate outgoing changes in the store using the shared Zod schema. Components display validation errors and the server validates incoming requests. Reuse shared status values and types where available.
 
+## UI screens
+
+Use the [Flok design system](../DESIGN.md) for visual decisions and the [API reference](../docs/api/README.md#run-reads) for available fields and response states.
+
+Keep the surrounding page in place while data loads. Distinguish loading, empty, and error states. Preserve existing content during a refresh when it remains relevant to the selection.
+
+### Sign-in
+
+- Lead with **Sign in to view runs** and a single GitHub sign-in action.
+- Distinguish a failed sign-in from an account that lacks access so users can tell whether retrying can help.
+
+### Runs
+
+- Show the newest runs first. Give the reported status, start time, and repository clear places in each row. Show duration and cost where available.
+- Give each row a keyboard-accessible link to its run.
+- Use **Not reported** for a missing outcome. Keep unavailable metrics distinct from zero. Use USD for costs and show units for durations.
+
+### Run and step details
+
+- Put the run outcome and summary before the steps. Present steps in the order returned by the API, with the role and reported outcome visible together.
+- Offer **View transcript** in the step context. Load it on demand and keep the selected step visible while it loads.
+- Distinguish an unavailable transcript from a request that failed. Keep long technical lines contained and identifier text selectable.
+
+## Open for review
+
+- Choose how the run list and detail share space once the first layouts can be compared.
+- Decide how to present long transcripts after reviewing representative exports in the UI.
+
 References: [Nuxt data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching), [callOnce](https://nuxt.com/docs/4.x/api/utils/call-once), and [Pinia with Nuxt](https://pinia.vuejs.org/ssr/nuxt.html).
