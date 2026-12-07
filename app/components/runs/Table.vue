@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
+import { formatCost, formatDuration } from '~/utils/runs'
 
 defineProps<{ runs: RunSummary[] }>()
 
@@ -12,27 +13,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-const usdFormat = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-})
-
 const statusVariants = {
   Succeeded: 'secondary',
   Failed: 'destructive',
   Error: 'destructive',
 } as const
-
-function formatDuration(seconds: number) {
-  const rounded = Math.round(seconds)
-  const hours = Math.floor(rounded / 3600)
-  const minutes = Math.floor(rounded / 60) % 60
-  const remainder = rounded % 60
-  if (hours) {
-    return `${hours}h ${minutes}m ${remainder}s`
-  }
-  return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`
-}
 </script>
 
 <template>
@@ -122,7 +107,7 @@ function formatDuration(seconds: number) {
             {{ run.durationSeconds === null ? '—' : formatDuration(run.durationSeconds) }}
           </UiTableCell>
           <UiTableCell class="text-right tabular-nums">
-            {{ run.costUsd > 0 && run.costUsd < 0.01 ? '<$0.01' : usdFormat.format(run.costUsd) }}
+            {{ formatCost(run.costUsd) }}
           </UiTableCell>
           <UiTableCell>
             <time :datetime="run.createdAt">{{ dateFormat.format(new Date(run.createdAt)) }}</time>
