@@ -22,7 +22,7 @@ const files = await readdir(apiDirectory, {
   recursive: true,
   withFileTypes: true,
 })
-const routes = files.filter(file => file.isFile()).map(file =>
+const routes = files.filter(file => file.isFile() && !file.name.endsWith('.md')).map(file =>
   relative(fileURLToPath(apiDirectory), `${file.parentPath}/${file.name}`),
 )
 
