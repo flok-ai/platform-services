@@ -79,7 +79,12 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "0.28.2"
     },
-    "minimatch@9 - 10": "11.0.9"
+    "minimatch@9 - 10": "11.0.9",
+    "@vercel/nft": {
+      "@mapbox/node-pre-gyp@2.0.3": {
+        "tar": "8.1.4"
+      }
+    }
   },
   "allowScripts": {
     "esbuild@0.25.12": true,

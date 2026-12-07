@@ -60,6 +60,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-07 / transitive archive dependency | Pin `tar` 8.1.4 only under `@vercel/nft` → `@mapbox/node-pre-gyp@2.0.3` to clear the high-severity audit findings. The tracer uses binary lookup. The package command's `tar.create` callback is incompatible with tar 8, so keep the override scoped to this consumer and remove it once upstream resolves to a patched version. |
 | 2026-12-07 / release image tags | Add a tag-triggered workflow that promotes the image CI published for the tagged commit. This keeps the release image identical to the one built on main and leaves the existing main publication job in place. |
 | 2026-12-07 / run detail (#86) | Show the run summary above a step table on a dedicated page. Cache detail by run ID for one minute alongside the runs list. Open transcripts on demand and show their unavailable state when an export is missing. |
 | 2026-12-07 / transcript reference (#87) | Include the transcript utilities in TypeDoc so the code reference describes how Goose export values are interpreted and formatted for the viewer. |
