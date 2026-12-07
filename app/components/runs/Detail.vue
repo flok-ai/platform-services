@@ -19,7 +19,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-3">
+    <div>
       <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <h1 class="text-xl font-semibold wrap-anywhere sm:text-2xl">
           {{ run.repository ?? 'Run details' }}
@@ -49,9 +49,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           </a>
         </div>
       </div>
-      <p class="font-mono text-xs break-all text-muted-foreground">
-        {{ run.id }}
-      </p>
     </div>
 
     <dl class="grid grid-cols-2 gap-4 rounded-md border bg-card p-4 text-sm sm:grid-cols-4">

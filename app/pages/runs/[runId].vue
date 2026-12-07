@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
 import { useRunsStore } from '~/stores/runs.store'
 
 definePageMeta({
@@ -22,17 +21,6 @@ watch(runId, id => runsStore.loadRun(id))
 
 <template>
   <section class="min-w-0 space-y-5 px-4 pb-6 sm:px-6">
-    <NuxtLink
-      to="/runs"
-      class="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <ArrowLeft
-        class="size-4"
-        aria-hidden="true"
-      />
-      Back to runs
-    </NuxtLink>
-
     <RunsDetail
       v-if="detail?.run"
       :run="detail.run"
