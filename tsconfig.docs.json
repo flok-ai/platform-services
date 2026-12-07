@@ -6,6 +6,7 @@
     "./.nuxt/types/nitro-nuxt.d.ts",
     "./.nuxt/types/nitro.d.ts",
     "./server/**/*",
+    "./app/utils/transcript/**/*.ts",
     "./shared/**/*"
   ],
   "exclude": [

@@ -83,8 +83,8 @@ function collectLinks(entries: SidebarEntry[]): SidebarLink[] {
 }
 
 /**
- * Module titles are paths relative to `server/`: `db/schema`, `utils/use-logger`,
- * `utils/artifact/policy.utils`. The folder is the last directory, the label the file name.
+ * Module titles are source paths such as `server/db/schema` and
+ * `app/utils/transcript/messages.utils`. Group each module by its immediate parent folder.
  */
 function groupModulesByFolder(links: SidebarLink[], membersByTitle: Map<string, Member[]>) {
   const overview: SidebarEntry[] = []

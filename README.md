@@ -18,7 +18,7 @@ The development server defaults to `http://localhost:3000`.
 
 ### Documentation site
 
-[`docs-site/`](./docs-site/) is an [Astro Starlight](https://starlight.astro.build/) site with two generated sections: **HTTP API** from the [OpenAPI contract](./docs/api/README.md) (`docs/api/artifact.openapi.yaml`, via [starlight-openapi](https://github.com/HiDeoo/starlight-openapi)) and **Code reference** from the JSDoc in `server/utils/` and `server/db/` (via [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc)). `shared/` schemas and route handlers have no JSDoc by design: the schemas and the HTTP contract document them.
+[`docs-site/`](./docs-site/) is an [Astro Starlight](https://starlight.astro.build/) site with two generated sections: **HTTP API** from the [OpenAPI contract](./docs/api/README.md) (`docs/api/artifact.openapi.yaml`, via [starlight-openapi](https://github.com/HiDeoo/starlight-openapi)) and **Code reference** from the JSDoc in `server/utils/`, `server/db/`, and `app/utils/transcript/` (via [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc)). `shared/` schemas and route handlers have no JSDoc by design: the schemas and the HTTP contract document them.
 
 The site has its own dependencies. Install the root dependencies first: TypeDoc reads the Nuxt-generated tsconfig.
 

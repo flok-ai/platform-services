@@ -1,3 +1,7 @@
+/**
+ * Highlight the Raw JSON sheet with Shiki’s JSON grammar and light and dark themes.
+ * @module
+ */
 import { createHighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import json from 'shiki/langs/json.mjs'
@@ -11,7 +15,13 @@ const highlighter = createHighlighterCore({
   engine: createJavaScriptRegexEngine(),
 })
 
-/** Highlight pretty-printed JSON as text tokens that Vue can render with escaping. */
+/**
+ * Highlight the already formatted transcript with a shared Shiki instance.
+ * The viewer renders token text through Vue interpolation, which escapes markup in tool output.
+ * @param source - The complete, pretty-printed JSON shown in the Raw JSON sheet.
+ * @returns Lines of tokens with their original text and light and dark foreground colors.
+ * @throws If Shiki cannot initialize or highlight the input. The viewer can display the formatted source.
+ */
 export async function highlightJson(source: string) {
   const shiki = await highlighter
   return shiki.codeToTokens(source, {
