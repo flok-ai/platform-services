@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-07
+
+### Added
+
+- Agents can report step outcomes and token usage and upload transcripts. Argo records the final workflow outcome, and reported step costs contribute to the run total. ([#72](https://github.com/flok-ai/platform-services/pull/72), [#73](https://github.com/flok-ai/platform-services/pull/73))
+- GitHub sign-in for allowlisted viewers, with authenticated APIs for listing runs, reading run details and steps, and retrieving uploaded transcripts. ([#78](https://github.com/flok-ai/platform-services/pull/78), [#90](https://github.com/flok-ai/platform-services/pull/90), [#92](https://github.com/flok-ai/platform-services/pull/92))
+- A signed-in viewer with a run history, run and step metrics, and on-demand transcript views that pair tool calls with results and provide syntax-highlighted raw JSON. ([#96](https://github.com/flok-ai/platform-services/pull/96), [#97](https://github.com/flok-ai/platform-services/pull/97), [#99](https://github.com/flok-ai/platform-services/pull/99))
+- Git version tags publish a release image to Azure Container Registry using the image already built for the tagged commit.
+- Pricing for Anthropic Claude Sonnet 5. ([#79](https://github.com/flok-ai/platform-services/pull/79))
+
+### Changed
+
+- **Breaking for workflow callers.** Artifact API authentication now uses projected Kubernetes ServiceAccount tokens in place of HMAC step tokens. Foreman registers runs, and agent pods establish their step identity through the API. ([#70](https://github.com/flok-ai/platform-services/pull/70))
+- The docs site moved to the flok-ai organization and now generates its HTTP reference from the OpenAPI contract. The code reference includes frontend transcript utilities, and server reference URLs now include a `server/` segment. ([#54](https://github.com/flok-ai/platform-services/pull/54), [#88](https://github.com/flok-ai/platform-services/pull/88), [#97](https://github.com/flok-ai/platform-services/pull/97))
+- CI coverage now includes PostgreSQL integration tests. ([#61](https://github.com/flok-ai/platform-services/pull/61), [#63](https://github.com/flok-ai/platform-services/pull/63))
+
+### Fixed
+
+- Count cache writes as part of input tokens when estimating run costs. ([#75](https://github.com/flok-ai/platform-services/pull/75))
+
 ## [0.2.0] - 2026-11-20
 
 Relicensed for the move to [flok](https://github.com/flok-ai).
@@ -34,5 +54,6 @@ Initial release: the trusted platform API for runs and artifacts, deployed on AK
 - Tests run on Vitest ([#17](https://github.com/julie-ng/ai-native-sdlc-platform-services/pull/17)).
 - Removed the service layer in favor of explicit guards and plain functions ([#34](https://github.com/julie-ng/ai-native-sdlc-platform-services/pull/34)).
 
+[0.3.0]: https://github.com/flok-ai/platform-services/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/julie-ng/ai-native-sdlc-platform-services/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/julie-ng/ai-native-sdlc-platform-services/releases/tag/v0.1.0
