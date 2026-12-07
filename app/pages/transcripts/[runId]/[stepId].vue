@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { useRunsStore } from '~/stores/runs.store'
+
 definePageMeta({
   layout: 'platform',
-  breadcrumb: 'Step transcript',
+  breadcrumb: 'Transcript',
   path: '/runs/:runId/steps/:stepId/transcript',
 })
 useHead({ title: 'Step transcript | Flok' })
 
 const route = useRoute()
+const runsStore = useRunsStore()
 const runId = computed(() => String(route.params.runId))
 const stepId = computed(() => String(route.params.stepId))
 const transcript = shallowRef<{ data: unknown }>()
@@ -14,6 +17,8 @@ const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
 const attempt = ref(0)
 
 if (import.meta.client) {
+  watch(runId, id => runsStore.loadRun(id.toLowerCase()), { immediate: true })
+
   watch([
     runId,
     stepId,
@@ -50,13 +55,7 @@ if (import.meta.client) {
 <template>
   <section class="space-y-4 px-4 pb-6 sm:px-6">
     <div>
-      <NuxtLink
-        :to="`/runs/${encodeURIComponent(runId)}`"
-        class="text-sm underline"
-      >
-        Back to run
-      </NuxtLink>
-      <h1 class="mt-2 text-xl font-semibold">
+      <h1 class="text-xl font-semibold">
         Step transcript
       </h1>
       <p class="font-mono text-sm break-all text-muted-foreground">

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const route = useRoute()
 const { user, clear } = useUserSession()
 const signingOut = ref(false)
 const signOutFailed = ref(false)
@@ -33,21 +32,13 @@ async function signOut() {
     </ShellSidebar>
 
     <UiSidebarInset class="min-w-0">
-      <header class="flex h-14 shrink-0 items-center gap-3 px-4">
+      <header class="flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
         <UiSidebarTrigger />
-        <template v-if="typeof route.meta.breadcrumb === 'string'">
-          <UiSeparator
-            orientation="vertical"
-            class="data-[orientation=vertical]:h-4"
-          />
-          <UiBreadcrumb>
-            <UiBreadcrumbList>
-              <UiBreadcrumbItem>
-                <UiBreadcrumbPage>{{ route.meta.breadcrumb }}</UiBreadcrumbPage>
-              </UiBreadcrumbItem>
-            </UiBreadcrumbList>
-          </UiBreadcrumb>
-        </template>
+        <UiSeparator
+          orientation="vertical"
+          class="data-[orientation=vertical]:h-4"
+        />
+        <ShellBreadcrumbs />
       </header>
       <slot />
     </UiSidebarInset>

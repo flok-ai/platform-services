@@ -6,7 +6,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers use an explicit session guard. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
 - Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
-- The signed-in transcript page at `/runs/{runId}/steps/{stepId}/transcript` loads a Goose export when opened. The run-detail entry point is tracked in #86.
+- The signed-in transcript page at `/runs/{runId}/steps/{stepId}/transcript` loads a Goose export when opened. The run detail links each step to its transcript.
 
 - Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - The application serves the [artifact API](./api/README.md) routes. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
@@ -60,6 +60,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-07 / run detail (#86) | Show the run summary above a step table on a dedicated page. Cache detail by run ID for one minute alongside the runs list. Open transcripts on demand and show their unavailable state when an export is missing. |
 | 2026-12-07 / transcript reference (#87) | Include the transcript utilities in TypeDoc so the code reference describes how Goose export values are interpreted and formatted for the viewer. |
 | 2026-12-07 / transcript highlighting (#87) | Use Shiki for the Raw JSON sheet to delegate JSON grammar and theme handling to a library. Load only the JSON grammar and two themes when the sheet opens and show plain formatted JSON while highlighting loads. |
 | 2026-12-06 / transcript viewer (#87) | Give the conversation the full content width and show tool results with their calls. Collapse long results by default and open the complete, highlighted export in a Sheet. Keep transcript data in the active page so navigation releases it. |
