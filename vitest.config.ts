@@ -7,12 +7,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [
+      'app/utils/**/*.test.ts',
       'shared/**/*.test.ts',
       'server/**/*.test.ts',
       'tests/contract/**/*.test.ts',
       'tests/integration/**/*.test.ts',
     ],
-    // Off by default; enable with `--coverage`. app/ is left out until it has tests.
+    // Off by default; enable with `--coverage`. Coverage reports include server and shared modules.
     coverage: {
       provider: 'v8',
       include: ['{server,shared}/**/*.ts'],

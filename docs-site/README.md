@@ -5,7 +5,7 @@ An [Astro](https://astro.build/) site using the [Starlight](https://starlight.as
 | Section | Source | Plugin | URL path |
 | --- | --- | --- | --- |
 | HTTP API | [`docs/api/artifact.openapi.yaml`](../docs/api/artifact.openapi.yaml), generated from Zod by `npm run generate:artifact-openapi` | [starlight-openapi](https://github.com/HiDeoo/starlight-openapi) ([docs](https://starlight-openapi.vercel.app/getting-started/)) | `/http-api/` |
-| Code reference | JSDoc in `server/utils/` and `server/db/` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) ([docs](https://starlight-typedoc.vercel.app/getting-started/)), which runs [TypeDoc](https://typedoc.org/) with [typedoc-plugin-markdown](https://typedoc-plugin-markdown.org/) | `/code/` |
+| Code reference | JSDoc in `server/utils/`, `server/db/`, and `app/utils/transcript/` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) ([docs](https://starlight-typedoc.vercel.app/getting-started/)), which runs [TypeDoc](https://typedoc.org/) with [typedoc-plugin-markdown](https://typedoc-plugin-markdown.org/) | `/code/` |
 
 Both plugins regenerate their pages on every build, so the site always reflects the committed code and contract. Once the Pages workflow is in place (see [Deployment](#deployment)), the site is published at <https://flok-ai.github.io/platform-services/>.
 
@@ -86,7 +86,7 @@ Other options: logo, fonts and social links in `astro.config.mjs` ([customizatio
 ## Troubleshooting
 
 - **`Tsconfig not found …/.nuxt/tsconfig.app.json`**: run the root `npm ci` (or `npx nuxt prepare`) first.
-- **`… does not have any documentation`**: an export in `server/utils/` or `server/db/` lacks JSDoc. Document it; see the JSDoc rule in [AGENTS.md](../AGENTS.md).
+- **`… does not have any documentation`**: an export in the TypeDoc scope lacks JSDoc. Document it; see the JSDoc rule in [AGENTS.md](../AGENTS.md).
 - **`The collection "i18n" does not exist` / `Entry docs → 404 was not found`**: harmless build warnings; the site has no translations or custom 404 page.
 - **Old pages after a rename**: delete `src/content/docs/code/` and `.astro/`; both are regenerated.
 - **`npm audit` findings**: three high findings come from `starlight-openapi` → `httpsnippet` → `form-data`. They run only at build time to generate code snippets from our own spec and do not ship in the static output.

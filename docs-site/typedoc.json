@@ -4,7 +4,8 @@
   "readme": "none",
   "entryPoints": [
     "../server/utils/**/*.ts",
-    "../server/db/**/*.ts"
+    "../server/db/**/*.ts",
+    "../app/utils/transcript/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts",
