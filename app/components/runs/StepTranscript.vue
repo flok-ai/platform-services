@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DialogTrigger } from 'reka-ui'
-import { transcriptMessages } from '~/utils/transcript/messages.utils'
+import { transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 const props = defineProps<{ exported: unknown }>()

@@ -1,0 +1,72 @@
+/**
+ * Convert individual Goose content blocks for the conversation view.
+ * @module
+ */
+import { asObject } from './as-object.utils.ts'
+import { formatTranscriptValue } from './format-transcript-value.utils.ts'
+import { toolOutput } from './tool-output.utils.ts'
+
+/** A message block rendered as conversation text or as a tool call with its available result. */
+export type TranscriptBlock
+  = | {
+    kind: 'text'
+    text: string
+  }
+  | {
+    kind: 'tool'
+    name: string
+    input: string
+    output: string | undefined
+    failed: boolean
+  }
+
+/**
+ * Format a content block. Place a matched response beside its tool call and omit the response
+ * from its original position. Render unfamiliar blocks as formatted JSON.
+ * @param block - The decoded Goose content block.
+ * @param calls - IDs of tool calls found anywhere in the export.
+ * @param results - Tool response blocks keyed by their matching call IDs.
+ * @returns A display block, or undefined when a tool response is rendered beside its call.
+ */
+export function transcriptBlock(
+  block: Record<string, unknown>,
+  calls: ReadonlySet<string>,
+  results: ReadonlyMap<string, Record<string, unknown>>,
+): TranscriptBlock | undefined {
+  if (block.type === 'text' && typeof block.text === 'string') {
+    return {
+      kind: 'text',
+      text: block.text,
+    }
+  }
+  if (block.type === 'toolRequest') {
+    const call = asObject(block.toolCall)
+    const request = asObject(call?.value)
+    const response = typeof block.id === 'string' ? results.get(block.id) : undefined
+    const result = asObject(response?.toolResult)
+    return {
+      kind: 'tool',
+      name: typeof request?.name === 'string' ? request.name : 'Tool call',
+      input: formatTranscriptValue(request?.arguments),
+      output: call?.status === 'error' ? formatTranscriptValue(call.error) : response && toolOutput(result),
+      failed: call?.status === 'error' || result?.status === 'error' || asObject(result?.value)?.isError === true,
+    }
+  }
+  if (block.type === 'toolResponse') {
+    if (typeof block.id === 'string' && calls.has(block.id)) {
+      return undefined
+    }
+    const result = asObject(block.toolResult)
+    return {
+      kind: 'tool',
+      name: 'Unpaired tool result',
+      input: '',
+      output: toolOutput(result),
+      failed: result?.status === 'error' || asObject(result?.value)?.isError === true,
+    }
+  }
+  return {
+    kind: 'text',
+    text: formatTranscriptValue(block),
+  }
+}
