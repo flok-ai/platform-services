@@ -60,6 +60,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-07 / transcript highlighting (#87) | Use Shiki for the Raw JSON sheet to delegate JSON grammar and theme handling to a library. Load only the JSON grammar and two themes when the sheet opens and show plain formatted JSON while highlighting loads. |
 | 2026-12-06 / transcript viewer (#87) | Give the conversation the full content width and show tool results with their calls. Collapse long results by default and open the complete, highlighted export in a Sheet. Keep transcript data in the active page so navigation releases it. |
 | 2026-12-06 / runs list (#85) | Use the official Pinia Nuxt module for the first store. Keep the runs list fresh for one minute within the signed-in session and revalidate on navigation once stale. Use the existing authenticated run summary endpoint for SSR and client reads. |
 | 2026-12-06 / application shell | Use a named Nuxt layout built from shadcn-vue `sidebar-07` for signed-in pages. Put Home at `/` so the application opens at its natural entry point. The sidebar displays the existing session profile and provides sign-out. |

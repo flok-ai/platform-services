@@ -2,12 +2,37 @@
 import { ChevronRight } from '@lucide/vue'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DialogTrigger } from 'reka-ui'
 import { transcriptMessages } from '~/utils/transcript/messages.utils'
-import { toJsonTokens } from '~/utils/transcript/to-json-tokens.utils'
+import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 const props = defineProps<{ exported: unknown }>()
 const showJson = ref(false)
 const messages = computed(() => transcriptMessages(props.exported))
-const tokens = computed(() => showJson.value ? toJsonTokens(props.exported) : [])
+const json = computed(() => showJson.value ? JSON.stringify(props.exported, null, 2) ?? '' : '')
+const highlightedLines = shallowRef<Awaited<ReturnType<typeof highlightJson>>>()
+
+watch(json, async (source, _, onCleanup) => {
+  highlightedLines.value = undefined
+  if (!source) {
+    return
+  }
+
+  let active = true
+  onCleanup(() => {
+    active = false
+  })
+
+  try {
+    const { highlightJson } = await import('~/utils/transcript/highlight-json.utils')
+    if (active) {
+      const lines = await highlightJson(source)
+      if (active) {
+        highlightedLines.value = lines
+      }
+    }
+  } catch {
+    // The pretty-printed source remains available if highlighting fails.
+  }
+})
 </script>
 
 <template>
@@ -27,15 +52,16 @@ const tokens = computed(() => showJson.value ? toJsonTokens(props.exported) : []
           tabindex="0"
           aria-label="Transcript JSON"
           class="mx-4 mb-4 min-h-0 overflow-auto rounded-md border bg-muted/50 p-4 text-xs leading-relaxed"
-        ><code><span
-          v-for="(token, index) in tokens"
-          :key="index"
-          :class="{
-            'text-blue-700 dark:text-blue-300': token.kind === 'key',
-            'text-emerald-700 dark:text-emerald-300': token.kind === 'string',
-            'text-violet-700 dark:text-violet-300': token.kind === 'number' || token.kind === 'literal',
-          }"
-        >{{ token.text }}</span></code></pre>
+        ><code><template
+          v-if="highlightedLines"
+        ><template
+          v-for="(line, lineIndex) in highlightedLines"
+          :key="lineIndex"
+        >{{ lineIndex ? '\n' : '' }}<span
+          v-for="(token, tokenIndex) in line"
+          :key="tokenIndex"
+          :style="token.htmlStyle"
+        >{{ token.content }}</span></template></template><template v-else>{{ json }}</template></code></pre>
       </UiSheetContent>
     </UiSheet>
 
