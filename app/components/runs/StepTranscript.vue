@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DialogTrigger } from 'reka-ui'
-import { transcriptJsonTokens, transcriptMessages } from '~/utils/transcript.utils'
+import { transcriptMessages } from '~/utils/transcript/messages.utils'
+import { toJsonTokens } from '~/utils/transcript/to-json-tokens.utils'
 
 const props = defineProps<{ exported: unknown }>()
 const showJson = ref(false)
 const messages = computed(() => transcriptMessages(props.exported))
-const tokens = computed(() => showJson.value ? transcriptJsonTokens(props.exported) : [])
+const tokens = computed(() => showJson.value ? toJsonTokens(props.exported) : [])
 </script>
 
 <template>

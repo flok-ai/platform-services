@@ -1,32 +1,30 @@
-function record(value: unknown): Record<string, unknown> | undefined {
+/** Narrow export values before reading fields from a Goose session or content block. */
+function asObject(value: unknown): Record<string, unknown> | undefined {
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
     return value as Record<string, unknown>
   }
 }
 
-function array(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
-
-function display(value: unknown): string {
+/** Preserve the original layout of tool text and pretty-print structured values and unfamiliar blocks. */
+function formatTranscriptValue(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? ''
 }
 
 function toolOutput(result: Record<string, unknown> | undefined): string {
   if (result?.status === 'error') {
-    return display(result.error)
+    return formatTranscriptValue(result.error)
   }
 
   // Goose has exported both an array of MCP blocks and the full MCP result.
   const value = result?.value
-  const content = Array.isArray(value) ? value : record(value)?.content
+  const content = Array.isArray(value) ? value : asObject(value)?.content
   if (Array.isArray(content) && content.length) {
     return content.map((block: unknown) => {
-      const item = record(block)
-      return item?.type === 'text' ? display(item.text) : display(block)
+      const item = asObject(block)
+      return item?.type === 'text' ? formatTranscriptValue(item.text) : formatTranscriptValue(block)
     }).join('\n\n')
   }
-  return display(value)
+  return formatTranscriptValue(value)
 }
 
 type TranscriptBlock
@@ -42,13 +40,20 @@ type TranscriptBlock
     failed: boolean
   }
 
+/** Build display messages in export order, placing each matched result beside its tool call. */
 export function transcriptMessages(exported: unknown) {
-  const session = record(exported)
-  const messages = array(session?.conversation ?? session?.messages).map((value) => {
-    const message = record(value)
+  const session = asObject(exported)
+  const exportedMessages = session?.conversation ?? session?.messages
+  if (!Array.isArray(exportedMessages)) {
+    return []
+  }
+
+  const messages = exportedMessages.map((value: unknown) => {
+    const message = asObject(value)
+    const content = message?.content
     return {
       role: typeof message?.role === 'string' ? message.role : 'Message',
-      content: array(message?.content).map(record).filter(block => block !== undefined),
+      content: Array.isArray(content) ? content.map(asObject).filter(block => block !== undefined) : [],
     }
   })
   const results = new Map<string, Record<string, unknown>>()
@@ -78,34 +83,34 @@ export function transcriptMessages(exported: unknown) {
         }
       }
       if (block.type === 'toolRequest') {
-        const call = record(block.toolCall)
-        const request = record(call?.value)
+        const call = asObject(block.toolCall)
+        const request = asObject(call?.value)
         const response = typeof block.id === 'string' ? results.get(block.id) : undefined
-        const result = record(response?.toolResult)
+        const result = asObject(response?.toolResult)
         return {
           kind: 'tool',
           name: typeof request?.name === 'string' ? request.name : 'Tool call',
-          input: display(request?.arguments),
-          output: call?.status === 'error' ? display(call.error) : response && toolOutput(result),
-          failed: call?.status === 'error' || result?.status === 'error' || record(result?.value)?.isError === true,
+          input: formatTranscriptValue(request?.arguments),
+          output: call?.status === 'error' ? formatTranscriptValue(call.error) : response && toolOutput(result),
+          failed: call?.status === 'error' || result?.status === 'error' || asObject(result?.value)?.isError === true,
         }
       }
       if (block.type === 'toolResponse') {
         if (typeof block.id === 'string' && calls.has(block.id)) {
           return []
         }
-        const result = record(block.toolResult)
+        const result = asObject(block.toolResult)
         return {
           kind: 'tool',
           name: 'Unpaired tool result',
           input: '',
           output: toolOutput(result),
-          failed: result?.status === 'error' || record(result?.value)?.isError === true,
+          failed: result?.status === 'error' || asObject(result?.value)?.isError === true,
         }
       }
       return {
         kind: 'text',
-        text: display(block),
+        text: formatTranscriptValue(block),
       }
     })
     return blocks.length
@@ -117,34 +122,4 @@ export function transcriptMessages(exported: unknown) {
       ]
       : []
   })
-}
-
-export function transcriptJsonTokens(value: unknown) {
-  const json = JSON.stringify(value, null, 2) ?? ''
-  const syntax = /"(?:[^"\\]|\\.)*"(?<key>\s*:)?|(?<number>-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|(?<literal>true|false|null)/gi
-  const tokens: {
-    text: string
-    kind?: 'key' | 'string' | 'number' | 'literal'
-  }[] = []
-  let offset = 0
-
-  for (const match of json.matchAll(syntax)) {
-    if (match.index > offset) {
-      tokens.push({ text: json.slice(offset, match.index) })
-    }
-
-    const suffix = match.groups?.key ?? ''
-    const kind = suffix ? 'key' : match.groups?.number ? 'number' : match.groups?.literal ? 'literal' : 'string'
-    tokens.push({
-      text: match[0].slice(0, match[0].length - suffix.length),
-      kind,
-    })
-    if (suffix) {
-      tokens.push({ text: suffix })
-    }
-    offset = match.index + match[0].length
-  }
-
-  tokens.push({ text: json.slice(offset) })
-  return tokens
 }
