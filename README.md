@@ -242,6 +242,8 @@ docker run --rm --network host \
 
 On every push to `main`, the CI `publish` job runs after `verify` succeeds. It builds the image for `linux/amd64`, signs in to Azure with OIDC and pushes `<acr>.azurecr.io/platform-services` as `latest` and `sha-<commit>`. It uses the `production` environment's `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` secrets and its `AZURE_ACR_NAME` variable, like the agent-images repository. Pull requests and manual runs only verify.
 
+Push a version tag such as `v0.3.0` for the commit being released. The [release image workflow](./.github/workflows/publish.yml) pulls the commit’s `sha-<commit>` image and publishes it as `0.3.0`. It reuses the built image and leaves `latest` alone. Approve the tag workflow in the `production` environment after the main-branch publishing job has pushed the SHA image. The environment deployment policy must allow version tags.
+
 ### Apply
 
 The repository is public, so the manifests use placeholders for resource names. Copy [manifests/.env.example](./manifests/.env.example) to `manifests/.env` (gitignored) and fill in the real values as plain `KEY=value` lines without quotes. The [Makefile](./Makefile) renders the manifests with `envsubst` (GNU gettext), replacing only those variables, and needs `kubectl` set to the cluster context:
