@@ -4,6 +4,8 @@ Applies to `app/**`, in addition to the root instructions. See the [UI implement
 
 Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when working in `app/components/` and the [Pinia stores skill](../.agents/skills/pinia-stores/SKILL.md) when working in `app/stores/`.
 
+For frontend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
+
 ## Components
 
 - Use Composition API, PascalCase template component names, and kebab-case attributes. Preserve Nuxt's special filenames and routing conventions.
@@ -55,14 +57,6 @@ Keep the surrounding page in place while data loads. Distinguish loading, empty,
 - Put the run outcome and summary before the steps. Present steps in the order returned by the API, with the role and reported outcome visible together.
 - Offer **View transcript** in the step context. Load it on demand and keep the selected step visible while it loads.
 - Distinguish an unavailable transcript from a request that failed. Keep long technical lines contained and identifier text selectable.
-
-## Transcript utilities
-
-The transcript refactor split object narrowing, value formatting, tool result formatting, block conversion, and message assembly into focused functions. This keeps each behavior easy to review and test on its own. JSDoc should explain why a function exists and which Goose export behavior it handles. Use Shiki for Raw JSON highlighting so the viewer delegates syntax rules to a maintained library.
-
-- Put one named utility function in each `*.utils.ts` file under [`utils/transcript/`](./utils/transcript/), with a sibling `*.utils.test.ts` in the existing Vitest suite. Test the behavior the viewer relies on, including supported export shapes and fallbacks.
-- Export conversation utilities through [`index.ts`](./utils/transcript/index.ts) for callers outside the directory. Use direct sibling imports inside the directory. Keep Shiki on the Raw JSON sheet's lazy import path.
-- Add module and function JSDoc with input expectations, return behavior, and relevant failure or fallback behavior. Keep the functions in the [TypeDoc scope](../docs-site/typedoc.json) and run `npm run docs:check` and `npm run docs:build` to verify the generated Code reference.
 
 ## Open for review
 

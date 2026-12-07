@@ -2,6 +2,8 @@
 
 Applies to `server/**`, in addition to the root instructions. For schema or migration work, also read [db/AGENTS.md](./db/AGENTS.md).
 
+For backend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
+
 ## REST routes and boundaries
 
 - Put routes in `server/api/` with HTTP method suffixes, e.g. `resources/index.post.ts` or `resources/[id].get.ts`. Nuxt adds `/api`.
