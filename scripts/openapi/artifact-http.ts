@@ -414,7 +414,7 @@ export function buildArtifactHttpContract() {
         get: {
           operationId: 'getReadiness',
           tags: ['Health'],
-          summary: 'Check Kubernetes readiness',
+          summary: 'Check service readiness',
           description: 'Public readiness probe. Checks the PostgreSQL connection, Azure Blob Storage configuration, and completed startup migrations in production builds. The storage check reads configuration only and makes no Azure request. Failure causes appear in server logs.',
           security: [],
           responses: {
