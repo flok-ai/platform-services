@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, readValidatedBody, setResponseHeader, setResponseStatus } from 'h3'
 import { z } from 'zod'
-import { requireWorkflowCaller } from '#server/utils/guards/require-workflow-caller.ts'
+import { requireAuthentication } from '#server/utils/guards/require-authentication.ts'
 import { createRun } from '#server/utils/run/repository.utils.ts'
 import { useDB } from '#server/db/use-db.ts'
 import { logSecurityEvent } from '#server/utils/log-security-event.utils.ts'
@@ -9,7 +9,15 @@ import type { CreateRunResponse } from '#shared/utils/zod-schemas/run.schema.ts'
 
 // Register the verified Workflow once and return only its stored run ID.
 export default defineEventHandler(async (event): Promise<CreateRunResponse> => {
-  const caller = await requireWorkflowCaller(event)
+  await requireAuthentication(event)
+  const { principal } = event.context
+  if (principal?.kind !== 'pod') {
+    throw createError({
+      statusCode: 401,
+      message: 'Unauthorized',
+    })
+  }
+  const caller = principal.pod
   if (caller.role !== 'foreman') {
     logSecurityEvent(event, 'foreman_required')
     throw createError({

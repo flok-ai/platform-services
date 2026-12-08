@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { H3Event } from 'h3'
 import type { Database } from '../../server/db/connection.ts'
 import { createRun } from '../../server/utils/run/repository.utils.ts'
+import { requireAuthentication } from '../../server/utils/guards/require-authentication.ts'
 import { requireStepContext } from '../../server/utils/guards/require-step-context.ts'
 import { requireArtifactAccess } from '../../server/utils/guards/require-artifact-access.ts'
 import { upsertArtifact } from '../../server/utils/artifact/repository.utils.ts'
@@ -64,11 +65,17 @@ test('verified pod roles create steps and enforce plan access', async () => {
     stepModels: {},
   })
   const producer = eventFor('planner', workflowUid)
+  adapters.tokenValidator.mockClear()
+  adapters.podLookup.mockClear()
+  await requireAuthentication(producer)
   await requireStepContext(producer)
+  expect(adapters.tokenValidator).toHaveBeenCalledTimes(1)
+  expect(adapters.podLookup).toHaveBeenCalledTimes(1)
   const reference = producer.context.step!.outputs[0]!
   const { record } = await upsertArtifact(connection.db, reference, { contentType: 'text/plain' })
   for (const role of ['coder', 'reviewer'] as const) {
     const consumer = eventFor(role, workflowUid)
+    await requireAuthentication(consumer)
     await requireStepContext(consumer)
     expect(consumer.context.step!.inputs).toEqual([reference])
     await requireArtifactAccess(consumer, record.id, () => 'read')
@@ -77,6 +84,7 @@ test('verified pod roles create steps and enforce plan access', async () => {
     expect(securityLog).toHaveBeenCalledTimes(1)
   }
   const orphan = eventFor('coder', randomUUID())
+  await requireAuthentication(orphan)
   await expect(requireStepContext(orphan)).rejects.toMatchObject({ statusCode: 403 })
   expect(orphan.context.step).toBeUndefined()
 })
@@ -90,6 +98,7 @@ test('a second pod with the same role cannot access the first pod’s transcript
     stepModels: {},
   })
   const producer = eventFor('coder', workflowUid, 'first-coder')
+  await requireAuthentication(producer)
   await requireStepContext(producer)
   const step = producer.context.step!
   expect(step.model).toBe('openai/gpt-5.2-codex')
@@ -102,6 +111,7 @@ test('a second pod with the same role cannot access the first pod’s transcript
   await expect(requireArtifactAccess(producer, record.id, () => 'read')).rejects.toMatchObject({ statusCode: 403 })
 
   const otherPod = eventFor('coder', workflowUid, 'second-coder')
+  await requireAuthentication(otherPod)
   await requireStepContext(otherPod)
   expect(otherPod.context.step!.stepId).not.toBe(step.stepId)
   await expect(requireArtifactAccess(otherPod, record.id, () => 'update')).rejects.toMatchObject({ statusCode: 404 })

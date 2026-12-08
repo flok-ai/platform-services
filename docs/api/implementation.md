@@ -6,11 +6,12 @@ See the [API overview](./README.md) for operations, access policy, and POC assum
 
 Each route under `server/api/artifacts/` runs, in order:
 
-1. `await requireStepContext(event)` verifies the pod credential, resolves the registered Workflow run and finds or creates the caller’s step. It sets `event.context.step` with role-derived bindings.
-2. Validate the body and `id` route parameter with the strict [Zod schemas](../../shared/utils/zod-schemas/index.ts); 400 on failure, with `z.flattenError()` output in `data`. h3 rejects malformed JSON with 400.
-3. [`requireArtifactConfiguration(event)`](../../server/utils/guards/require-artifact-configuration.ts): 503 unless the database URL and storage settings are configured.
-4. [`requireArtifactAccess`](../../server/utils/guards/require-artifact-access.ts) for routes with an ID, or `requireArtifactPermission` for registration: 404 or 403 as below.
-5. Call the [repository](../../server/utils/artifact/repository.utils.ts) and [SAS](../../server/utils/artifact/azure-sas.utils.ts) functions directly and return the response; download returns 409 unless the state is `uploaded`.
+1. `await requireAuthentication(event)` verifies the credential and sets `event.context.principal`.
+2. `await requireStepContext(event)` requires an eligible pod principal, resolves the registered Workflow run and finds or creates the caller’s step. It sets `event.context.step` with role-derived bindings.
+3. Validate the body and `id` route parameter with the strict [Zod schemas](../../shared/utils/zod-schemas/index.ts); 400 on failure, with `z.flattenError()` output in `data`. h3 rejects malformed JSON with 400.
+4. [`requireArtifactConfiguration(event)`](../../server/utils/guards/require-artifact-configuration.ts): 503 unless the database URL and storage settings are configured.
+5. [`requireArtifactAccess`](../../server/utils/guards/require-artifact-access.ts) for routes with an ID, or `requireArtifactPermission` for registration: 404 or 403 as below.
+6. Call the [repository](../../server/utils/artifact/repository.utils.ts) and [SAS](../../server/utils/artifact/azure-sas.utils.ts) functions directly and return the response; download returns 409 unless the state is `uploaded`.
 
 - Errors use Nitro's `createError()` JSON (`statusCode`, `message`, optional `data`). Errors never include artifact fields, SQL details, credentials or SAS URLs; unexpected database or Azure failures are sanitized 500s.
 - Objects are closed at every level: no coercion, trimming, defaults, transforms, or unknown-field stripping. Exact constraints are in [common schemas](../../shared/utils/zod-schemas/common.schema.ts).
@@ -19,7 +20,9 @@ Each route under `server/api/artifacts/` runs, in order:
 
 ## Run creation and authentication
 
-Each request presents a projected ServiceAccount Bearer token with audience `platform-services`. TokenReview must authenticate it for that audience and identify a pod-bound ServiceAccount in `agents`. Platform Services fetches the pod and verifies its UID and ServiceAccount against the review. Its controlling Argo Workflow owner supplies the Workflow UID.
+Every protected handler starts with shared authentication. Any Authorization header selects Kubernetes verification, including an empty header. Without that header, Nuxt Auth Utils verifies the sealed session. Run and transcript reads require a human principal. Workflow operations require a pod principal.
+
+Pods present a projected ServiceAccount Bearer token with audience `platform-services`. TokenReview must authenticate it for that audience and identify a pod-bound ServiceAccount in `agents`. Platform Services fetches the pod and verifies its UID and ServiceAccount against the review. Its controlling Argo Workflow owner supplies the Workflow UID.
 
 Only `foreman` may register a run with `POST /api/runs`. The body carries `workflowType`, `repository` (owner/repo), `issueNumber`, and `stepModels` (step names to model names). Foreman reads workflow type from the Workflow template label. The endpoint returns 201 with `{ "runId": "…" }` and `Cache-Control: no-store`. Repeating registration returns the original ID and preserves the original metadata.
 
@@ -27,7 +30,7 @@ Only the `run-reporter` ServiceAccount may submit the [final run report](./READM
 
 Planner, coder and reviewer pods need a registered run and a nonempty `workflows.argoproj.io/node-id` annotation. The first authenticated call creates a step keyed by run and node ID. The verified ServiceAccount determines the role. A conflicting role for an existing node is rejected. The first planner owns the run’s plan. Coders and reviewers read it once a planner record exists.
 
-Missing or invalid credentials return 401. A rejected namespace, role, pod match, node ID or unregistered Workflow returns 403. Kubernetes dependency failure returns 503.
+Missing or invalid credentials, or the wrong principal kind, return 401. A rejected namespace, role, pod match, node ID or unregistered Workflow returns 403. Kubernetes dependency failure returns 503.
 
 ## Step context and authorization
 
@@ -44,7 +47,7 @@ The `requireStepContext` guard establishes `event.context.step`:
 // Each reference: { runId, producerStepId, name }
 ```
 
-- `readStepContext` requires all bindings in the caller's run and outputs owned by its step. Context comes only from the guard's authentication, never unverified HTTP claims. The guard looks up stored run/step records and derives the fixed bindings. Fixed contexts are test-only.
+- `readStepContext` requires all bindings in the caller's run and outputs owned by its step. Step context comes from the verified pod principal and the stored run and step. The guard looks up stored run/step records and derives the fixed bindings. Fixed contexts are test-only.
 - [`canAccessArtifact`](../../server/utils/artifact/policy.utils.ts) applies the role policy to one exact reference and action: planners create and update their own `plan` outputs, coders and reviewers read `plan` references among their bindings. Each agent role can write its own `transcript` and has no transcript read access. Create and update stay distinct, mirroring Azure's `c`/`w` SAS permissions. Unknown tasks get nothing.
 - The `requireArtifactAccess` guard looks up an ID and sets `event.context.artifact`:
 

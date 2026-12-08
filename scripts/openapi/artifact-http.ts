@@ -90,7 +90,7 @@ function requestBody(schema: string, value: unknown) {
 }
 const errorDescriptions: Record<number, string> = {
   400: 'Invalid body or route parameter; `data` holds z.flattenError() output',
-  401: 'Missing, malformed, expired or invalid credentials; always a generic Unauthorized response',
+  401: 'Missing, malformed, expired or invalid credentials, or an unauthorized principal kind',
   403: 'Caller is forbidden from establishing the required role or performing the requested action',
   404: 'Artifact is missing or not visible to the caller; the two are indistinguishable',
   409: 'Download requested while the latest report is not a successful upload',
@@ -127,7 +127,7 @@ export function buildArtifactHttpContract() {
     'info': {
       title: 'Artifact service contract',
       version: '0.7.0',
-      description: 'One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Each agent pod can upload its own write-only transcript and report its step once. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro\'s createError() JSON.',
+      description: 'One current artifact per producing step/name. The requireAuthentication guard establishes the principal and requireStepContext establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Each agent pod can upload its own write-only transcript and report its step once. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro\'s createError() JSON.',
     },
     'x-step-context': {
       location: 'event.context.step',
@@ -144,7 +144,7 @@ export function buildArtifactHttpContract() {
           security: [{ UserSession: [] }],
           responses: {
             200: response('RunList', [run], 'Run summaries', noStoreHeaders),
-            ...errors(401, 500),
+            ...errors(401, 403, 500, 503),
           },
         },
         post: {
@@ -205,7 +205,7 @@ export function buildArtifactHttpContract() {
                 },
               ],
             }, 'Run and steps', noStoreHeaders),
-            ...errors(400, 401, 500),
+            ...errors(400, 401, 403, 500, 503),
             404: response('ErrorResponse', undefined, 'Run not found'),
           },
         },
@@ -237,8 +237,7 @@ export function buildArtifactHttpContract() {
           ],
           responses: {
             200: response('Transcript', undefined, 'Complete transcript JSON object', noStoreHeaders),
-            ...errors(400, 401, 500),
-            503: response('ErrorResponse', undefined, 'Artifact service configuration is unavailable'),
+            ...errors(400, 401, 403, 500, 503),
             404: response('ErrorResponse', undefined, 'No uploaded transcript for this run and step'),
             502: response('ErrorResponse', undefined, 'Transcript storage failed or the export could not be read'),
           },

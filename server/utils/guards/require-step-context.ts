@@ -8,19 +8,25 @@ import { useDB } from '../../db/use-db.ts'
 import { readStepContext } from '../artifact/context.utils.ts'
 import { findOrCreateStep } from '../run/repository.utils.ts'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
-import { requireWorkflowCaller } from './require-workflow-caller.ts'
 
 /**
- * Authenticate a workflow pod and resolve its role-derived artifact bindings.
- * @param event - Request presenting a pod credential.
+ * Require an eligible pod principal and resolve its role-derived artifact bindings.
+ * @param event - Request with its verified principal.
  * @returns Resolves after setting the validated step context.
  * @throws H3Error when the caller cannot establish a step in its Workflow.
  */
 export async function requireStepContext(event: H3Event) {
   delete event.context.step
+  const { principal } = event.context
+  if (principal?.kind !== 'pod') {
+    throw createError({
+      statusCode: 401,
+      message: 'Unauthorized',
+    })
+  }
   const {
     role, workflowUid, nodeId, model,
-  } = await requireWorkflowCaller(event)
+  } = principal.pod
   function reject(reason: string): never {
     logSecurityEvent(event, reason)
     throw createError({

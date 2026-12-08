@@ -22,6 +22,8 @@ For backend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 ## Guards and validation
 
 - Define each endpoint's authentication requirements and input/output/error contract before implementation.
+- Start every protected API handler with `await requireAuthentication(event)`. It sets `event.context.principal` from Kubernetes pod verification when the Authorization header is present, including when empty. With no header it requires a sealed user session. Credential failure ends the request.
+- Authorize the principal before parsing input or accessing protected data. The wrong principal kind returns 401. A verified pod that lacks the required role returns 403.
 - Guards establish typed `event.context` and throw on failure; callers read that context rather than guard return values.
 - Validate bodies, route parameters, and queries with Zod and Nuxt/H3 validated request helpers. Follow [shared schema conventions](../shared/AGENTS.md).
 - Derive visibility (any granted action) server-side. Check the requested action only for visible resources. Authorize both the target and newly linked resources.
@@ -37,7 +39,7 @@ For backend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 ## Artifacts
 
 - Follow the [API overview](../docs/api/README.md), [implementation contract](../docs/api/implementation.md), and [shared types](../shared/types/artifact.ts).
-- Await `requireStepContext(event)` explicitly and first in every artifact route; the guard establishes `event.context.step`. Do not move this into global middleware. It authenticates pod-bound ServiceAccount credentials and resolves the run and step from the verified pod; never substitute unverified HTTP claims. Fixed step contexts belong only in tests.
+- After authentication, await `requireStepContext(event)` in every artifact route and in the step report route. It checks the verified pod principal and resolves the run, step, and role-derived bindings in `event.context.step`. Fixed step contexts belong only in tests.
 - Pod step records own artifacts. Reuse IDs/blobs for repeated writes from the same step; do not add attempt history or overlapping-writer coordination.
 - Keep discovery/metadata separate from SAS issuance. List readable records only; transfer bytes directly between caller and cloud storage.
 - Each permitted POST issues a fresh SAS for the same artifact. Never persist SAS URLs.
@@ -49,7 +51,7 @@ For backend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 
 ## Verification
 
-- `server/utils/guards/guard-usage.test.ts` runs in `test:unit` and `verify`: artifact routes must await `requireStepContext(event)` and run creation must await `requireWorkflowCaller(event)` and check the foreman role before input reads. Other API routes fail until explicitly classified. Its unguarded-route allow-list permits only `[...path].ts`, which returns JSON 404 without input or protected data; every exception needs a justification comment. These regex checks do not prove runtime control flow, and commented-out code can fool them.
+- `server/utils/guards/guard-usage.test.ts` checks that every protected API route starts with shared authentication and checks its required principal and permissions before input reads or protected database and storage calls. The JSON 404 catch-all and the GitHub OAuth callback are explicit exceptions. These regex checks cover visible placement. Use direct tests for runtime behavior.
 
 - Test success, malformed input, missing resources, authentication/authorization failures, and response-field permissions.
 - Follow the existing direct-function testing pattern: call utilities and guards with plain event objects, mock only their selected runtime dependencies, and assert results, context and thrown errors. Use the existing real PostgreSQL integration tests for database behavior.

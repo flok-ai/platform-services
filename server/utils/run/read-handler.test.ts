@@ -4,9 +4,11 @@ import { createError, createEvent } from 'h3'
 import { beforeEach, expect, test, vi } from 'vitest'
 import listRunsHandler from '#server/api/runs/index.get.ts'
 import getRun from '#server/api/runs/[runId].get.ts'
+import { requireAuthentication } from '../guards/require-authentication.ts'
 import { requireUser } from '../guards/require-user.ts'
 import { findRun, listRuns } from './read-repository.utils.ts'
 
+vi.mock('../guards/require-authentication.ts', () => ({ requireAuthentication: vi.fn() }))
 vi.mock('../guards/require-user.ts', () => ({ requireUser: vi.fn() }))
 vi.mock('./read-repository.utils.ts', () => ({
   listRuns: vi.fn(),
@@ -62,7 +64,7 @@ test('returns the requested run and its steps', async () => {
 })
 
 test('rejects unauthenticated reads before validation or database lookup', async () => {
-  vi.mocked(requireUser).mockRejectedValue(createError({ statusCode: 401 }))
+  vi.mocked(requireAuthentication).mockRejectedValue(createError({ statusCode: 401 }))
   await expect(listRunsHandler(eventFor())).rejects.toMatchObject({ statusCode: 401 })
   await expect(getRun(eventFor('invalid'))).rejects.toMatchObject({ statusCode: 401 })
   expect(listRuns).not.toHaveBeenCalled()

@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, readValidatedBody, setResponseHeader } from 'h3'
 import { z } from 'zod'
 import { useDB } from '#server/db/use-db.ts'
-import { requireWorkflowCaller } from '#server/utils/guards/require-workflow-caller.ts'
+import { requireAuthentication } from '#server/utils/guards/require-authentication.ts'
 import { logSecurityEvent } from '#server/utils/log-security-event.utils.ts'
 import { findRunForReport, recordRunReport } from '#server/utils/run/repository.utils.ts'
 import { runReportRequestSchema } from '#shared/utils/zod-schemas/run.schema.ts'
@@ -9,7 +9,15 @@ import type { CreateRunResponse } from '#shared/utils/zod-schemas/run.schema.ts'
 
 // Record the verified Workflow's final result once.
 export default defineEventHandler(async (event): Promise<CreateRunResponse> => {
-  const caller = await requireWorkflowCaller(event)
+  await requireAuthentication(event)
+  const { principal } = event.context
+  if (principal?.kind !== 'pod') {
+    throw createError({
+      statusCode: 401,
+      message: 'Unauthorized',
+    })
+  }
+  const caller = principal.pod
   if (caller.role !== 'run-reporter') {
     logSecurityEvent(event, 'run_reporter_required')
     throw createError({

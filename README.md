@@ -73,7 +73,7 @@ Project knowledge belongs in repository documentation. Personal memories and oth
 
 The [artifact API](./docs/api/README.md) and [artifact plan](./docs/plans/artifact-service.md) describe the service. Routes under `server/api/artifacts/` call explicit guards that apply the planner, coder and reviewer policy, then plain Drizzle/PostgreSQL query and Azure user delegation SAS functions. Artifacts belong to pod step records. Repeated uploads from the same step reuse the artifact ID and blob. Bytes go directly between callers and Azure.
 
-Each artifact route awaits `requireStepContext`. The guard verifies a projected Kubernetes ServiceAccount token with audience `platform-services`, matches the reviewed identity to the live pod in `agents`, and finds the run from its Workflow owner UID. Foreman registers the Workflow through `POST /api/runs`. Planner, coder and reviewer pods get their own step records on their first authenticated call. [Authentication contract](./docs/api/implementation.md#run-creation-and-authentication)
+Each artifact route starts with `requireAuthentication`, which verifies a presented Kubernetes ServiceAccount token for audience `platform-services` against the live pod in `agents`. `requireStepContext` then requires an eligible pod principal and finds the run from its verified Workflow owner UID. Foreman registers the Workflow through `POST /api/runs`. Planner, coder and reviewer pods get their own step records on their first authenticated call. [Authentication contract](./docs/api/implementation.md#run-creation-and-authentication)
 
 A run permits one planner record. A planner retry that starts a pod with a new Argo node ID is rejected.
 

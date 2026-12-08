@@ -7,11 +7,13 @@ import { listArtifactsByReferences } from '#server/utils/artifact/repository.uti
 import { readTranscript } from '#server/utils/artifact/read-transcript.utils.ts'
 import { useArtifactStorage } from '#server/utils/artifact/use-artifact-storage.ts'
 import { requireArtifactConfiguration } from '#server/utils/guards/require-artifact-configuration.ts'
+import { requireAuthentication } from '#server/utils/guards/require-authentication.ts'
 import { requireUser } from '#server/utils/guards/require-user.ts'
 
 // Read a step's uploaded transcript through the server.
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  await requireAuthentication(event)
+  requireUser(event)
   setResponseHeader(event, 'Cache-Control', 'no-store')
   const result = await getValidatedRouterParams(event, params => stepParametersSchema.safeParse(params))
   if (!result.success) {

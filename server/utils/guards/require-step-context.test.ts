@@ -1,54 +1,32 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { H3Event } from 'h3'
 import { requireStepContext } from './require-step-context.ts'
-import { requireWorkflowCaller } from './require-workflow-caller.ts'
+import type { RequestPrincipal } from '../../types/request-context.d.ts'
+import { useDB } from '../../db/use-db.ts'
 import { findOrCreateStep } from '../run/repository.utils.ts'
 
-const mocks = vi.hoisted(() => ({
-  tokenValidator: vi.fn(),
-  podLookup: vi.fn(),
-}))
-vi.mock('../auth/kubernetes-adapters.utils.ts', async importOriginal => ({
-  ...await importOriginal<typeof import('../auth/kubernetes-adapters.utils.ts')>(),
-  createKubernetesAdapters: vi.fn(() => mocks),
-}))
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
-vi.mock('../../db/use-db.ts', () => ({ useDB: () => ({}) }))
+vi.mock('../../db/use-db.ts', () => ({ useDB: vi.fn(() => ({})) }))
 vi.mock('../run/repository.utils.ts', () => ({ findOrCreateStep: vi.fn() }))
 
 const workflowUid = '10000000-0000-4000-8000-000000000001'
 const runId = '10000000-0000-4000-8000-000000000002'
 const stepId = '20000000-0000-4000-8000-000000000001'
 const plannerId = '20000000-0000-4000-8000-000000000002'
-const identity = {
-  authenticated: true,
-  audienceMatches: true,
-  namespace: 'agents',
-  serviceAccount: 'coder',
-  podName: 'coder-pod',
-  podUid: 'pod-uid',
-}
 const pod = {
-  uid: identity.podUid,
-  serviceAccount: identity.serviceAccount,
+  role: 'coder',
   workflowUid,
-  annotations: { 'workflows.argoproj.io/node-id': 'workflow-node' },
+  nodeId: 'workflow-node',
+  model: null,
+} as const
+
+function eventFor(principal: RequestPrincipal | undefined) {
+  return { context: { principal } } as H3Event
 }
 
-function eventFor() {
-  return {
-    node: { req: { headers: { authorization: 'Bearer projected-token' } } },
-    context: {},
-  } as unknown as H3Event
-}
+beforeEach(() => vi.resetAllMocks())
 
-beforeEach(() => {
-  vi.resetAllMocks()
-  mocks.tokenValidator.mockResolvedValue(identity)
-  mocks.podLookup.mockResolvedValue(pod)
-})
-
-test('derives step and plan scope from the reviewed pod', async () => {
+test('derives step and plan scope from the verified pod principal', async () => {
   vi.mocked(findOrCreateStep).mockResolvedValue({
     step: {
       id: stepId,
@@ -58,12 +36,11 @@ test('derives step and plan scope from the reviewed pod', async () => {
     },
     planner: { id: plannerId },
   })
-  const event = eventFor()
-  await requireStepContext(event)
-  expect(mocks.podLookup).toHaveBeenCalledWith({
-    namespace: 'agents',
-    podName: 'coder-pod',
+  const event = eventFor({
+    kind: 'pod',
+    pod,
   })
+  await requireStepContext(event)
   expect(findOrCreateStep).toHaveBeenCalledWith({}, workflowUid, 'workflow-node', 'coder')
   expect(event.context.step).toEqual({
     runId,
@@ -82,102 +59,52 @@ test('derives step and plan scope from the reviewed pod', async () => {
 })
 
 test.each([
-  [
-    'wrong audience',
-    { audienceMatches: false },
-    {},
-    401,
-  ],
-  [
-    'unknown role',
-    { serviceAccount: 'default' },
-    {},
-    403,
-  ],
-  [
-    'wrong namespace',
-    { namespace: 'default' },
-    {},
-    403,
-  ],
-  [
-    'UID mismatch',
-    {},
-    { uid: 'other-pod' },
-    403,
-  ],
-  [
-    'ServiceAccount mismatch',
-    {},
-    { serviceAccount: 'planner' },
-    403,
-  ],
-  [
-    'missing owner',
-    {},
-    { workflowUid: undefined },
-    403,
-  ],
-  [
-    'missing node',
-    {},
-    { annotations: {} },
-    403,
-  ],
-  [
-    'foreman',
-    { serviceAccount: 'foreman' },
-    { serviceAccount: 'foreman' },
-    403,
-  ],
-] as const)('rejects %s before looking up a step', async (_label, review, lookup, statusCode) => {
-  mocks.tokenValidator.mockResolvedValue({
-    ...identity,
-    ...review,
-  })
-  mocks.podLookup.mockResolvedValue({
-    ...pod,
-    ...lookup,
-  })
-  const event = eventFor()
-  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode })
+  {
+    kind: 'human',
+    user: {
+      id: 'user-id',
+      username: 'test-user',
+      displayName: null,
+      avatarUrl: null,
+    },
+  },
+  undefined,
+] as const)('rejects a request without a pod principal before opening the database', async (principal) => {
+  const event = eventFor(principal)
+  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 401 })
   expect(event.context.step).toBeUndefined()
-  expect(findOrCreateStep).not.toHaveBeenCalled()
+  expect(useDB).not.toHaveBeenCalled()
+})
+
+test.each([
+  {
+    ...pod,
+    nodeId: undefined,
+  },
+  {
+    ...pod,
+    role: 'foreman',
+  },
+  {
+    ...pod,
+    role: 'run-reporter',
+  },
+] as const)('rejects ineligible step pod %j before opening the database', async (pod) => {
+  const event = eventFor({
+    kind: 'pod',
+    pod,
+  })
+  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 403 })
+  expect(event.context.step).toBeUndefined()
+  expect(useDB).not.toHaveBeenCalled()
 })
 
 test('an authenticated pod without a registered run is rejected', async () => {
   vi.mocked(findOrCreateStep).mockResolvedValue(undefined)
-  const event = eventFor()
-  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 403 })
-  expect(event.context.step).toBeUndefined()
-})
-
-test('authenticates run-reporter without granting step context', async () => {
-  mocks.tokenValidator.mockResolvedValue({
-    ...identity,
-    serviceAccount: 'run-reporter',
-  })
-  mocks.podLookup.mockResolvedValue({
-    ...pod,
-    serviceAccount: 'run-reporter',
-  })
-  const event = eventFor()
-  await expect(requireWorkflowCaller(event)).resolves.toMatchObject({
-    role: 'run-reporter',
-    workflowUid,
+  const event = eventFor({
+    kind: 'pod',
+    pod,
   })
   await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 403 })
-  expect(findOrCreateStep).not.toHaveBeenCalled()
-  expect(event.context.step).toBeUndefined()
-})
-
-test('agent guards reject a user session without a ServiceAccount token', async () => {
-  const event = {
-    node: { req: { headers: { cookie: 'nuxt-auth-session=user-session' } } },
-    context: {},
-  } as unknown as H3Event
-  await expect(requireWorkflowCaller(event)).rejects.toMatchObject({ statusCode: 401 })
-  await expect(requireStepContext(event)).rejects.toMatchObject({ statusCode: 401 })
-  expect(mocks.tokenValidator).not.toHaveBeenCalled()
   expect(event.context.step).toBeUndefined()
 })

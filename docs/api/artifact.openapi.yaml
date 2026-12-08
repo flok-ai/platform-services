@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Artifact service contract
   version: 0.7.0
-  description: One current artifact per producing step/name. The explicit requireStepContext guard establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Each agent pod can upload its own write-only transcript and report its step once. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro's createError() JSON.
+  description: One current artifact per producing step/name. The requireAuthentication guard establishes the principal and requireStepContext establishes event.context.step; role policy and exact bindings determine access. Missing or not visible is 404; visible but wrong action is 403. Planners write their own plan; coders and reviewers read bound plans. Each agent pod can upload its own write-only transcript and report its step once. Bytes move directly between caller and Azure Blob Storage. Errors use Nitro's createError() JSON.
 x-step-context:
   location: event.context.step
   schema:
@@ -42,13 +42,25 @@ paths:
                   costUsd: 0.012345
                   createdAt: 2026-11-30T10:00:00.000Z
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is forbidden from establishing the required role or performing the requested action
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Kubernetes authentication unavailable or artifact storage not configured
           content:
             application/json:
               schema:
@@ -89,7 +101,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -165,7 +177,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is forbidden from establishing the required role or performing the requested action
           content:
             application/json:
               schema:
@@ -178,6 +196,12 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Kubernetes authentication unavailable or artifact storage not configured
           content:
             application/json:
               schema:
@@ -219,7 +243,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is forbidden from establishing the required role or performing the requested action
           content:
             application/json:
               schema:
@@ -243,7 +273,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: Artifact service configuration is unavailable
+          description: Kubernetes authentication unavailable or artifact storage not configured
           content:
             application/json:
               schema:
@@ -283,7 +313,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -353,7 +383,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -435,7 +465,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -489,7 +519,7 @@ paths:
                     sizeBytes: 5
                     sha256: 1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -552,7 +582,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -601,7 +631,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
@@ -656,7 +686,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Missing, malformed, expired or invalid credentials; always a generic Unauthorized response
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
             application/json:
               schema:
