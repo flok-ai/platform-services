@@ -24,7 +24,7 @@ export async function downloadArtifactBlob(container: ContainerClient, reference
         container: container.containerName,
         blobName,
         code: error.code,
-      }, 'Artifact blob is missing from Azure Storage')
+      }, `Artifact blob is missing from Azure Storage: /${container.containerName}/${blobName}`)
       return undefined
     }
     throw error

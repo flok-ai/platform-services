@@ -19,5 +19,5 @@ test('logs the physical plan path when Azure reports a missing artifact', async 
     container: 'artifacts',
     blobName: `v1/runs/${planP1.runId}/steps/${planP1.producerStepId}/artifacts/plan.md`,
     code: 'BlobNotFound',
-  }, 'Artifact blob is missing from Azure Storage')
+  }, `Artifact blob is missing from Azure Storage: /artifacts/v1/runs/${planP1.runId}/steps/${planP1.producerStepId}/artifacts/plan.md`)
 })
