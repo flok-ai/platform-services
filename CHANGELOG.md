@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-08
+
+### Changed
+
+- Protected API routes share one authentication check. Requests with an `Authorization` header use Kubernetes token verification. Requests without one use the signed-in session. Run and transcript reads require a user session, and workflow operations require a verified pod. ([#102](https://github.com/flok-ai/platform-services/pull/102))
+- Plans and transcripts are stored as `plan.md` and `transcript.json` in Azure Blob Storage. Existing extensionless blobs must be moved to the new names to remain readable. ([#101](https://github.com/flok-ai/platform-services/pull/101))
+
+### Fixed
+
+- Log the blob path when Azure reports a missing artifact. ([#101](https://github.com/flok-ai/platform-services/pull/101))
+
+### Security
+
+- Upgrade the transitive `tar` dependency used by Nuxt’s file tracer to 8.1.4 to address high-severity audit findings. ([#100](https://github.com/flok-ai/platform-services/pull/100))
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
@@ -54,6 +69,7 @@ Initial release: the trusted platform API for runs and artifacts, deployed on AK
 - Tests run on Vitest ([#17](https://github.com/julie-ng/ai-native-sdlc-platform-services/pull/17)).
 - Removed the service layer in favor of explicit guards and plain functions ([#34](https://github.com/julie-ng/ai-native-sdlc-platform-services/pull/34)).
 
+[0.3.1]: https://github.com/flok-ai/platform-services/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/flok-ai/platform-services/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/julie-ng/ai-native-sdlc-platform-services/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/julie-ng/ai-native-sdlc-platform-services/releases/tag/v0.1.0
