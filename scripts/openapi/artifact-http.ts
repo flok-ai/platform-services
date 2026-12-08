@@ -11,7 +11,7 @@ const examples = {
     id: artifactId,
     state: 'reserved',
     upload: {
-      url: `https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan?sp=w&sig=DOCUMENTATION-ONLY`,
+      url: `https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan.md?sp=w&sig=DOCUMENTATION-ONLY`,
       method: 'PUT',
       expiresAt: '2026-10-27T10:05:00.000Z',
       headers: {
@@ -41,7 +41,7 @@ const examples = {
     sha256: '1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
   },
   download: {
-    url: `https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan?sp=r&sig=DOCUMENTATION-ONLY`,
+    url: `https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan.md?sp=r&sig=DOCUMENTATION-ONLY`,
     method: 'GET',
     expiresAt: '2026-10-27T10:05:00.000Z',
   },
