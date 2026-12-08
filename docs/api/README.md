@@ -58,7 +58,7 @@ Each upload report replaces the state, size, hash and details (omitted details a
 
 Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
 
-Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. Requests without a user session or with a workflow Authorization header receive 401. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
+Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. These reads require a sealed session. Any Authorization header selects Kubernetes verification, so its errors take precedence over the session. A verified pod receives 401 on these reads. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
 
 ## Step transcript read
 

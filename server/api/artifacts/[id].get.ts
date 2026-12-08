@@ -1,10 +1,12 @@
 import { requireArtifactAccess } from '#server/utils/guards/require-artifact-access'
 import { requireArtifactConfiguration } from '#server/utils/guards/require-artifact-configuration'
+import { requireAuthentication } from '#server/utils/guards/require-authentication'
 import { requireStepContext } from '#server/utils/guards/require-step-context'
 import { readArtifactId, toArtifactInfo } from '#server/utils/artifact/http.utils'
 
 // Read one artifact's metadata. Never issues SAS URLs.
 export default defineEventHandler(async (event) => {
+  await requireAuthentication(event)
   await requireStepContext(event)
   const id = await readArtifactId(event)
   requireArtifactConfiguration(event)

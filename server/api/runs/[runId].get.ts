@@ -2,12 +2,14 @@ import { createError, defineEventHandler, getValidatedRouterParams, setResponseH
 import { z } from 'zod'
 import { runParametersSchema } from '#shared/utils/zod-schemas/run-read.schema.ts'
 import { useDB } from '#server/db/use-db.ts'
+import { requireAuthentication } from '#server/utils/guards/require-authentication.ts'
 import { requireUser } from '#server/utils/guards/require-user.ts'
 import { findRun } from '#server/utils/run/read-repository.utils.ts'
 
 // Read a run and its steps for the signed-in user.
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  await requireAuthentication(event)
+  requireUser(event)
   setResponseHeader(event, 'Cache-Control', 'no-store')
   const result = await getValidatedRouterParams(event, params => runParametersSchema.safeParse(params))
   if (!result.success) {

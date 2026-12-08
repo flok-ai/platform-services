@@ -7,10 +7,12 @@ import getTranscript from '#server/api/runs/[runId]/steps/[stepId]/transcript.ge
 import { listArtifactsByReferences } from '../artifact/repository.utils.ts'
 import type { ArtifactRecord } from '../artifact/repository.utils.ts'
 import { useArtifactStorage } from '../artifact/use-artifact-storage.ts'
+import { requireAuthentication } from '../guards/require-authentication.ts'
 import { requireUser } from '../guards/require-user.ts'
 
 vi.mock('nitropack/runtime', () => ({ useRuntimeConfig: () => ({ artifactMaxBytesTranscript: 1000 }) }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => ({}) }))
+vi.mock('../guards/require-authentication.ts', () => ({ requireAuthentication: vi.fn() }))
 vi.mock('../guards/require-user.ts', () => ({ requireUser: vi.fn() }))
 vi.mock('../guards/require-artifact-configuration.ts', () => ({ requireArtifactConfiguration: vi.fn() }))
 vi.mock('../artifact/repository.utils.ts', () => ({ listArtifactsByReferences: vi.fn() }))
@@ -87,7 +89,7 @@ test('returns the full transcript using the registered blob key', async () => {
 })
 
 test('rejects unauthenticated requests before looking up the transcript', async () => {
-  vi.mocked(requireUser).mockRejectedValueOnce(createError({ statusCode: 401 }))
+  vi.mocked(requireAuthentication).mockRejectedValueOnce(createError({ statusCode: 401 }))
   await expect(getTranscript(eventFor())).rejects.toMatchObject({ statusCode: 401 })
   expect(listArtifactsByReferences).not.toHaveBeenCalled()
   expect(download).not.toHaveBeenCalled()

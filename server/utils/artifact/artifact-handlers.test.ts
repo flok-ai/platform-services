@@ -12,6 +12,7 @@ import { signDownload, signUpload } from './azure-sas.utils.ts'
 import { findArtifactById, recordUploadReport, upsertArtifact } from './repository.utils.ts'
 import type { ArtifactRecord } from './repository.utils.ts'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
+import { requireAuthentication } from '../guards/require-authentication.ts'
 import { requireStepContext } from '../guards/require-step-context.ts'
 
 const { db, storage } = vi.hoisted(() => ({
@@ -29,6 +30,7 @@ vi.mock('nitropack/runtime', () => ({
   }),
 }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => db }))
+vi.mock('../guards/require-authentication.ts', () => ({ requireAuthentication: vi.fn() }))
 vi.mock('../guards/require-step-context.ts', () => ({ requireStepContext: vi.fn() }))
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
 vi.mock('./repository.utils.ts', () => ({
@@ -151,10 +153,11 @@ describe('POST /api/artifacts', () => {
   })
 
   test('authenticates before validating a request body', async () => {
-    vi.mocked(requireStepContext).mockRejectedValueOnce(createError({ statusCode: 401 }))
+    vi.mocked(requireAuthentication).mockRejectedValueOnce(createError({ statusCode: 401 }))
     const event = artifactEvent('POST', '', {})
 
     await expect(registerArtifact(event)).rejects.toMatchObject({ statusCode: 401 })
+    expect(requireStepContext).not.toHaveBeenCalled()
     expect(upsertArtifact).not.toHaveBeenCalled()
     expect(signUpload).not.toHaveBeenCalled()
   })

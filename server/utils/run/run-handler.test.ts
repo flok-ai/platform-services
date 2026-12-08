@@ -1,7 +1,7 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { createError, createEvent } from 'h3'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import registerRun from '#server/api/runs/index.post.ts'
 import reportRun from '#server/api/runs/report.post.ts'
 import { requireWorkflowCaller } from '../guards/require-workflow-caller.ts'
@@ -33,6 +33,7 @@ function eventFor(body?: object, path = '/api/runs') {
   const request = new IncomingMessage(new Socket())
   request.method = 'POST'
   request.url = path
+  request.headers.authorization = 'Bearer test-token'
   if (body !== undefined) {
     const json = Buffer.from(JSON.stringify(body))
     request.headers['content-type'] = 'application/json'
@@ -50,6 +51,19 @@ beforeEach(() => {
     model: null,
     workflowUid,
   })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+test.each([['/api/runs', registerRun], ['/api/runs/report', reportRun]] as const)('rejects a human session on POST %s before parsing or accessing a run', async (path, handler) => {
+  vi.stubGlobal('requireUserSession', vi.fn().mockResolvedValue({ user: { id: 'human-id' } }))
+  const event = eventFor({}, path)
+  delete event.node.req.headers.authorization
+  await expect(handler(event)).rejects.toMatchObject({ statusCode: 401 })
+  expect(event.node.req.readableDidRead).toBe(false)
+  expect(requireWorkflowCaller).not.toHaveBeenCalled()
+  expect(createRun).not.toHaveBeenCalled()
+  expect(findRunForReport).not.toHaveBeenCalled()
 })
 
 test('foreman registers its own Workflow and receives only the run ID', async () => {

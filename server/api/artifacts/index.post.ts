@@ -3,6 +3,7 @@ import { createArtifactRequestSchema } from '#shared/utils/zod-schemas/artifact.
 import { useDB } from '#server/db/use-db.ts'
 import { requireArtifactPermission } from '#server/utils/guards/require-artifact-access.ts'
 import { requireArtifactConfiguration } from '#server/utils/guards/require-artifact-configuration.ts'
+import { requireAuthentication } from '#server/utils/guards/require-authentication.ts'
 import { requireStepContext } from '#server/utils/guards/require-step-context.ts'
 import { signUpload } from '#server/utils/artifact/azure-sas.utils.ts'
 import { preventCaching, readArtifactBody } from '#server/utils/artifact/http.utils.ts'
@@ -11,6 +12,7 @@ import { useArtifactStorage } from '#server/utils/artifact/use-artifact-storage.
 
 // Register (201) or re-register (200) the caller's own artifact and issue an upload SAS.
 export default defineEventHandler(async (event) => {
+  await requireAuthentication(event)
   await requireStepContext(event)
   const { name, ...metadata } = await readArtifactBody(event, createArtifactRequestSchema)
   preventCaching(event)

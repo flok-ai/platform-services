@@ -9,49 +9,51 @@ const runReadRoutes = [
   'runs/[runId].get.ts',
   'runs/[runId]/steps/[stepId]/transcript.get.ts',
 ]
-const unguardedRoutes = [
-  // Unknown API paths only throw JSON 404; no input, resources or protected data.
-  '[...path].ts',
-]
+const runWriteRoles = new Map([['runs/index.post.ts', 'foreman'], ['runs/report.post.ts', 'run-reporter']])
+// Unknown API paths only return JSON 404. The OAuth callback verifies GitHub identity
+// before issuing a sealed session.
+const unguardedRoutes = ['[...path].ts', 'auth/github.get.ts']
 
-// Deliberately regex-based: commented-out code can fool these checks. This checks
-// visible guard placement, not runtime control flow or authentication behavior.
-const inputCall = /\b(?:readArtifactBody|readArtifactId|readBody|readValidatedBody|getQuery|getValidatedQuery|getValidatedRouterParams|getRouter\w*)\s*\(/
+// These checks cover visible guard placement. They do not prove runtime control flow.
+const authenticationFirst = /\bdefineEventHandler\(async \(event\)(?::[^\n]*?)?\s*=>\s*{\s*await requireAuthentication\(event\)/
+const protectedCall = /\b(?:readArtifactBody|readArtifactId|readBody|readValidatedBody|getQuery|getValidatedQuery|getValidatedRouterParams|getRouter\w*|useDB|useArtifactStorage)\s*\(/
 
 const files = await readdir(apiDirectory, {
   recursive: true,
   withFileTypes: true,
 })
 const routes = files.filter(file => file.isFile() && !file.name.endsWith('.md')).map(file =>
-  relative(fileURLToPath(apiDirectory), `${file.parentPath}/${file.name}`),
+  relative(fileURLToPath(apiDirectory), file.parentPath + '/' + file.name),
 )
 
 for (const route of routes) {
-  test(`API route ${route} has its required guard before input reads`, async () => {
+  test('API route ' + route + ' authenticates first and authorizes before protected work', async () => {
     const source = await readFile(new URL(route, apiDirectory), 'utf8')
+    if (route === 'auth/github.get.ts') {
+      expect(source).toMatch(/\bdefineOAuthGitHubEventHandler\s*\(/)
+      return
+    }
     if (unguardedRoutes.includes(route)) {
       return
     }
 
-    if (route === 'auth/github.get.ts') {
-      // The OAuth handler verifies GitHub identity before the allowlist check.
-      expect(source).toMatch(/\bdefineOAuthGitHubEventHandler\s*\(/)
-      return
-    }
-
-    const guard = runReadRoutes.includes(route)
-      ? /\bawait\s+requireUser\s*\(\s*event\s*\)/
-      : route.startsWith('artifacts/') || route === 'steps/report.post.ts'
-        ? /\bawait\s+requireStepContext\s*\(\s*event\s*\)/
-        : route.startsWith('runs/')
-          ? /\bawait\s+requireWorkflowCaller\s*\(\s*event\s*\)/
-          : undefined
-    expect(guard, `${route}: classify the route with a required guard or a justified allow-list entry`).toBeDefined()
-    const guardIndex = source.search(guard!)
-    expect(guardIndex, `${route}: missing required guard call`).toBeGreaterThanOrEqual(0)
-    const inputIndex = source.search(inputCall)
-    if (inputIndex !== -1) {
-      expect(guardIndex, `${route}: authenticate before reading input`).toBeLessThan(inputIndex)
+    const authentication = source.match(authenticationFirst)
+    expect(authentication, 'The first handler statement must authenticate the request').not.toBeNull()
+    const afterAuthentication = source.slice(authentication!.index! + authentication![0].length)
+    expect(afterAuthentication).not.toMatch(/\b(?:requireWorkflowCaller|requireUserSession|requireAuthentication)\s*\(/)
+    const firstProtectedCall = afterAuthentication.search(protectedCall)
+    expect(firstProtectedCall).toBeGreaterThanOrEqual(0)
+    const authorization = afterAuthentication.slice(0, firstProtectedCall)
+    if (runReadRoutes.includes(route)) {
+      expect(authorization).toMatch(/\brequireUser\(event\)/)
+    } else if (route.startsWith('artifacts/') || route === 'steps/report.post.ts') {
+      expect(authorization).toMatch(/\bawait requireStepContext\(event\)/)
+    } else {
+      const role = runWriteRoles.get(route)
+      expect(role, 'Classify the required authorization for ' + route).toBeDefined()
+      const kindCheck = authorization.indexOf('requirePodPrincipal(event)')
+      expect(kindCheck).toBeGreaterThanOrEqual(0)
+      expect(authorization.indexOf('caller.role !== \'' + role + '\'')).toBeGreaterThan(kindCheck)
     }
   })
 }

@@ -1,36 +1,37 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { H3Event } from 'h3'
+import type { RequestPrincipal } from '../../types/request-context.d.ts'
 import { requireUser } from './require-user.ts'
 
 vi.mock('../log-security-event.utils.ts', () => ({ logSecurityEvent: vi.fn() }))
 
-function userRequest(headers: Record<string, string>) {
-  return {
-    node: { req: { headers } },
-    context: {},
-  } as unknown as H3Event
+function request(principal: RequestPrincipal | undefined) {
+  return { context: { principal } } as H3Event
 }
 
-afterEach(() => vi.unstubAllGlobals())
-
-test('user identity comes from the session', async () => {
-  const user = { id: 'user-id' }
-  const session = vi.fn().mockResolvedValue({ user })
-  vi.stubGlobal('requireUserSession', session)
-  const event = userRequest({})
-  await requireUser(event)
-  expect(session).toHaveBeenCalledWith(event)
-  expect(event.context.user).toEqual(user)
+test('allows an authenticated human', () => {
+  const event = request({
+    kind: 'human',
+    user: {
+      id: 'user-id',
+      username: 'test-user',
+      displayName: null,
+      avatarUrl: null,
+    },
+  })
+  expect(() => requireUser(event)).not.toThrow()
 })
 
-test('user guard rejects ServiceAccount tokens even when a session cookie is present', async () => {
-  const session = vi.fn()
-  vi.stubGlobal('requireUserSession', session)
-  const event = userRequest({
-    authorization: 'Bearer projected-token',
-    cookie: 'nuxt-auth-session=user-session',
-  })
-  await expect(requireUser(event)).rejects.toMatchObject({ statusCode: 401 })
-  expect(session).not.toHaveBeenCalled()
-  expect(event.context.user).toBeUndefined()
+test.each([
+  {
+    kind: 'pod',
+    pod: {
+      role: 'coder',
+      workflowUid: 'workflow-uid',
+      model: null,
+    },
+  },
+  undefined,
+] as const)('rejects a request without a human principal', (principal) => {
+  expect(() => requireUser(request(principal))).toThrow(expect.objectContaining({ statusCode: 401 }))
 })
