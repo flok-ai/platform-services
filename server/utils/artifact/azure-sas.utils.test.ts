@@ -3,8 +3,8 @@ import type { UserDelegationKey } from '@azure/storage-blob'
 import { planP1, uploadedRecord } from '../../../tests/support/artifact-fixtures.ts'
 import { downloadSasSchema, uploadSasSchema } from '../../../shared/utils/zod-schemas/sas.schema.ts'
 import { signDownload, signUpload } from './azure-sas.utils.ts'
-import { deriveBlobName } from './blob.utils.ts'
 
+const planPath = `/artifacts/v1/runs/${planP1.runId}/steps/${planP1.producerStepId}/artifacts/plan.md`
 const now = new Date('2026-10-27T10:00:00.000Z')
 // Non-secret test key: offline signing only, not evidence of Azure authorization.
 const key: UserDelegationKey = {
@@ -42,7 +42,7 @@ test('upload SAS: exact blob, write-only, HTTPS, 300 seconds, no start time', as
   }
   const upload = uploadSasSchema.parse(await signUpload(storage, record))
   const url = new URL(upload.url)
-  expect(`${url.origin}${url.pathname}`).toBe(`https://account.blob.core.windows.net/artifacts/${deriveBlobName(planP1)}`)
+  expect(`${url.origin}${url.pathname}`).toBe(`https://account.blob.core.windows.net${planPath}`)
   expect(Object.fromEntries([
     'sp',
     'sr',
@@ -73,7 +73,7 @@ test('download SAS is read-only for the same blob', async () => {
   const { storage } = setup('https://account.blob.core.windows.net/')
   const download = downloadSasSchema.parse(await signDownload(storage, uploadedRecord('40000000-0000-4000-8000-000000000001', planP1)))
   const url = new URL(download.url)
-  expect(url.pathname).toBe(`/artifacts/${deriveBlobName(planP1)}`)
+  expect(url.pathname).toBe(planPath)
   expect(url.searchParams.get('sp')).toBe('r')
   expect(download).not.toHaveProperty('headers')
 })

@@ -80,9 +80,10 @@ if (!canAccessArtifact(caller, record.reference, action))    → 403
 - The blob key is derived from the reference, never from the request:
 
 ```text
-v1/runs/{runId}/steps/{producerStepId}/artifacts/{name}
+v1/runs/{runId}/steps/{producerStepId}/artifacts/{name}{extension}
 ```
 
+- The logical name determines the extension. Plans use `.md`, transcripts use `.json`, and other names have no extension.
 - [`signUpload` and `signDownload`](../../server/utils/artifact/azure-sas.utils.ts) issue HTTPS, single-blob user delegation SAS URLs (`sr=b`, `spr=https`) lasting 300 seconds, without a start time. The delegation key covers the full lifetime. Never persist SAS URLs; they may appear in logs (accepted risk, see the [decision log](../architecture.md#decision-log)).
 
 | Operation | SAS permission | Transfer |
