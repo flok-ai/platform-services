@@ -5,6 +5,7 @@
 Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-authenticated web application.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers require a human principal established from the sealed session. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
+- Runs reference a registered repository, and each repository belongs to one project. The Runs list filters by the repository's current project. Foreman still passes a GitHub `owner/repo` and gets a registration error for unknown repository names.
 - Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 - The signed-in transcript page at `/runs/{runId}/steps/{stepId}/transcript` loads a Goose export when opened. The run detail links each step to its transcript.
 
@@ -60,6 +61,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-08 / projects and repositories (#105) | Store runs against internal repository UUIDs and resolve projects through current repository membership so project moves carry the entire run history. Keep numeric GitHub repository IDs for future integration and keep the existing Foreman payload. |
 | 2026-12-08 / readiness reference (#31) | Follow GitHub Broker's Health grouping within the existing Platform Services OpenAPI document. Generate the readiness response schema from shared Zod and the public operation from TypeScript HTTP metadata so Starlight and the contract checks use the same source. The readiness probe keeps its current checks and responses. |
 | 2026-12-08 / request principals (#89) | Use one explicit authentication guard across protected API handlers. The presence of an Authorization header selects Kubernetes verification and any failure ends the request. With no header, the sealed session supplies the human identity. Handlers authorize the principal kind and operation, and step resolution uses the verified pod only where a step is required. |
 | 2026-12-08 / artifact blob extensions (#77) | Derive `.md` for `plan` and `.json` for `transcript` so they are recognizable in Blob Storage. Key the extension on the stable logical name because re-registration can replace the content type. |

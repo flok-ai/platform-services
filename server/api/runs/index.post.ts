@@ -29,6 +29,12 @@ export default defineEventHandler(async (event): Promise<CreateRunResponse> => {
     })
   }
   const runId = await createRun(useDB(), caller.workflowUid, result.data)
+  if (!runId) {
+    throw createError({
+      statusCode: 400,
+      message: 'Repository is not registered',
+    })
+  }
   setResponseHeader(event, 'Cache-Control', 'no-store')
   setResponseStatus(event, 201)
   return { runId }

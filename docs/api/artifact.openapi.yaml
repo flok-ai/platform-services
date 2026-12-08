@@ -16,7 +16,7 @@ paths:
       tags:
         - Runs
       summary: List run summaries
-      description: Returns recorded runs newest first. Status and duration are null until a final run report is available.
+      description: Returns recorded runs newest first with their repositories and current projects. Status and duration are null until a final run report is available.
       security:
         - UserSession: []
       responses:
@@ -35,6 +35,9 @@ paths:
               example:
                 - id: 10000000-0000-4000-8000-000000000001
                   repository: flok-ai/platform-services
+                  repositoryId: 30000000-0000-4000-8000-000000000001
+                  projectId: 40000000-0000-4000-8000-000000000001
+                  projectName: Flok
                   issueNumber: 69
                   prUrl: https://github.com/flok-ai/platform-services/pull/70
                   status: Succeeded
@@ -70,7 +73,7 @@ paths:
       tags:
         - Runs
       summary: Register a Workflow run
-      description: Foreman only. Repeated registration of the same Workflow UID returns the original run ID.
+      description: Foreman only. The repository must already be registered in Flok. Repeated registration of the same Workflow UID for a registered repository returns the original run ID.
       requestBody:
         required: true
         content:
@@ -151,6 +154,9 @@ paths:
               example:
                 id: 10000000-0000-4000-8000-000000000001
                 repository: flok-ai/platform-services
+                repositoryId: 30000000-0000-4000-8000-000000000001
+                projectId: 40000000-0000-4000-8000-000000000001
+                projectName: Flok
                 issueNumber: 69
                 prUrl: https://github.com/flok-ai/platform-services/pull/70
                 status: Succeeded
@@ -846,9 +852,14 @@ components:
         id:
           $ref: "#/components/schemas/Uuid"
         repository:
-          nullable: true
           type: string
           pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
+        repositoryId:
+          $ref: "#/components/schemas/Uuid"
+        projectId:
+          $ref: "#/components/schemas/Uuid"
+        projectName:
+          type: string
         issueNumber:
           nullable: true
           type: integer
@@ -878,6 +889,9 @@ components:
       required:
         - id
         - repository
+        - repositoryId
+        - projectId
+        - projectName
         - issueNumber
         - prUrl
         - status
@@ -895,9 +909,14 @@ components:
         id:
           $ref: "#/components/schemas/Uuid"
         repository:
-          nullable: true
           type: string
           pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
+        repositoryId:
+          $ref: "#/components/schemas/Uuid"
+        projectId:
+          $ref: "#/components/schemas/Uuid"
+        projectName:
+          type: string
         issueNumber:
           nullable: true
           type: integer
@@ -1003,6 +1022,9 @@ components:
       required:
         - id
         - repository
+        - repositoryId
+        - projectId
+        - projectName
         - issueNumber
         - prUrl
         - status

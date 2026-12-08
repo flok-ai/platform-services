@@ -3,13 +3,17 @@
  * @module
  */
 import { asc, desc, eq } from 'drizzle-orm'
+import type { GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
-import { runs, steps } from '../../db/schema.ts'
+import { projects, repositories, runs, steps } from '../../db/schema.ts'
 
 const runFields = {
   id: runs.id,
-  repository: runs.repository,
+  repository: repositories.fullName,
+  repositoryId: runs.repositoryId,
+  projectId: projects.id,
+  projectName: projects.name,
   issueNumber: runs.issueNumber,
   prUrl: runs.prUrl,
   status: runs.status,
@@ -18,7 +22,9 @@ const runFields = {
   createdAt: runs.createdAt,
 }
 
-function toSummary(row: Pick<typeof runs.$inferSelect, keyof typeof runFields>): RunSummary {
+function toSummary(row: {
+  [Field in keyof typeof runFields]: GetColumnData<(typeof runFields)[Field]>
+}): RunSummary {
   return {
     ...row,
     durationSeconds: row.durationSeconds === null ? null : Number(row.durationSeconds),
@@ -33,7 +39,10 @@ function toSummary(row: Pick<typeof runs.$inferSelect, keyof typeof runFields>):
  * @returns Run summaries, including runs that have yet to report an outcome.
  */
 export async function listRuns(db: Database): Promise<RunSummary[]> {
-  const rows = await db.select(runFields).from(runs).orderBy(desc(runs.createdAt), desc(runs.id))
+  const rows = await db.select(runFields).from(runs)
+    .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
+    .innerJoin(projects, eq(projects.id, repositories.projectId))
+    .orderBy(desc(runs.createdAt), desc(runs.id))
   return rows.map(toSummary)
 }
 
@@ -60,7 +69,10 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       cacheWriteInputTokens: steps.cacheWriteInputTokens,
       costUsd: steps.costUsd,
     },
-  }).from(runs).leftJoin(steps, eq(steps.runId, runs.id))
+  }).from(runs)
+    .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
+    .innerJoin(projects, eq(projects.id, repositories.projectId))
+    .leftJoin(steps, eq(steps.runId, runs.id))
     .where(eq(runs.id, runId))
     .orderBy(asc(steps.startedAt), asc(steps.id))
   const [first] = rows

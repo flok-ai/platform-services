@@ -4,22 +4,38 @@
  * @module
  */
 import { sql } from 'drizzle-orm'
-import { bigint, check, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, check, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
-/**
- * Workflow-owned run/step records. Kept minimal until the workflow service
- * exists; artifacts reference steps so ownership has a real foreign key.
- */
+/** A group of repositories shown together in run history. */
+export const projects = pgTable('projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(),
+  description: text('description'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** A registered GitHub repository and its current project. */
+export const repositories = pgTable('repositories', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+  githubRepoId: bigint('github_repo_id', { mode: 'bigint' }).notNull().unique(),
+  fullName: text('full_name').notNull(),
+  description: text('description'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [uniqueIndex('repositories_full_name_lower_unique').on(sql`lower(${table.fullName})`), index('repositories_project_id_idx').on(table.projectId)])
+
 /** A workflow run. */
 export const runs = pgTable('runs', {
   id: uuid('id').primaryKey(),
   workflowUid: uuid('workflow_uid').unique(),
   workflowType: text('workflow_type'),
-  repository: text('repository'),
+  repositoryId: uuid('repository_id').notNull().references(() => repositories.id, { onDelete: 'restrict' }),
   issueNumber: integer('issue_number'),
   stepModels: jsonb('step_models').$type<Record<string, string>>(),
   costUsd: numeric('cost_usd', {
@@ -36,7 +52,11 @@ export const runs = pgTable('runs', {
   reportedAt: timestamp('reported_at', { withTimezone: true }),
   cause: text('cause').$type<StepFailureCause>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, table => [check('runs_status_check', sql`${table.status} IN (${sql.raw(runStatuses.map(status => `'${status}'`).join(', '))})`), check('runs_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`)])
+}, table => [
+  check('runs_status_check', sql`${table.status} IN (${sql.raw(runStatuses.map(status => `'${status}'`).join(', '))})`),
+  check('runs_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`),
+  index('runs_repository_id_idx').on(table.repositoryId),
+])
 
 /** A step of a run: the producer that owns artifacts. Deleting a run with steps is restricted. */
 export const steps = pgTable('steps', {

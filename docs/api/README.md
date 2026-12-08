@@ -12,7 +12,7 @@ Workflow pods authenticate using their own projected Kubernetes ServiceAccount t
 
 | Request | Result |
 | --- | --- |
-| `POST /api/runs` | Foreman registers its Workflow using the workflow type, repository, issue number and step models. Returns 201 with the run ID and `Cache-Control: no-store`. Repeating registration returns the same ID. |
+| `POST /api/runs` | Foreman registers its Workflow using the workflow type, repository, issue number and step models. Returns 201 with the run ID and `Cache-Control: no-store`, or 400 for an unregistered repository. Repeating registration for a registered repository returns the same ID. |
 | `POST /api/steps/report` | Store the authenticated agent pod’s first step report. Returns 200 with the step ID, model, USD cost estimate and failure cause. |
 | `POST /api/artifacts` | Register or re-register the caller's artifact and issue an upload SAS. 201 for a new artifact; otherwise 200. |
 | `PUT <upload SAS URL>` | Upload or overwrite directly in Azure. |
@@ -57,6 +57,8 @@ Each upload report replaces the state, size, hash and details (omitted details a
 ## Run reads
 
 Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
+
+Both responses include `repository` (the current GitHub `owner/repo`), `repositoryId` (Flok's repository UUID), `projectId`, and `projectName`. Project membership follows the repository, so moving a repository changes the project shown for all its runs.
 
 Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. These reads require a sealed session. Any Authorization header selects Kubernetes verification, so its errors take precedence over the session. A verified pod receives 401 on these reads. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
 
