@@ -8,6 +8,7 @@ import { useDB } from '../../db/use-db.ts'
 import { readStepContext } from '../artifact/context.utils.ts'
 import { findOrCreateStep } from '../run/repository.utils.ts'
 import { logSecurityEvent } from '../log-security-event.utils.ts'
+import { requirePodPrincipal } from './require-pod-principal.ts'
 
 /**
  * Require an eligible pod principal and resolve its role-derived artifact bindings.
@@ -17,16 +18,10 @@ import { logSecurityEvent } from '../log-security-event.utils.ts'
  */
 export async function requireStepContext(event: H3Event) {
   delete event.context.step
-  const { principal } = event.context
-  if (principal?.kind !== 'pod') {
-    throw createError({
-      statusCode: 401,
-      message: 'Unauthorized',
-    })
-  }
+  requirePodPrincipal(event)
   const {
     role, workflowUid, nodeId, model,
-  } = principal.pod
+  } = event.context.principal.pod
   function reject(reason: string): never {
     logSecurityEvent(event, reason)
     throw createError({

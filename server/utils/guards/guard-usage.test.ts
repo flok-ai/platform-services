@@ -51,7 +51,7 @@ for (const route of routes) {
     } else {
       const role = runWriteRoles.get(route)
       expect(role, 'Classify the required authorization for ' + route).toBeDefined()
-      const kindCheck = authorization.indexOf('principal?.kind !== \'pod\'')
+      const kindCheck = authorization.indexOf('requirePodPrincipal(event)')
       expect(kindCheck).toBeGreaterThanOrEqual(0)
       expect(authorization.indexOf('caller.role !== \'' + role + '\'')).toBeGreaterThan(kindCheck)
     }

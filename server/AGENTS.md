@@ -23,7 +23,7 @@ For backend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 
 - Define each endpoint's authentication requirements and input/output/error contract before implementation.
 - Start every protected API handler with `await requireAuthentication(event)`. It sets `event.context.principal` from Kubernetes pod verification when the Authorization header is present, including when empty. With no header it requires a sealed user session. Credential failure ends the request.
-- Authorize the principal before parsing input or accessing protected data. The wrong principal kind returns 401. A verified pod that lacks the required role returns 403.
+- Authorize the principal before parsing input or accessing protected data. Use `requireUser(event)` or `requirePodPrincipal(event)` to check the principal kind and log mismatches before returning 401. A verified pod that lacks the required role returns 403.
 - Guards establish typed `event.context` and throw on failure; callers read that context rather than guard return values.
 - Validate bodies, route parameters, and queries with Zod and Nuxt/H3 validated request helpers. Follow [shared schema conventions](../shared/AGENTS.md).
 - Derive visibility (any granted action) server-side. Check the requested action only for visible resources. Authorize both the target and newly linked resources.
