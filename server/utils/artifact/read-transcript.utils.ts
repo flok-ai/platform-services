@@ -7,6 +7,7 @@ import { createError } from 'h3'
 import type { ContainerClient } from '@azure/storage-blob'
 import { transcriptSchema } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { ArtifactRef } from '../../../shared/types/artifact.ts'
+import { useLogger } from '../use-logger.ts'
 import { deriveBlobName } from './blob.utils.ts'
 
 /**
@@ -18,7 +19,8 @@ import { deriveBlobName } from './blob.utils.ts'
  * @throws H3Error 502 if storage fails or the export cannot be read as a bounded JSON object.
  */
 export async function readTranscript(container: ContainerClient, reference: ArtifactRef, maxBytes: number) {
-  const blob = container.getBlobClient(deriveBlobName(reference))
+  const blobName = deriveBlobName(reference)
+  const blob = container.getBlobClient(blobName)
   try {
     const { contentLength, readableStreamBody } = await blob.download()
     if (!readableStreamBody || contentLength === undefined || contentLength > maxBytes) {
@@ -31,6 +33,11 @@ export async function readTranscript(container: ContainerClient, reference: Arti
     return transcriptSchema.parse(await json(readableStreamBody))
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'BlobNotFound') {
+      useLogger('artifact').warn({
+        container: container.containerName,
+        blobName,
+        code: error.code,
+      }, 'Transcript blob is missing from Azure Storage')
       return undefined
     }
     throw createError({

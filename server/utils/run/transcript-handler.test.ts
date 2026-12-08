@@ -15,6 +15,7 @@ vi.mock('../guards/require-user.ts', () => ({ requireUser: vi.fn() }))
 vi.mock('../guards/require-artifact-configuration.ts', () => ({ requireArtifactConfiguration: vi.fn() }))
 vi.mock('../artifact/repository.utils.ts', () => ({ listArtifactsByReferences: vi.fn() }))
 vi.mock('../artifact/use-artifact-storage.ts', () => ({ useArtifactStorage: vi.fn() }))
+vi.mock('../use-logger.ts', () => ({ useLogger: () => ({ warn: logWarning }) }))
 
 const runId = '10000000-0000-4000-8000-000000000001'
 const stepId = '20000000-0000-4000-8000-000000000001'
@@ -34,8 +35,12 @@ const artifact: ArtifactRecord = {
 }
 
 const download = vi.fn()
+const logWarning = vi.fn()
 const getBlobClient = vi.fn(() => ({ download }))
-const getContainerClient = vi.fn(() => ({ getBlobClient }))
+const getContainerClient = vi.fn(() => ({
+  containerName: 'artifacts',
+  getBlobClient,
+}))
 const storage = {
   service: { getContainerClient },
   container: 'artifacts',
@@ -104,6 +109,7 @@ test('returns 404 when no transcript matches the run and step', async () => {
   vi.mocked(listArtifactsByReferences).mockResolvedValueOnce([])
   await expect(getTranscript(eventFor())).rejects.toMatchObject({ statusCode: 404 })
   expect(download).not.toHaveBeenCalled()
+  expect(logWarning).not.toHaveBeenCalled()
 })
 
 test.each(['reserved', 'failed'] as const)('never reads a %s transcript blob', async (state) => {
@@ -117,9 +123,14 @@ test.each(['reserved', 'failed'] as const)('never reads a %s transcript blob', a
   expect(download).not.toHaveBeenCalled()
 })
 
-test('returns 404 when the registered blob is missing', async () => {
+test('logs the missing Azure blob and returns 404', async () => {
   download.mockRejectedValue(Object.assign(new Error('Azure diagnostic'), { code: 'BlobNotFound' }))
   await expect(getTranscript(eventFor())).rejects.toMatchObject({ statusCode: 404 })
+  expect(logWarning).toHaveBeenCalledWith({
+    container: 'artifacts',
+    blobName: `v1/runs/${runId}/steps/${stepId}/artifacts/transcript.json`,
+    code: 'BlobNotFound',
+  }, 'Transcript blob is missing from Azure Storage')
 })
 
 test.each([
