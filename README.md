@@ -157,7 +157,7 @@ The server writes JSON lines to stdout with [pino](https://getpino.io/); Kuberne
 
 Request and response bodies, authorization headers and full step context are never logged. Security events include the user agent and validated run/step IDs, not credential values. SAS URLs may appear in logs, for example in error messages; that is an [accepted risk](./docs/architecture.md#decision-log). `NUXT_LOG_LEVEL=warn` suppresses access lines.
 
-`GET /readyz` is the Kubernetes readiness probe: public, outside `/api`, no step context guard. It responds with `application/health+json` and `Cache-Control: no-store`:
+[`GET /readyz`](https://flok-ai.github.io/platform-services/http-api/operations/getreadiness/) is the public Kubernetes readiness probe. It responds with `application/health+json` and `Cache-Control: no-store`:
 
 ```json
 {

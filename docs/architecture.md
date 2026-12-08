@@ -60,6 +60,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-08 / readiness reference (#31) | Follow GitHub Broker's Health grouping within the existing Platform Services OpenAPI document. Generate the readiness response schema from shared Zod and the public operation from TypeScript HTTP metadata so Starlight and the contract checks use the same source. The readiness probe keeps its current checks and responses. |
 | 2026-12-08 / request principals (#89) | Use one explicit authentication guard across protected API handlers. The presence of an Authorization header selects Kubernetes verification and any failure ends the request. With no header, the sealed session supplies the human identity. Handlers authorize the principal kind and operation, and step resolution uses the verified pod only where a step is required. |
 | 2026-12-08 / artifact blob extensions (#77) | Derive `.md` for `plan` and `.json` for `transcript` so they are recognizable in Blob Storage. Key the extension on the stable logical name because re-registration can replace the content type. |
 | 2026-12-07 / transitive archive dependency | Pin `tar` 8.1.4 only under `@vercel/nft` → `@mapbox/node-pre-gyp@2.0.3` to clear the high-severity audit findings. The tracer uses binary lookup. The package command's `tar.create` callback is incompatible with tar 8, so keep the override scoped to this consumer and remove it once upstream resolves to a patched version. |

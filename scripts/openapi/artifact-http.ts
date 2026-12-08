@@ -1,5 +1,7 @@
 // Handwritten HTTP metadata. Schema definitions remain in shared Zod modules;
 // examples here are documentation only, not test data.
+import type { ReadinessReport } from '../../shared/utils/zod-schemas/readiness.schema.ts'
+
 const artifactId = '40000000-0000-4000-8000-000000000001'
 const examples = {
   createRequest: {
@@ -65,6 +67,51 @@ const noStoreHeaders = {
       enum: ['no-store'],
     },
   },
+}
+
+const readinessTimestamp = '2026-10-30T13:58:04.299Z'
+const readyReport: ReadinessReport = {
+  status: 'pass',
+  message: 'Server is up and running.',
+  timestamp: readinessTimestamp,
+  uptime: 1234,
+  uptime_human_readable: '20 minutes and 34 seconds',
+  checks: {
+    'postgres:connection': [
+      {
+        componentType: 'datastore',
+        status: 'pass',
+        time: readinessTimestamp,
+      },
+    ],
+    'azure-storage:configuration': [
+      {
+        componentType: 'component',
+        status: 'pass',
+        time: readinessTimestamp,
+      },
+    ],
+    'postgres:migrations': [
+      {
+        componentType: 'datastore',
+        status: 'pass',
+        time: readinessTimestamp,
+      },
+    ],
+  },
+}
+
+function readinessResponse(description: string, example: ReadinessReport) {
+  return {
+    description,
+    headers: noStoreHeaders,
+    content: {
+      'application/health+json': {
+        schema: { $ref: '#/components/schemas/ReadinessReport' },
+        example,
+      },
+    },
+  }
 }
 
 function jsonMedia(schema: string, value?: unknown) {
@@ -360,6 +407,33 @@ export function buildArtifactHttpContract() {
           responses: {
             200: response('DownloadSas', examples.download, 'Success', noStoreHeaders),
             ...errors(400, 401, 403, 404, 409, 500, 503),
+          },
+        },
+      },
+      '/readyz': {
+        get: {
+          operationId: 'getReadiness',
+          tags: ['Health'],
+          summary: 'Check Kubernetes readiness',
+          description: 'Public readiness probe. Checks the PostgreSQL connection, Azure Blob Storage configuration, and completed startup migrations in production builds. The storage check reads configuration only and makes no Azure request. Failure causes appear in server logs.',
+          security: [],
+          responses: {
+            200: readinessResponse('All applicable checks passed.', readyReport),
+            503: readinessResponse('At least one readiness check failed.', {
+              ...readyReport,
+              status: 'fail',
+              message: 'Server is degraded.',
+              checks: {
+                ...readyReport.checks,
+                'postgres:connection': [
+                  {
+                    componentType: 'datastore',
+                    status: 'fail',
+                    time: readinessTimestamp,
+                  },
+                ],
+              },
+            }),
           },
         },
       },
