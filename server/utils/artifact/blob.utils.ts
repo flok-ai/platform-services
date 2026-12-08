@@ -4,8 +4,11 @@
  */
 import { artifactRefSchema } from '../../../shared/utils/zod-schemas/step-context.schema.ts'
 
+const blobExtensions = new Map([['plan', '.md'], ['transcript', '.json']])
+
 /**
- * Derive the blob name for an artifact: `v1/runs/{runId}/steps/{producerStepId}/artifacts/{name}`.
+ * Derive the blob name for an artifact: `v1/runs/{runId}/steps/{producerStepId}/artifacts/{name}{extension}`.
+ * The extension depends on the stable logical name. Unknown names have no extension.
  * Accepts a server-selected reference, never an HTTP path or blob name override.
  * @param reference - Validated against the artifact reference schema.
  * @returns The deterministic run/step/name path inside the artifact container.
@@ -19,5 +22,6 @@ export function deriveBlobName(reference: unknown): string {
   const {
     runId, producerStepId, name,
   } = parsed.data
-  return `v1/runs/${runId}/steps/${producerStepId}/artifacts/${name}`
+  const extension = blobExtensions.get(name) ?? ''
+  return `v1/runs/${runId}/steps/${producerStepId}/artifacts/${name}${extension}`
 }

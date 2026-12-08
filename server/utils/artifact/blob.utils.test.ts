@@ -4,7 +4,7 @@ import { deriveBlobName } from './blob.utils.ts'
 
 test('one stable blob name per step/name, shared by retries and later executions', () => {
   const blobName = deriveBlobName(planP1)
-  expect(blobName).toBe(`v1/runs/${planP1.runId}/steps/${planP1.producerStepId}/artifacts/plan`)
+  expect(blobName).toBe(`v1/runs/${planP1.runId}/steps/${planP1.producerStepId}/artifacts/plan.md`)
   expect(deriveBlobName(contexts['planner-p1-later-execution'].outputs[0])).toBe(blobName)
   for (const other of [
     planP2,
@@ -13,6 +13,18 @@ test('one stable blob name per step/name, shared by retries and later executions
   ]) {
     expect(deriveBlobName(other)).not.toBe(blobName)
   }
+})
+
+test.each([
+  ['transcript', 'transcript.json'],
+  ['other', 'other'],
+  ['constructor', 'constructor'],
+])('derive the physical blob name for %s', (name, filename) => {
+  const { runId, producerStepId } = planP1
+  expect(deriveBlobName({
+    ...planP1,
+    name,
+  })).toBe(`v1/runs/${runId}/steps/${producerStepId}/artifacts/${filename}`)
 })
 
 test('reject invalid segments and physical blob name overrides rather than normalizing', () => {

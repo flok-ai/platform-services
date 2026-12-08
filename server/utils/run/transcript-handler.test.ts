@@ -77,7 +77,7 @@ test('returns the full transcript using the registered blob key', async () => {
   expect(requireUser).toHaveBeenCalledWith(event)
   expect(listArtifactsByReferences).toHaveBeenCalledWith({}, [artifact.reference])
   expect(getContainerClient).toHaveBeenCalledWith('artifacts')
-  expect(getBlobClient).toHaveBeenCalledWith(`v1/runs/${runId}/steps/${stepId}/artifacts/transcript`)
+  expect(getBlobClient).toHaveBeenCalledWith(`v1/runs/${runId}/steps/${stepId}/artifacts/transcript.json`)
   expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
 })
 
