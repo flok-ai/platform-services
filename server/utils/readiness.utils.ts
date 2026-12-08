@@ -6,6 +6,7 @@
  * @module
  */
 import { formatUptime } from '../../shared/utils/uptime.utils.ts'
+import type { ReadinessReport } from '../../shared/utils/zod-schemas/readiness.schema.ts'
 
 /** A dependency that must be usable before Kubernetes routes traffic to this pod. */
 export interface ReadinessProbe {
@@ -36,11 +37,7 @@ export interface ReadinessFailure {
 export async function checkReadiness(probes: ReadinessProbe[], uptimeSeconds: number, now = new Date()) {
   const time = now.toISOString()
   const results = await Promise.allSettled(probes.map(async probe => probe.run()))
-  const checks: Record<string, {
-    componentType: string
-    status: 'pass' | 'fail'
-    time: string
-  }[]> = {}
+  const checks: ReadinessReport['checks'] = {}
   const failures: ReadinessFailure[] = []
   results.forEach((result, index) => {
     const { name, componentType } = probes[index]!
@@ -60,16 +57,17 @@ export async function checkReadiness(probes: ReadinessProbe[], uptimeSeconds: nu
   })
   const ready = failures.length === 0
   const uptime = Math.ceil(uptimeSeconds)
+  const body: ReadinessReport = {
+    status: ready ? 'pass' : 'fail',
+    message: ready ? 'Server is up and running.' : 'Server is degraded.',
+    timestamp: time,
+    uptime,
+    uptime_human_readable: formatUptime(uptime),
+    checks,
+  }
   return {
     statusCode: ready ? 200 : 503,
-    body: {
-      status: ready ? 'pass' : 'fail',
-      message: ready ? 'Server is up and running.' : 'Server is degraded.',
-      timestamp: time,
-      uptime,
-      uptime_human_readable: formatUptime(uptime),
-      checks,
-    },
+    body,
     failures,
   }
 }

@@ -44,11 +44,25 @@ test('every documentation example satisfies its Zod schema', () => {
     responses: Record<string, { content: Record<string, Media> }>
   }
   const paths = buildArtifactOpenApi().paths as unknown as Record<string, Record<string, Operation>>
-  const media = Object.values(paths).flatMap(methods => Object.values(methods)).flatMap(operation => [...(operation.requestBody ? [operation.requestBody.content['application/json']!] : []), ...Object.values(operation.responses).map(response => response.content['application/json']!)])
+  const operations = Object.values(paths).flatMap(methods => Object.values(methods))
+  const media = operations.flatMap(({ requestBody, responses }) => {
+    const requestMedia = Object.values(requestBody?.content ?? {})
+    const responseMedia = Object.values(responses).flatMap(response => Object.values(response.content))
+    return requestMedia.concat(responseMedia)
+  })
   const examples = media.filter(entry => 'example' in entry)
-  expect(examples.length).toBe(16)
+  expect(examples.length).toBe(18)
   for (const entry of examples) {
     const name = entry.schema.$ref.split('/').at(-1) as ArtifactSchemaName
     expect(artifactSchemas[name].safeParse(entry.example).success, name).toBe(true)
   }
+})
+
+test('public readiness operation documents the health media type for both outcomes', () => {
+  const { get: readiness } = buildArtifactOpenApi().paths['/readyz']
+  expect(readiness.tags).toEqual(['Health'])
+  expect(readiness.security).toEqual([])
+  expect(Object.keys(readiness.responses)).toEqual(['200', '503'])
+  expect(readiness.responses[200].content['application/health+json'].example.status).toBe('pass')
+  expect(readiness.responses[503].content['application/health+json'].example.status).toBe('fail')
 })

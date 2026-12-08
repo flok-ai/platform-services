@@ -2,6 +2,7 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { createEvent } from 'h3'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { readinessReportSchema } from '../../shared/utils/zod-schemas/readiness.schema.ts'
 import readyz from './readyz.get.ts'
 
 const {
@@ -41,6 +42,7 @@ test('reports readiness when the database, storage configuration and migrations 
   expect(event.node.res.statusCode).toBe(200)
   expect(event.node.res.getHeader('Content-Type')).toBe('application/health+json')
   expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
+  expect(readinessReportSchema.parse(body)).toEqual(body)
   expect(body).toMatchObject({
     status: 'pass',
     checks: {
@@ -62,6 +64,9 @@ test('reports database failure and keeps driver details in the server log', asyn
   const body = await readyz(event)
 
   expect(event.node.res.statusCode).toBe(503)
+  expect(event.node.res.getHeader('Content-Type')).toBe('application/health+json')
+  expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
+  expect(readinessReportSchema.parse(body)).toEqual(body)
   expect(body).toMatchObject({
     status: 'fail',
     checks: {

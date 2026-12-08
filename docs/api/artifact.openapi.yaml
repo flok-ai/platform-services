@@ -721,6 +721,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /readyz:
+    get:
+      operationId: getReadiness
+      tags:
+        - Health
+      summary: Check service readiness
+      description: Public readiness probe. Checks the PostgreSQL connection, Azure Blob Storage configuration, and completed startup migrations in production builds. The storage check reads configuration only and makes no Azure request. Failure causes appear in server logs.
+      security: []
+      responses:
+        "200":
+          description: All applicable checks passed.
+          headers: *a1
+          content:
+            application/health+json:
+              schema:
+                $ref: "#/components/schemas/ReadinessReport"
+              example:
+                status: pass
+                message: Server is up and running.
+                timestamp: 2026-10-30T13:58:04.299Z
+                uptime: 1234
+                uptime_human_readable: 20 minutes and 34 seconds
+                checks:
+                  postgres:connection:
+                    - componentType: datastore
+                      status: pass
+                      time: 2026-10-30T13:58:04.299Z
+                  azure-storage:configuration: &a6
+                    - componentType: component
+                      status: pass
+                      time: 2026-10-30T13:58:04.299Z
+                  postgres:migrations: &a7
+                    - componentType: datastore
+                      status: pass
+                      time: 2026-10-30T13:58:04.299Z
+        "503":
+          description: At least one readiness check failed.
+          headers: *a1
+          content:
+            application/health+json:
+              schema:
+                $ref: "#/components/schemas/ReadinessReport"
+              example:
+                status: fail
+                message: Server is degraded.
+                timestamp: 2026-10-30T13:58:04.299Z
+                uptime: 1234
+                uptime_human_readable: 20 minutes and 34 seconds
+                checks:
+                  postgres:connection:
+                    - componentType: datastore
+                      status: fail
+                      time: 2026-10-30T13:58:04.299Z
+                  azure-storage:configuration: *a6
+                  postgres:migrations: *a7
 components:
   securitySchemes:
     UserSession:
@@ -733,6 +788,54 @@ components:
       scheme: bearer
       description: Projected Kubernetes ServiceAccount token with audience platform-services.
   schemas:
+    ReadinessReport:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - pass
+            - fail
+        message:
+          type: string
+        timestamp:
+          $ref: "#/components/schemas/UtcInstant"
+        uptime:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Process uptime in whole seconds.
+        uptime_human_readable:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                componentType:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                    - pass
+                    - fail
+                time:
+                  $ref: "#/components/schemas/UtcInstant"
+              required:
+                - componentType
+                - status
+                - time
+              additionalProperties: false
+      required:
+        - status
+        - message
+        - timestamp
+        - uptime
+        - uptime_human_readable
+        - checks
+      additionalProperties: false
     Transcript:
       type: object
       properties: {}
