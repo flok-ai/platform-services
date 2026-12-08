@@ -7,8 +7,7 @@ import { createError } from 'h3'
 import type { ContainerClient } from '@azure/storage-blob'
 import { transcriptSchema } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { ArtifactRef } from '../../../shared/types/artifact.ts'
-import { useLogger } from '../use-logger.ts'
-import { deriveBlobName } from './blob.utils.ts'
+import { downloadArtifactBlob } from './download-artifact-blob.utils.ts'
 
 /**
  * Fetch a transcript as a JSON object while preserving its exporter-specific fields.
@@ -19,10 +18,12 @@ import { deriveBlobName } from './blob.utils.ts'
  * @throws H3Error 502 if storage fails or the export cannot be read as a bounded JSON object.
  */
 export async function readTranscript(container: ContainerClient, reference: ArtifactRef, maxBytes: number) {
-  const blobName = deriveBlobName(reference)
-  const blob = container.getBlobClient(blobName)
   try {
-    const { contentLength, readableStreamBody } = await blob.download()
+    const response = await downloadArtifactBlob(container, reference)
+    if (!response) {
+      return undefined
+    }
+    const { contentLength, readableStreamBody } = response
     if (!readableStreamBody || contentLength === undefined || contentLength > maxBytes) {
       // The Node SDK exposes the body as a readable stream. Release an unread response.
       if (readableStreamBody && 'destroy' in readableStreamBody && typeof readableStreamBody.destroy === 'function') {
@@ -31,15 +32,7 @@ export async function readTranscript(container: ContainerClient, reference: Arti
       throw new Error('Invalid transcript response')
     }
     return transcriptSchema.parse(await json(readableStreamBody))
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'BlobNotFound') {
-      useLogger('artifact').warn({
-        container: container.containerName,
-        blobName,
-        code: error.code,
-      }, 'Transcript blob is missing from Azure Storage')
-      return undefined
-    }
+  } catch {
     throw createError({
       statusCode: 502,
       message: 'Transcript could not be read',

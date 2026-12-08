@@ -130,7 +130,7 @@ test('logs the missing Azure blob and returns 404', async () => {
     container: 'artifacts',
     blobName: `v1/runs/${runId}/steps/${stepId}/artifacts/transcript.json`,
     code: 'BlobNotFound',
-  }, 'Transcript blob is missing from Azure Storage')
+  }, 'Artifact blob is missing from Azure Storage')
 })
 
 test.each([
