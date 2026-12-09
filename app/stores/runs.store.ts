@@ -3,6 +3,13 @@ import { defineStore } from 'pinia'
 
 const RUN_FRESH_MS = 60_000
 
+type RunListRead = {
+  runs?: RunSummary[]
+  loadedAt?: number
+  loading: boolean
+  error?: 'not-found' | 'failed'
+}
+
 type RunDetailRead = {
   run?: RunDetail
   loadedAt?: number
@@ -13,55 +20,82 @@ type RunDetailRead = {
 export const useRunsStore = defineStore('runs', () => {
   const requestFetch = useRequestFetch()
   const { user } = useUserSession()
-  const runs = shallowRef<RunSummary[] | null>(null)
-  const loadedAt = ref<number | null>(null)
-  const loading = ref(false)
-  const failed = ref(false)
-  let pending: Promise<void> | undefined
+  const lists = shallowReactive(new Map<string, RunListRead>())
+  const pendingLists = new Map<string, Promise<void>>()
   const details = shallowReactive(new Map<string, RunDetailRead>())
   const pendingDetails = new Map<string, Promise<void>>()
 
   watch(() => user.value?.id, () => {
-    pending = undefined
+    pendingLists.clear()
+    lists.clear()
     pendingDetails.clear()
     details.clear()
-    runs.value = null
-    loadedAt.value = null
-    loading.value = false
-    failed.value = false
   }, { flush: 'sync' })
 
-  function loadRuns() {
-    if (pending) {
-      return pending
+  // Lists are keyed by request scope: 'all' or `project:<id>`.
+  function loadList(key: string, url: string, refresh = false) {
+    const active = pendingLists.get(key)
+    if (active) {
+      return active
     }
-    if (loadedAt.value !== null && Date.now() - loadedAt.value < RUN_FRESH_MS) {
+
+    const cached = lists.get(key)
+    if (!refresh && cached?.loadedAt !== undefined && Date.now() - cached.loadedAt < RUN_FRESH_MS) {
       return
     }
 
-    loading.value = true
-    failed.value = false
-    const request = requestFetch<RunSummary[]>('/api/runs')
+    lists.set(key, {
+      ...cached,
+      loading: true,
+      error: undefined,
+    })
+    const request = requestFetch<RunSummary[]>(url, { retry: 0 })
       .then((response) => {
-        if (pending === request) {
-          runs.value = response
-          loadedAt.value = Date.now()
+        if (pendingLists.get(key) === request) {
+          lists.set(key, {
+            runs: response,
+            loadedAt: Date.now(),
+            loading: false,
+          })
         }
       })
-      .catch(() => {
-        if (pending === request) {
-          failed.value = true
+      .catch((error: unknown) => {
+        if (pendingLists.get(key) === request) {
+          const statusCode = error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : undefined
+          const notFound = statusCode === 404 || statusCode === 400
+          lists.set(key, {
+            runs: notFound ? undefined : cached?.runs,
+            loadedAt: notFound ? undefined : cached?.loadedAt,
+            loading: false,
+            error: notFound ? 'not-found' : 'failed',
+          })
         }
       })
       .finally(() => {
-        if (pending === request) {
-          loading.value = false
-          pending = undefined
+        if (pendingLists.get(key) === request) {
+          pendingLists.delete(key)
         }
       })
 
-    pending = request
+    pendingLists.set(key, request)
     return request
+  }
+
+  const allRuns = computed(() => lists.get('all'))
+  const runs = computed(() => allRuns.value?.runs ?? null)
+  const loading = computed(() => allRuns.value?.loading ?? false)
+  const failed = computed(() => allRuns.value?.error !== undefined)
+
+  function loadRuns() {
+    return loadList('all', '/api/runs')
+  }
+
+  function loadProjectRuns(projectId: string, refresh = false) {
+    return loadList(`project:${projectId}`, `/api/projects/${encodeURIComponent(projectId)}/runs`, refresh)
+  }
+
+  function getProjectRuns(projectId: string) {
+    return lists.get(`project:${projectId}`)
   }
 
   function loadRun(runId: string, refresh = false) {
@@ -115,9 +149,10 @@ export const useRunsStore = defineStore('runs', () => {
     details,
     loadRun,
     runs,
-    loadedAt,
     loading,
     failed,
     loadRuns,
+    getProjectRuns,
+    loadProjectRuns,
   }
 })
