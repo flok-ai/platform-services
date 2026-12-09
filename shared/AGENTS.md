@@ -13,6 +13,7 @@ Applies to `shared/**`, in addition to the root instructions.
 - Define validation once in Zod and infer types with `z.infer`; do not duplicate schemas or interfaces.
 - Keep request, persistence, and trusted step-context schemas separate. Client-supplied roles and IDs never establish access.
 - Define statuses once with `as const`; reuse derived values in schemas, comparisons, and database mappings. Do not hide validator incompatibilities with tuple assertions.
+- Enum constants use SCREAMING_SNAKE_CASE keys with snake_case values. Application code references the key.
 - Test invalid inputs, date/time edges, and serialization where applicable.
 
 ## Artifact contracts

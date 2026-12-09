@@ -7,11 +7,11 @@ import { sql } from 'drizzle-orm'
 import { bigint, check, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
-import { stepFailureCauseSchema } from '../../shared/utils/zod-schemas/step-report.schema.ts'
+import { STEP_FAILURE_CAUSE } from '../../shared/enums/step-failure-cause.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
-const failureCauses = sql.raw(stepFailureCauseSchema.options.map(cause => `'${cause}'`).join(', '))
+const failureCauses = sql.raw(Object.values(STEP_FAILURE_CAUSE).map(cause => `'${cause}'`).join(', '))
 
 /** A group of repositories shown together in run history. */
 export const projects = pgTable('projects', {

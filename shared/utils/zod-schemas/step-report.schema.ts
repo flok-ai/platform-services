@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { STEP_FAILURE_CAUSE, STOP_SIGNAL } from '../../enums/step-failure-cause.ts'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 
 const tokenCount = z.number().int().min(0).max(2147483647).nullable()
@@ -9,19 +10,9 @@ const usageSchema = z.strictObject({
   cacheWriteInputTokens: tokenCount,
 })
 
-const stopSignalSchema = z.enum([
-  'credits_exhausted',
-  'auth_failed',
-  'turn_limit_reached',
-  'context_exceeded',
-])
+const stopSignalSchema = z.enum(STOP_SIGNAL)
 
-export const stepFailureCauseSchema = z.enum([
-  'precondition_failed',
-  'timed_out',
-  ...stopSignalSchema.options,
-  'unclassified',
-])
+export const stepFailureCauseSchema = z.enum(STEP_FAILURE_CAUSE)
 export type StepFailureCause = z.infer<typeof stepFailureCauseSchema>
 
 export const stepReportRequestSchema = z.strictObject({

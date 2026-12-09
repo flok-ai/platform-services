@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { STEP_FAILURE_CAUSE } from '../../../shared/enums/step-failure-cause.ts'
 import type { CreateRunRequest, RunReportRequest, StepRole } from '../../../shared/utils/zod-schemas/run.schema.ts'
 import type { StepFailureCause, StepReportRequest } from '../../../shared/utils/zod-schemas/step-report.schema.ts'
 import { estimateStepCost } from './model-prices.utils.ts'
@@ -98,13 +99,13 @@ export async function recordStepReport(
 } | undefined> {
   // EX_CONFIG denotes a failed precondition. Argo stops timed-out pods with SIGTERM.
   const causes: Partial<Record<number, StepFailureCause>> = {
-    78: 'precondition_failed',
-    143: 'timed_out',
+    78: STEP_FAILURE_CAUSE.PRECONDITION_FAILED,
+    143: STEP_FAILURE_CAUSE.TIMED_OUT,
   }
   const {
     startedAt, finishedAt, exitCode, usage, stopSignal,
   } = report
-  const cause = exitCode === 0 ? null : causes[exitCode] ?? stopSignal ?? 'unclassified'
+  const cause = exitCode === 0 ? null : causes[exitCode] ?? stopSignal ?? STEP_FAILURE_CAUSE.UNCLASSIFIED
   const costUsd = estimateStepCost(model, usage)
   return db.transaction(async (tx) => {
     const [saved] = await tx.update(steps).set({
@@ -163,7 +164,7 @@ export async function recordRunReport(db: Database, runId: string, report: RunRe
     ...report,
     durationSeconds: String(report.durationSeconds),
     reportedAt: new Date(),
-    cause: report.status === 'Succeeded' ? null : sql`coalesce((${firstCause}), 'unclassified')`,
+    cause: report.status === 'Succeeded' ? null : sql`coalesce((${firstCause}), ${STEP_FAILURE_CAUSE.UNCLASSIFIED})`,
   }).where(and(eq(runs.id, runId), isNull(runs.reportedAt))).returning({ runId: runs.id })
   return saved
 }

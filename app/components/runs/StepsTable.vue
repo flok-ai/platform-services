@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { STEP_FAILURE_CAUSE } from '#shared/enums/step-failure-cause'
+import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
 
@@ -9,14 +11,14 @@ defineProps<{
 
 const tokenFormat = new Intl.NumberFormat('en-US')
 const causeLabels = {
-  precondition_failed: 'Precondition failed',
-  timed_out: 'Timed out',
-  credits_exhausted: 'Credits exhausted',
-  auth_failed: 'Authentication failed',
-  turn_limit_reached: 'Turn limit reached',
-  context_exceeded: 'Context limit exceeded',
-  unclassified: 'Unclassified',
-}
+  [STEP_FAILURE_CAUSE.PRECONDITION_FAILED]: 'Precondition failed',
+  [STEP_FAILURE_CAUSE.TIMED_OUT]: 'Timed out',
+  [STEP_FAILURE_CAUSE.CREDITS_EXHAUSTED]: 'Credits exhausted',
+  [STEP_FAILURE_CAUSE.AUTH_FAILED]: 'Authentication failed',
+  [STEP_FAILURE_CAUSE.TURN_LIMIT_REACHED]: 'Turn limit reached',
+  [STEP_FAILURE_CAUSE.CONTEXT_EXCEEDED]: 'Context limit exceeded',
+  [STEP_FAILURE_CAUSE.UNCLASSIFIED]: 'Unclassified',
+} satisfies Record<StepFailureCause, string>
 const roleTints = {
   planner: 'bg-[#bd9af5]',
   coder: 'bg-[#57d9c6]',
