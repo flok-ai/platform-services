@@ -4,6 +4,7 @@
  * the artifact guards authorize the caller.
  * @module
  */
+import { ARTIFACT_STATES } from '../../../shared/enums/artifact-state.ts'
 import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm'
 import type { ArtifactInfo, ArtifactRef, CompleteArtifactRequest, CreateArtifactRequest } from '../../../shared/types/artifact.ts'
 import type { Database } from '../../db/connection.ts'
@@ -168,7 +169,7 @@ export async function listArtifactsByReferences(db: Database, references: readon
  * @throws If the artifact no longer exists.
  */
 export async function recordUploadReport(db: Database, id: string, report: CompleteArtifactRequest): Promise<ArtifactRecord> {
-  const outcome = report.state === 'uploaded'
+  const outcome = report.state === ARTIFACT_STATES.UPLOADED
     ? {
       state: report.state,
       sizeBytes: report.sizeBytes,

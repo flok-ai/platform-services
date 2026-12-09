@@ -1,3 +1,4 @@
+import { ARTIFACT_STATES } from '#shared/enums/artifact-state.ts'
 import { createError, defineEventHandler, getValidatedRouterParams, setResponseHeader } from 'h3'
 import { useRuntimeConfig } from 'nitropack/runtime'
 import { z } from 'zod'
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
       name: 'transcript',
     },
   ])
-  if (artifact?.state === 'uploaded') {
+  if (artifact?.state === ARTIFACT_STATES.UPLOADED) {
     const { artifactMaxBytesTranscript } = useRuntimeConfig(event)
     const { service, container } = useArtifactStorage(event)
     const transcript = await readTranscript(service.getContainerClient(container), artifact.reference, artifactMaxBytesTranscript)

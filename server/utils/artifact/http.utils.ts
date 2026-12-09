@@ -3,6 +3,7 @@
  * the public projection of stored records.
  * @module
  */
+import { ARTIFACT_STATES } from '../../../shared/enums/artifact-state.ts'
 import { createError, getValidatedRouterParams, readValidatedBody, setResponseHeader } from 'h3'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
@@ -80,25 +81,25 @@ export function toArtifactInfo(record: ArtifactRecord): ArtifactInfo {
   }
   const details = record.details === undefined ? {} : { details: record.details }
   switch (record.state) {
-    case 'uploaded':
+    case ARTIFACT_STATES.UPLOADED:
       // The database CHECK constraint guarantees size and hash for uploaded records.
       return {
         ...common,
-        state: 'uploaded',
+        state: ARTIFACT_STATES.UPLOADED,
         sizeBytes: record.sizeBytes!,
         sha256: record.sha256!,
         ...details,
       }
-    case 'failed':
+    case ARTIFACT_STATES.FAILED:
       return {
         ...common,
-        state: 'failed',
+        state: ARTIFACT_STATES.FAILED,
         ...details,
       }
-    case 'reserved':
+    case ARTIFACT_STATES.RESERVED:
       return {
         ...common,
-        state: 'reserved',
+        state: ARTIFACT_STATES.RESERVED,
       }
   }
 }

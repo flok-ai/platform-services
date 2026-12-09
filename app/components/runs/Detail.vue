@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { ArrowUpRight } from '@lucide/vue'
 import { formatCost, formatDuration } from '~/utils/runs'
@@ -60,7 +61,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           Outcome
         </dt>
         <dd>
-          <UiBadge :variant="run.status === null ? 'outline' : run.status === 'Succeeded' ? 'secondary' : 'destructive'">
+          <UiBadge :variant="run.status === null ? 'outline' : run.status === RUN_STATUSES.SUCCEEDED ? 'secondary' : 'destructive'">
             {{ run.status ?? 'Not reported' }}
           </UiBadge>
         </dd>

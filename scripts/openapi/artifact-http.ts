@@ -1,5 +1,9 @@
 // Handwritten HTTP metadata. Schema definitions remain in shared Zod modules;
 // examples here are documentation only, not test data.
+import { STEP_ROLES } from '../../shared/enums/step-role.ts'
+import { READINESS_STATUSES } from '../../shared/enums/readiness-status.ts'
+import { RUN_STATUSES } from '../../shared/enums/run-status.ts'
+import { ARTIFACT_STATES } from '../../shared/enums/artifact-state.ts'
 import type { ReadinessReport } from '../../shared/utils/zod-schemas/readiness.schema.ts'
 
 const artifactId = '40000000-0000-4000-8000-000000000001'
@@ -11,7 +15,7 @@ const examples = {
   },
   createResponse: {
     id: artifactId,
-    state: 'reserved',
+    state: ARTIFACT_STATES.RESERVED,
     upload: {
       url: `https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan.md?sp=w&sig=DOCUMENTATION-ONLY`,
       method: 'PUT',
@@ -23,13 +27,13 @@ const examples = {
     },
   },
   completeRequest: {
-    state: 'uploaded',
+    state: ARTIFACT_STATES.UPLOADED,
     sizeBytes: 5,
     sha256: '1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
   },
   completeResponse: {
     id: artifactId,
-    state: 'uploaded',
+    state: ARTIFACT_STATES.UPLOADED,
   },
   info: {
     id: artifactId,
@@ -38,7 +42,7 @@ const examples = {
     title: 'Implementation plan',
     createdAt: '2026-10-27T10:00:00.000Z',
     updatedAt: '2026-10-27T10:01:00.000Z',
-    state: 'uploaded',
+    state: ARTIFACT_STATES.UPLOADED,
     sizeBytes: 5,
     sha256: '1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
   },
@@ -57,7 +61,7 @@ const run = {
   projectName: 'Flok',
   issueNumber: 69,
   prUrl: 'https://github.com/flok-ai/platform-services/pull/70',
-  status: 'Succeeded',
+  status: RUN_STATUSES.SUCCEEDED,
   durationSeconds: 30.5,
   costUsd: 0.012345,
   createdAt: '2026-11-30T10:00:00.000Z',
@@ -74,7 +78,7 @@ const noStoreHeaders = {
 
 const readinessTimestamp = '2026-10-30T13:58:04.299Z'
 const readyReport: ReadinessReport = {
-  status: 'pass',
+  status: READINESS_STATUSES.PASS,
   message: 'Server is up and running.',
   timestamp: readinessTimestamp,
   uptime: 1234,
@@ -83,21 +87,21 @@ const readyReport: ReadinessReport = {
     'postgres:connection': [
       {
         componentType: 'datastore',
-        status: 'pass',
+        status: READINESS_STATUSES.PASS,
         time: readinessTimestamp,
       },
     ],
     'azure-storage:configuration': [
       {
         componentType: 'component',
-        status: 'pass',
+        status: READINESS_STATUSES.PASS,
         time: readinessTimestamp,
       },
     ],
     'postgres:migrations': [
       {
         componentType: 'datastore',
-        status: 'pass',
+        status: READINESS_STATUSES.PASS,
         time: readinessTimestamp,
       },
     ],
@@ -207,8 +211,8 @@ export function buildArtifactHttpContract() {
             repository: 'flok-ai/platform-services',
             issueNumber: 69,
             stepModels: {
-              planner: 'example-model',
-              coder: 'example-model',
+              [STEP_ROLES.PLANNER]: 'example-model',
+              [STEP_ROLES.CODER]: 'example-model',
             },
           }),
           responses: {
@@ -241,9 +245,9 @@ export function buildArtifactHttpContract() {
               steps: [
                 {
                   id: '20000000-0000-4000-8000-000000000001',
-                  role: 'planner',
+                  role: STEP_ROLES.PLANNER,
                   model: 'example-model',
-                  status: 'Succeeded',
+                  status: RUN_STATUSES.SUCCEEDED,
                   exitCode: 0,
                   cause: null,
                   durationSeconds: 27,
@@ -300,7 +304,7 @@ export function buildArtifactHttpContract() {
           summary: 'Report the Workflow outcome',
           description: 'Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.',
           requestBody: requestBody('RunReportRequest', {
-            status: 'Succeeded',
+            status: RUN_STATUSES.SUCCEEDED,
             durationSeconds: 734.2,
             prUrl: 'https://github.com/flok-ai/platform-services/pull/73',
             failures: [],
@@ -360,7 +364,7 @@ export function buildArtifactHttpContract() {
           responses: {
             200: response('CreateArtifactResponse', {
               ...examples.createResponse,
-              state: 'uploaded',
+              state: ARTIFACT_STATES.UPLOADED,
             }, 'Existing artifact', noStoreHeaders),
             201: response('NewArtifactResponse', examples.createResponse, 'Created', noStoreHeaders),
             ...errors(401, 400, 403, 404, 500, 503),
@@ -425,14 +429,14 @@ export function buildArtifactHttpContract() {
             200: readinessResponse('All applicable checks passed.', readyReport),
             503: readinessResponse('At least one readiness check failed.', {
               ...readyReport,
-              status: 'fail',
+              status: READINESS_STATUSES.FAIL,
               message: 'Server is degraded.',
               checks: {
                 ...readyReport.checks,
                 'postgres:connection': [
                   {
                     componentType: 'datastore',
-                    status: 'fail',
+                    status: READINESS_STATUSES.FAIL,
                     time: readinessTimestamp,
                   },
                 ],

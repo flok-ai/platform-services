@@ -2,6 +2,8 @@
  * Workflow registration and per-node step persistence.
  * @module
  */
+import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
+import { STEP_ROLES } from '../../../shared/enums/step-role.ts'
 import { randomUUID } from 'node:crypto'
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { STEP_FAILURE_CAUSES } from '../../../shared/enums/step-failure-cause.ts'
@@ -74,7 +76,7 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
   }
   const [planner] = await db.select({ id: steps.id }).from(steps).where(and(
     eq(steps.runId, run.id),
-    eq(steps.role, 'planner'),
+    eq(steps.role, STEP_ROLES.PLANNER),
   ))
   return {
     step,
@@ -164,7 +166,7 @@ export async function recordRunReport(db: Database, runId: string, report: RunRe
     ...report,
     durationSeconds: String(report.durationSeconds),
     reportedAt: new Date(),
-    cause: report.status === 'Succeeded' ? null : sql`coalesce((${firstCause}), ${STEP_FAILURE_CAUSES.UNCLASSIFIED})`,
+    cause: report.status === RUN_STATUSES.SUCCEEDED ? null : sql`coalesce((${firstCause}), ${STEP_FAILURE_CAUSES.UNCLASSIFIED})`,
   }).where(and(eq(runs.id, runId), isNull(runs.reportedAt))).returning({ runId: runs.id })
   return saved
 }

@@ -1,3 +1,4 @@
+import { ARTIFACT_STATES } from '#shared/enums/artifact-state.ts'
 import { createError, defineEventHandler } from 'h3'
 import { useRuntimeConfig } from 'nitropack/runtime'
 import { completeArtifactRequestSchema } from '#shared/utils/zod-schemas/artifact.schema.ts'
@@ -18,8 +19,8 @@ export default defineEventHandler(async (event) => {
   const report = await readArtifactBody(event, completeArtifactRequestSchema)
   requireArtifactConfiguration(event)
   // The first report on a reserved artifact needs create; later reports need update.
-  await requireArtifactAccess(event, id, record => record.state === 'reserved' ? 'create' : 'update')
-  if (report.state === 'uploaded') {
+  await requireArtifactAccess(event, id, record => record.state === ARTIFACT_STATES.RESERVED ? 'create' : 'update')
+  if (report.state === ARTIFACT_STATES.UPLOADED) {
     const config = useRuntimeConfig(event)
     const limit = event.context.artifact!.reference.name === 'transcript'
       ? config.artifactMaxBytesTranscript

@@ -3,6 +3,7 @@
  * caller may read, create or update an exact reference.
  * @module
  */
+import { STEP_ROLES } from '../../../shared/enums/step-role.ts'
 import type { ArtifactRef, StepContext } from '../../../shared/types/artifact.ts'
 import { readStepContext } from './context.utils.ts'
 
@@ -43,16 +44,16 @@ export function canAccessArtifact(step: StepContext, reference: ArtifactRef, act
   }
   if (reference.name === 'transcript') {
     return (action === 'create' || action === 'update')
-      && (step.role === 'planner' || step.role === 'coder' || step.role === 'reviewer')
+      && (step.role === STEP_ROLES.PLANNER || step.role === STEP_ROLES.CODER || step.role === STEP_ROLES.REVIEWER)
       && reference.runId === step.runId && reference.producerStepId === step.stepId
   }
   if (reference.name !== 'plan') {
     return false
   }
-  if (step.role === 'planner') {
+  if (step.role === STEP_ROLES.PLANNER) {
     return (action === 'create' || action === 'update') && step.outputs.some(ref => sameArtifactReference(ref, reference))
   }
-  if (step.role === 'coder' || step.role === 'reviewer') {
+  if (step.role === STEP_ROLES.CODER || step.role === STEP_ROLES.REVIEWER) {
     return action === 'read' && [...step.inputs, ...step.outputs].some(ref => sameArtifactReference(ref, reference))
   }
   return false
