@@ -30,6 +30,7 @@ export type PodLookup = (pod: {
   uid: string
   serviceAccount: string
   annotations: Record<string, string>
+  agentImageId: string | null
   workflowUid?: string
 }>
 
@@ -176,6 +177,14 @@ function workflowUid(references: unknown): string | undefined {
   return owners.length === 1 && uid.success ? uid.data : undefined
 }
 
+function mainImageId(status: unknown): string | null {
+  if (!isRecord(status) || !Array.isArray(status.containerStatuses)) {
+    return null
+  }
+  const main: unknown = status.containerStatuses.find(container => isRecord(container) && container.name === 'main')
+  return isRecord(main) && nonempty(main.imageID) ? main.imageID : null
+}
+
 function parsePod(result: unknown): Pod {
   if (!isRecord(result) || !isRecord(result.metadata) || !isRecord(result.spec)) {
     throw new KubernetesDependencyError()
@@ -191,6 +200,8 @@ function parsePod(result: unknown): Pod {
     uid: result.metadata.uid,
     serviceAccount: result.spec.serviceAccountName,
     annotations,
+    // Keep Kubernetes imageID terminology for the observed value.
+    agentImageId: mainImageId(result.status),
     workflowUid: workflowUid(result.metadata.ownerReferences),
   }
 }

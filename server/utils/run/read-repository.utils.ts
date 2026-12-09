@@ -55,11 +55,17 @@ export async function listRuns(db: Database): Promise<RunSummary[]> {
  */
 export async function findRun(db: Database, runId: string): Promise<RunDetail | undefined> {
   const rows = await db.select({
-    run: runFields,
+    run: {
+      ...runFields,
+      workflowsVersion: runs.workflowsVersion,
+      stepTurnCaps: runs.stepTurnCaps,
+    },
     step: {
       id: steps.id,
       role: steps.role,
       model: steps.model,
+      agentImage: steps.agentImage,
+      agentImageId: steps.agentImageId,
       startedAt: steps.startedAt,
       finishedAt: steps.finishedAt,
       exitCode: steps.exitCode,
@@ -81,8 +87,13 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
     return undefined
   }
 
+  const {
+    workflowsVersion, stepTurnCaps, ...summary
+  } = first.run
   return {
-    ...toSummary(first.run),
+    ...toSummary(summary),
+    workflowsVersion,
+    stepTurnCaps,
     steps: rows.flatMap(({ step }) => {
       if (!step) {
         return []

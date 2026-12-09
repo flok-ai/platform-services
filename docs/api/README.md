@@ -54,11 +54,17 @@ Repeated POSTs replace the descriptive metadata (last write wins; omitted option
 
 Each upload report replaces the state, size, hash and details (omitted details are cleared); the last report wins, with no history. A failure after an earlier successful upload therefore makes downloads 409 until the next successful report, even though Azure keeps the previous blob. The default report limits are 1,000,000 bytes for `plan` and 10,000,000 bytes for `transcript`. The limits apply to the reported size. The bytes go directly to Azure.
 
+## Run registration
+
+`POST /api/runs` accepts two optional fields from the authenticated foreman. `workflowsVersion` is a string matching `^[0-9A-Za-z][0-9A-Za-z._+-]{0,99}$`, such as `v0.3.1-2-g1a2b3c4`. `stepTurnCaps` maps non-empty step names to positive integers, for example `{"coder":150,"coder-fix":100}`. Both fields accept `null` and store null when omitted. Invalid values return 400.
+
 ## Run reads
 
 Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
 
 Both responses include `repository` (the current GitHub `owner/repo`), `repositoryId` (Flok's repository UUID), `projectId`, and `projectName`. Project membership follows the repository, so moving a repository changes the project shown for all its runs.
+
+`GET /api/runs/{runId}` includes nullable `workflowsVersion` and `stepTurnCaps`. Each step includes nullable `agentImage` and `agentImageId` with the full observed image ID. Historical records and unavailable values return null.
 
 Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. These reads require a sealed session. Any Authorization header selects Kubernetes verification, so its errors take precedence over the session. A verified pod receives 401 on these reads. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
 
@@ -82,7 +88,7 @@ The first report returns `200` with `{ "runId": "<uuid>" }`. Later valid reports
 
 For transcript uploads, register `{"name":"transcript","contentType":"application/json"}`, PUT the file to the SAS URL with the returned headers, then report its size and SHA-256. The step report is a separate request.
 
-`POST /api/steps/report` takes UTC `startedAt` and `finishedAt` instants in order, an integer `exitCode` from 0 to 255, and `usage`. Use `null` usage if the export failed. Otherwise send `inputTokens`, `outputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens` as non-negative integers or null where Goose omitted the count. The live pod supplies its step identity and model. See the [OpenAPI examples](./artifact.openapi.yaml).
+`POST /api/steps/report` takes UTC `startedAt` and `finishedAt` instants in order, an integer `exitCode` from 0 to 255, and `usage`. Use `null` usage if the export failed. Otherwise send `inputTokens`, `outputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens` as non-negative integers or null where Goose omitted the count. The live pod supplies its step identity and model. The first accepted report also stores the pod’s `flok-ai.com/agent-image` annotation as `agentImage` and the `main` entry’s `status.containerStatuses[].imageID` as `agentImageId`. Each missing value is stored as null. The report body rejects both image fields. See the [OpenAPI examples](./artifact.openapi.yaml).
 
 The service returns 401 for invalid credentials, 403 for a caller without an agent step in a registered run, and 400 for an invalid body. After the first accepted report, another valid report for the same step returns 409 and leaves the step and run total unchanged.
 

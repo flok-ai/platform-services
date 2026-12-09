@@ -27,6 +27,13 @@ const roleTints = {
   [STEP_ROLES.CODER]: 'bg-[#57d9c6]',
   [STEP_ROLES.REVIEWER]: 'bg-[#ef9dcd]',
 } satisfies Record<StepRole, string>
+
+const digestPreviewLength = 'sha256:'.length + 12
+
+function shortDigest(agentImageId: string): string | undefined {
+  const digest = agentImageId.match(/sha256:[a-f0-9]{64}$/i)?.[0]
+  return digest ? digest.slice(0, digestPreviewLength) + '…' : undefined
+}
 </script>
 
 <template>
@@ -39,6 +46,9 @@ const roleTints = {
           </UiTableHead>
           <UiTableHead scope="col">
             Model
+          </UiTableHead>
+          <UiTableHead scope="col">
+            Agent image
           </UiTableHead>
           <UiTableHead scope="col">
             Outcome
@@ -83,6 +93,16 @@ const roleTints = {
           </th>
           <UiTableCell class="max-w-56 wrap-anywhere whitespace-normal">
             {{ step.model ?? '—' }}
+          </UiTableCell>
+          <UiTableCell class="max-w-56 font-mono wrap-anywhere whitespace-normal">
+            <div>{{ step.agentImage ?? '—' }}</div>
+            <div
+              v-if="step.agentImageId"
+              class="text-xs text-muted-foreground"
+              :title="step.agentImageId"
+            >
+              {{ shortDigest(step.agentImageId) ?? '—' }}
+            </div>
           </UiTableCell>
           <UiTableCell>
             <UiBadge :variant="step.status === null ? 'outline' : step.status === RUN_STATUSES.SUCCEEDED ? 'secondary' : 'destructive'">

@@ -40,9 +40,11 @@ export const runs = pgTable('runs', {
   id: uuid('id').primaryKey(),
   workflowUid: uuid('workflow_uid').unique(),
   workflowType: text('workflow_type'),
+  workflowsVersion: text('workflows_version'),
   repositoryId: uuid('repository_id').notNull().references(() => repositories.id, { onDelete: 'restrict' }),
   issueNumber: integer('issue_number'),
   stepModels: jsonb('step_models').$type<Record<string, string>>(),
+  stepTurnCaps: jsonb('step_turn_caps').$type<Record<string, number>>(),
   costUsd: numeric('cost_usd', {
     precision: 12,
     scale: 6,
@@ -70,6 +72,8 @@ export const steps = pgTable('steps', {
   nodeId: text('node_id'),
   role: text('role').$type<StepRole>().notNull(),
   model: text('model'),
+  agentImage: text('agent_image'),
+  agentImageId: text('agent_image_id'),
   startedAt: timestamp('started_at', {
     withTimezone: true,
     mode: 'string',

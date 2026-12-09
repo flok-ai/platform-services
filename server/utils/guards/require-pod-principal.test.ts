@@ -19,6 +19,8 @@ test('allows a verified pod without logging a denial', () => {
       role: 'coder',
       workflowUid: 'workflow-uid',
       model: null,
+      agentImage: null,
+      agentImageId: null,
     },
   })
   expect(() => requirePodPrincipal(event)).not.toThrow()

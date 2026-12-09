@@ -14,6 +14,8 @@ export const stepContextSchema = z.strictObject({
   stepId: uuidSchema,
   role: z.string().min(1).max(64),
   model: z.string().nullable().optional(),
+  agentImage: z.string().nullable().optional(),
+  agentImageId: z.string().nullable().optional(),
   inputs: z.array(artifactRefSchema),
   outputs: z.array(artifactRefSchema),
 })

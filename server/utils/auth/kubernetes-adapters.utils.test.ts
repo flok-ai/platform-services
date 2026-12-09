@@ -67,6 +67,65 @@ test('reads the Argo node ID and controlling Workflow UID from the looked-up pod
     serviceAccount: 'coder',
     annotations: { 'workflows.argoproj.io/node-id': 'run-node' },
     workflowUid,
+    agentImageId: null,
   })
   expect(String(fetchApi.mock.calls[0]![0])).toBe('https://kubernetes.default.svc/api/v1/namespaces/agents/pods/coder-pod')
+})
+
+test.each([
+  [undefined, null],
+  [
+    {
+      containerStatuses: [
+        {
+          name: 'wait',
+          imageID: 'sha256:sidecar',
+        },
+      ],
+    },
+    null,
+  ],
+  [
+    {
+      containerStatuses: [
+        null,
+        {
+          name: 'main',
+          imageID: 42,
+        },
+      ],
+    },
+    null,
+  ],
+  [
+    {
+      containerStatuses: [
+        {
+          name: 'wait',
+          imageID: 'sha256:sidecar',
+        },
+        {
+          name: 'main',
+          imageID: 'registry/agent-base@sha256:0123456789abcdef',
+        },
+      ],
+    },
+    'registry/agent-base@sha256:0123456789abcdef',
+  ],
+])('reads only a usable main container image ID from %j', async (status, agentImageId) => {
+  fetchApi.mockResolvedValue(Response.json({
+    metadata: {
+      uid: 'pod-uid',
+      annotations: { 'flok-ai.com/agent-image': 'agent-base:v0.4.0' },
+    },
+    spec: { serviceAccountName: 'coder' },
+    status,
+  }))
+  await expect(adapters.podLookup({
+    namespace: 'agents',
+    podName: 'coder-pod',
+  })).resolves.toMatchObject({
+    annotations: { 'flok-ai.com/agent-image': 'agent-base:v0.4.0' },
+    agentImageId,
+  })
 })

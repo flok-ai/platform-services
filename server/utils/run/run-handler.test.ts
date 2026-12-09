@@ -49,6 +49,8 @@ beforeEach(() => {
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role: 'foreman',
     model: null,
+    agentImage: null,
+    agentImageId: null,
     workflowUid,
   })
 })
@@ -91,6 +93,8 @@ test.each([
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role,
     model: null,
+    agentImage: null,
+    agentImageId: null,
     workflowUid,
   })
   await expect(registerRun(eventFor())).rejects.toMatchObject({ statusCode: 403 })
@@ -109,8 +113,42 @@ test('rejects caller-supplied workflow identity with a structured validation err
   expect(createRun).not.toHaveBeenCalled()
 })
 
+test.each([{ workflowsVersion: 'invalid version' }, { stepTurnCaps: { coder: 0 } }])('foreman registration rejects invalid provenance %j', async (fields) => {
+  await expect(registerRun(eventFor({
+    ...payload,
+    ...fields,
+  }))).rejects.toMatchObject({ statusCode: 400 })
+  expect(createRun).not.toHaveBeenCalled()
+})
+
+test.each([
+  {
+    workflowsVersion: 'v0.3.1-2-g1a2b3c4',
+    stepTurnCaps: { coder: 150 },
+  },
+  {
+    workflowsVersion: null,
+    stepTurnCaps: null,
+  },
+])('foreman registration accepts optional provenance %j', async (fields) => {
+  vi.mocked(createRun).mockResolvedValue(runId)
+  await expect(registerRun(eventFor({
+    ...payload,
+    ...fields,
+  }))).resolves.toEqual({ runId })
+  expect(createRun).toHaveBeenCalledWith({}, workflowUid, {
+    ...payload,
+    ...fields,
+  })
+})
+
 const stepId = '20000000-0000-4000-8000-000000000001'
 const model = 'openai/gpt-5.2-codex'
+const podMetadata = {
+  model,
+  agentImage: 'agent-base:v0.4.0',
+  agentImageId: 'registry/agent-base@sha256:0123456789abcdef',
+}
 const report = {
   startedAt: '2026-11-30T10:00:00Z',
   finishedAt: '2026-11-30T10:01:00Z',
@@ -123,7 +161,7 @@ test('step reports target the authenticated pod and duplicate reports return 409
     event.context.step = {
       runId,
       stepId,
-      model,
+      ...podMetadata,
       role: 'coder',
       inputs: [],
       outputs: [],
@@ -141,7 +179,7 @@ test('step reports target the authenticated pod and duplicate reports return 409
     cause: 'timed_out',
   })
   await expect(reportStep(eventFor(report, '/api/steps/report'))).rejects.toMatchObject({ statusCode: 409 })
-  expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, model, report)
+  expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, podMetadata, report)
 
   await expect(reportStep(eventFor({
     ...report,
@@ -154,6 +192,12 @@ test('step reports target the authenticated pod and duplicate reports return 409
     statusCode: 400,
     data: { fieldErrors: { stopSignal: expect.any(Array) } },
   })
+  for (const field of ['agentImage', 'agentImageId']) {
+    await expect(reportStep(eventFor({
+      ...report,
+      [field]: 'caller-supplied-image',
+    }, '/api/steps/report'))).rejects.toMatchObject({ statusCode: 400 })
+  }
   expect(recordStepReport).toHaveBeenCalledTimes(2)
 })
 
@@ -179,6 +223,8 @@ test.each([
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role,
     model: null,
+    agentImage: null,
+    agentImageId: null,
     workflowUid,
   })
   await expect(reportRun(eventFor(undefined, '/api/runs/report'))).rejects.toMatchObject({ statusCode: 403 })
@@ -196,6 +242,8 @@ test('run reporting validates input and matches the repository case-insensitivel
   vi.mocked(requireWorkflowCaller).mockResolvedValue({
     role: 'run-reporter',
     model: null,
+    agentImage: null,
+    agentImageId: null,
     workflowUid,
   })
   const submit = (body: object = runReport) => reportRun(eventFor(body, '/api/runs/report'))

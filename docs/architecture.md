@@ -2,6 +2,7 @@
 
 ## Current state
 
+- Run detail records optional workflows version and step turn caps from the foreman, plus the declared and observed agent image from each reporting pod.
 Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-authenticated web application.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers require a human principal established from the sealed session. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
@@ -61,6 +62,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-09 / run provenance (#110) | Store optional foreman-supplied version and turn caps at registration and live pod image metadata on the first step report so eval results can be compared across workflow and image changes. |
 | 2026-12-08 / projects and repositories (#105) | Store runs against internal repository UUIDs and resolve projects through current repository membership so project moves carry the entire run history. Keep numeric GitHub repository IDs for future integration and keep the existing Foreman payload. |
 | 2026-12-08 / readiness reference (#31) | Follow GitHub Broker's Health grouping within the existing Platform Services OpenAPI document. Generate the readiness response schema from shared Zod and the public operation from TypeScript HTTP metadata so Starlight and the contract checks use the same source. The readiness probe keeps its current checks and responses. |
 | 2026-12-09 / step failure causes (#81) | Record Goose stop signals as snake_case causes so evaluation can distinguish agent and system failures, with success and workflow-defined exit codes taking precedence. |
