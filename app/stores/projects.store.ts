@@ -53,8 +53,13 @@ export const useProjectsStore = defineStore('projects', () => {
     return request
   }
 
+  function getProjectById(projectId: string) {
+    return projects.value?.find(project => project.id === projectId)
+  }
+
   return {
     projects,
+    getProjectById,
     loadedAt,
     loading,
     failed,

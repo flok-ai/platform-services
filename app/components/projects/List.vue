@@ -17,7 +17,12 @@ defineProps<{ projects: Project[] }>()
           :id="`project-${project.id}`"
           class="font-semibold"
         >
-          {{ project.name }}
+          <NuxtLink
+            :to="`/projects/${project.id}/runs`"
+            class="underline"
+          >
+            {{ project.name }}
+          </NuxtLink>
         </h2>
         <p
           v-if="project.description"
@@ -35,12 +40,9 @@ defineProps<{ projects: Project[] }>()
           :key="repository.id"
           class="px-4 py-3"
         >
-          <a
-            :href="`https://github.com/${repository.fullName}`"
-            class="font-mono text-sm underline"
-          >
+          <span class="font-mono text-sm">
             {{ repository.fullName }}
-          </a>
+          </span>
           <p
             v-if="repository.description"
             class="text-sm text-muted-foreground"

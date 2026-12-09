@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
+import { useProjectsStore } from '~/stores/projects.store'
 import { useRunsStore } from '~/stores/runs.store'
 
 type Crumb = {
@@ -10,13 +11,30 @@ type Crumb = {
 
 const route = useRoute()
 const runsStore = useRunsStore()
+const projectsStore = useProjectsStore()
 
 const crumbs = computed<Crumb[]>(() => {
   const title = route.meta.breadcrumb
   if (typeof title !== 'string') {
     return []
   }
-  const { runId, stepId } = route.params
+  const {
+    projectId, runId, stepId,
+  } = route.params
+  if (typeof projectId === 'string') {
+    const project = projectsStore.getProjectById(projectId.toLowerCase())
+    return [
+      {
+        label: 'Projects',
+        to: '/projects',
+      },
+      {
+        label: project?.name ?? projectId,
+        technical: !project,
+      },
+      { label: title },
+    ]
+  }
   if (typeof runId !== 'string') {
     return [{ label: title }]
   }

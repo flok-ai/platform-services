@@ -4,7 +4,10 @@ import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
 
-defineProps<{ runs: RunSummary[] }>()
+defineProps<{
+  runs: RunSummary[]
+  hideProject?: boolean
+}>()
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
@@ -36,7 +39,10 @@ const statusVariants = {
           <UiTableHead scope="col">
             Repository
           </UiTableHead>
-          <UiTableHead scope="col">
+          <UiTableHead
+            v-if="!hideProject"
+            scope="col"
+          >
             Project
           </UiTableHead>
           <UiTableHead scope="col">
@@ -82,7 +88,9 @@ const statusVariants = {
             </UiBadge>
           </UiTableCell>
           <UiTableCell>{{ run.repository }}</UiTableCell>
-          <UiTableCell>{{ run.projectName }}</UiTableCell>
+          <UiTableCell v-if="!hideProject">
+            {{ run.projectName }}
+          </UiTableCell>
           <UiTableCell>
             <a
               v-if="run.issueNumber !== null"
