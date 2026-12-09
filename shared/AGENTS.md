@@ -13,7 +13,7 @@ Applies to `shared/**`, in addition to the root instructions.
 - Define validation once in Zod and infer types with `z.infer`; do not duplicate schemas or interfaces.
 - Keep request, persistence, and trusted step-context schemas separate. Client-supplied roles and IDs never establish access.
 - Define statuses once with `as const`; reuse derived values in schemas, comparisons, and database mappings. Do not hide validator incompatibilities with tuple assertions.
-- Enum constants use SCREAMING_SNAKE_CASE keys and preserve the stored and wire values, including external values such as Argo workflow phases. Application code references the key.
+- Use `SCREAMING_SNAKE_CASE` keys for enum constants and `snake_case` values for new enums owned by Platform Services. Preserve existing stored and API values and the casing of external values, such as Argo’s `Succeeded`. Application code references the enum key.
 - Test invalid inputs, date/time edges, and serialization where applicable.
 
 ## Artifact contracts
