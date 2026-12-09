@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { uuidSchema } from './common.schema.ts'
 import { createRunRequestSchema } from './run.schema.ts'
 
+export const projectParametersSchema = z.strictObject({ projectId: uuidSchema })
+
 export const projectRepositorySchema = z.strictObject({
   id: uuidSchema,
   fullName: createRunRequestSchema.shape.repository,

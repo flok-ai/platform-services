@@ -51,7 +51,7 @@ test('every documentation example satisfies its Zod schema', () => {
     return requestMedia.concat(responseMedia)
   })
   const examples = media.filter(entry => 'example' in entry)
-  expect(examples.length).toBe(19)
+  expect(examples.length).toBe(20)
   for (const entry of examples) {
     const name = entry.schema.$ref.split('/').at(-1) as ArtifactSchemaName
     expect(artifactSchemas[name].safeParse(entry.example).success, name).toBe(true)

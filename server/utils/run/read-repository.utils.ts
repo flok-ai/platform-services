@@ -37,12 +37,15 @@ function toSummary(row: {
 /**
  * List recorded runs newest first, with stable ordering for equal creation times.
  * @param db - Application client or isolated test database.
+ * @param filter - Optional scope. `projectId` keeps runs of repositories currently in that project.
+ * @param filter.projectId
  * @returns Run summaries, including runs that have yet to report an outcome.
  */
-export async function listRuns(db: Database): Promise<RunSummary[]> {
+export async function listRuns(db: Database, filter: { projectId?: string } = {}): Promise<RunSummary[]> {
   const rows = await db.select(runFields).from(runs)
     .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
     .innerJoin(projects, eq(projects.id, repositories.projectId))
+    .where(filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId))
     .orderBy(desc(runs.createdAt), desc(runs.id))
   return rows.map(toSummary)
 }

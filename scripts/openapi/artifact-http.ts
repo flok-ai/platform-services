@@ -215,6 +215,28 @@ export function buildArtifactHttpContract() {
           },
         },
       },
+      '/api/projects/{projectId}/runs': {
+        get: {
+          operationId: 'listProjectRuns',
+          tags: ['Projects'],
+          summary: 'List the runs of one project',
+          description: 'Returns the run summaries of repositories currently in the project, newest first. An existing project without runs returns an empty list; an unknown project returns 404.',
+          security: [{ UserSession: [] }],
+          parameters: [
+            {
+              name: 'projectId',
+              in: 'path',
+              required: true,
+              schema: { $ref: '#/components/schemas/Uuid' },
+              example: project.id,
+            },
+          ],
+          responses: {
+            200: response('RunList', [run], 'Run summaries', noStoreHeaders),
+            ...errors(400, 401, 403, 404, 500, 503),
+          },
+        },
+      },
       '/api/runs': {
         get: {
           operationId: 'listRuns',

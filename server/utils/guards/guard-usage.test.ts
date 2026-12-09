@@ -6,6 +6,7 @@ import { expect, test } from 'vitest'
 const apiDirectory = new URL('../../api/', import.meta.url)
 const userReadRoutes = [
   'projects/index.get.ts',
+  'projects/[projectId]/runs.get.ts',
   'runs/index.get.ts',
   'runs/[runId].get.ts',
   'runs/[runId]/steps/[stepId]/transcript.get.ts',

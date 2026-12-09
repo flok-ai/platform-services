@@ -72,6 +72,8 @@ Run status and duration are null until the final report. Step status is derived 
 
 Signed-in users can call `GET /api/projects` to list every project with its current repositories. Projects are ordered by name and repositories by full name, ignoring case. A project without repositories has an empty `repositories` array, and the list is empty when no projects exist. Each project has `id`, `name` and nullable `description`; each repository has `id` (Flok's repository UUID, the `repositoryId` on runs), `fullName` and nullable `description`. The response has `Cache-Control: no-store`. These reads require a sealed session; a verified pod receives 401. There are no write routes or machine access.
 
+`GET /api/projects/{projectId}/runs` returns the run summaries of repositories currently in that project, newest first, in the same shape as `GET /api/runs`. A project without runs returns an empty array. Invalid IDs receive 400, an unknown project receives 404, and the same session rules apply.
+
 ## Step transcript read
 
 Signed-in users can call `GET /api/runs/{runId}/steps/{stepId}/transcript` to read the complete Goose JSON export. The server verifies that the uploaded transcript belongs to the requested run and step, then reads it from Blob Storage using its own identity. The response is JSON with `Cache-Control: no-store`.
