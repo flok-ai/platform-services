@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { House, ListChecks } from '@lucide/vue'
+import { FolderGit2, House, ListChecks } from '@lucide/vue'
 import { useSidebar } from '~/components/ui/sidebar'
 
 const route = useRoute()
@@ -14,6 +14,11 @@ const links = [
     label: 'Runs',
     to: '/runs',
     icon: ListChecks,
+  },
+  {
+    label: 'Projects',
+    to: '/projects',
+    icon: FolderGit2,
   },
 ]
 </script>
