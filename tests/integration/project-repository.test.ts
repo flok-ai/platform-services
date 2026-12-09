@@ -48,8 +48,15 @@ test('groups repositories by project, ordered by name, and keeps empty projects'
     },
   ])
 
-  const result = await listProjects(db)
-  expect(projectListSchema.parse(result)).toEqual(result)
+  // The migrated test database is seeded with other projects; assert only on this test's rows.
+  const created = new Set([
+    alpha!.id,
+    beta!.id,
+    empty!.id,
+  ])
+  const everything = await listProjects(db)
+  const result = everything.filter(project => created.has(project.id))
+  expect(projectListSchema.parse(everything)).toEqual(everything)
   expect(result.map(project => project.name)).toEqual([
     'Alpha',
     'Beta',
