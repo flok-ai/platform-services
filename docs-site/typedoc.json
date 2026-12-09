@@ -5,6 +5,9 @@
   "entryPoints": [
     "../server/utils/**/*.ts",
     "../server/db/**/*.ts",
+    "../server/error-handler.ts",
+    "../server/middleware/**/*.ts",
+    "../server/plugins/**/*.ts",
     "../app/utils/transcript/**/*.ts"
   ],
   "exclude": [
