@@ -62,6 +62,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-09 / projects list | Add session-only `GET /api/projects` returning projects with nested repositories, so the UI can group repositories without a separate repository route or client-side joins. `/api/repositories` and machine access are deferred. |
 | 2026-12-09 / run provenance (#110) | Store optional foreman-supplied version and turn caps at registration and live pod image metadata on the first step report so eval results can be compared across workflow and image changes. |
 | 2026-12-08 / projects and repositories (#105) | Store runs against internal repository UUIDs and resolve projects through current repository membership so project moves carry the entire run history. Keep numeric GitHub repository IDs for future integration and keep the existing Foreman payload. |
 | 2026-12-08 / readiness reference (#31) | Follow GitHub Broker's Health grouping within the existing Platform Services OpenAPI document. Generate the readiness response schema from shared Zod and the public operation from TypeScript HTTP metadata so Starlight and the contract checks use the same source. The readiness probe keeps its current checks and responses. |
