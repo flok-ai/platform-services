@@ -12,7 +12,10 @@ export const transcriptSchema = z.looseObject({})
 
 export const runSummarySchema = z.strictObject({
   id: uuidSchema,
-  repository: createRunRequestSchema.shape.repository.nullable(),
+  repository: createRunRequestSchema.shape.repository,
+  repositoryId: uuidSchema,
+  projectId: uuidSchema,
+  projectName: z.string(),
   issueNumber: createRunRequestSchema.shape.issueNumber.nullable(),
   prUrl: runReportRequestSchema.shape.prUrl,
   status: runReportRequestSchema.shape.status.nullable(),

@@ -35,6 +35,9 @@ const statusVariants = {
             Repository
           </UiTableHead>
           <UiTableHead scope="col">
+            Project
+          </UiTableHead>
+          <UiTableHead scope="col">
             Issue
           </UiTableHead>
           <UiTableHead scope="col">
@@ -76,10 +79,11 @@ const statusVariants = {
               {{ run.status ?? 'Not reported' }}
             </UiBadge>
           </UiTableCell>
-          <UiTableCell>{{ run.repository ?? '—' }}</UiTableCell>
+          <UiTableCell>{{ run.repository }}</UiTableCell>
+          <UiTableCell>{{ run.projectName }}</UiTableCell>
           <UiTableCell>
             <a
-              v-if="run.repository && run.issueNumber !== null"
+              v-if="run.issueNumber !== null"
               :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
               :aria-label="`GitHub issue ${run.issueNumber} in ${run.repository}`"
               class="underline"
@@ -87,7 +91,7 @@ const statusVariants = {
               #{{ run.issueNumber }}
             </a>
             <template v-else>
-              {{ run.issueNumber === null ? '—' : `#${run.issueNumber}` }}
+              —
             </template>
           </UiTableCell>
           <UiTableCell>

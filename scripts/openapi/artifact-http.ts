@@ -52,6 +52,9 @@ const examples = {
 const run = {
   id: '10000000-0000-4000-8000-000000000001',
   repository: 'flok-ai/platform-services',
+  repositoryId: '30000000-0000-4000-8000-000000000001',
+  projectId: '40000000-0000-4000-8000-000000000001',
+  projectName: 'Flok',
   issueNumber: 69,
   prUrl: 'https://github.com/flok-ai/platform-services/pull/70',
   status: 'Succeeded',
@@ -187,7 +190,7 @@ export function buildArtifactHttpContract() {
           operationId: 'listRuns',
           tags: ['Runs'],
           summary: 'List run summaries',
-          description: 'Returns recorded runs newest first. Status and duration are null until a final run report is available.',
+          description: 'Returns recorded runs newest first with their repositories and current projects. Status and duration are null until a final run report is available.',
           security: [{ UserSession: [] }],
           responses: {
             200: response('RunList', [run], 'Run summaries', noStoreHeaders),
@@ -198,7 +201,7 @@ export function buildArtifactHttpContract() {
           operationId: 'createRun',
           tags: ['Runs'],
           summary: 'Register a Workflow run',
-          description: 'Foreman only. Repeated registration of the same Workflow UID returns the original run ID.',
+          description: 'Foreman only. The repository must already be registered in Flok. Repeated registration of the same Workflow UID for a registered repository returns the original run ID.',
           requestBody: requestBody('CreateRunRequest', {
             workflowType: 'initial-release',
             repository: 'flok-ai/platform-services',

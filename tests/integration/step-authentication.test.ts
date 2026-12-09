@@ -60,7 +60,7 @@ test('verified pod roles create steps and enforce plan access', async () => {
   const workflowUid = randomUUID()
   await createRun(connection.db, workflowUid, {
     workflowType: 'initial-release',
-    repository: 'flok-ai/platform-services',
+    repository: 'flok-ai/infrastructure',
     issueNumber: 69,
     stepModels: {},
   })
@@ -93,7 +93,7 @@ test('a second pod with the same role cannot access the first pod’s transcript
   const workflowUid = randomUUID()
   await createRun(connection.db, workflowUid, {
     workflowType: 'initial-release',
-    repository: 'flok-ai/platform-services',
+    repository: 'flok-ai/infrastructure',
     issueNumber: 56,
     stepModels: {},
   })

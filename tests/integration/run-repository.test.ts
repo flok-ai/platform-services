@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
+import assert from 'node:assert/strict'
 import { eq } from 'drizzle-orm'
-import { runs, steps } from '../../server/db/schema.ts'
+import { projects, repositories, runs, steps } from '../../server/db/schema.ts'
 import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
 import { findRun, listRuns } from '../../server/utils/run/read-repository.utils.ts'
 import { runDetailSchema } from '../../shared/utils/zod-schemas/run-read.schema.ts'
@@ -20,7 +21,7 @@ afterAll(async () => {
 
 const metadata = {
   workflowType: 'initial-release',
-  repository: 'flok-ai/platform-services',
+  repository: 'flok-ai/infrastructure',
   issueNumber: 69,
   stepModels: {
     planner: 'example-model',
@@ -35,12 +36,16 @@ test('registers a workflow once with the original metadata', async () => {
   expect(ids[1]).toBe(ids[0])
   expect(await createRun(db, workflowUid, {
     ...metadata,
+    repository: 'Flok-AI/Infrastructure',
     issueNumber: 1,
   })).toBe(ids[0])
   const rows = await db.select().from(runs).where(eq(runs.workflowUid, workflowUid))
   expect(rows).toEqual([
     {
-      ...metadata,
+      repositoryId: database.repositoryId,
+      issueNumber: metadata.issueNumber,
+      stepModels: metadata.stepModels,
+      workflowType: metadata.workflowType,
       id: ids[0],
       workflowUid,
       createdAt: expect.any(Date),
@@ -55,11 +60,22 @@ test('registers a workflow once with the original metadata', async () => {
   ])
 })
 
+test('does not register an unknown repository', async () => {
+  const workflowUid = randomUUID()
+  const { db } = connection
+  expect(await createRun(db, workflowUid, {
+    ...metadata,
+    repository: 'flok-ai/unmapped',
+  })).toBeUndefined()
+  expect(await db.select().from(runs).where(eq(runs.workflowUid, workflowUid))).toEqual([])
+})
+
 test('a second pod of the same role gets a distinct record and the same plan binding', async () => {
   const db = connection.db
   const workflowUid = randomUUID()
   expect(await findOrCreateStep(db, workflowUid, 'unregistered', 'coder')).toBeUndefined()
   const runId = await createRun(db, workflowUid, metadata)
+  assert.ok(runId)
   const planner = await findOrCreateStep(db, workflowUid, 'planner-node', 'planner')
   expect(planner?.step.runId).toBe(runId)
   const [coder, repeated] = await Promise.all([findOrCreateStep(db, workflowUid, 'coder-node', 'coder'), findOrCreateStep(db, workflowUid, 'coder-node', 'coder')])
@@ -77,6 +93,7 @@ test('keeps the first report and adds each stored, rounded step cost exactly onc
   const db = connection.db
   const workflowUid = randomUUID()
   const runId = await createRun(db, workflowUid, metadata)
+  assert.ok(runId)
   const first = (await findOrCreateStep(db, workflowUid, 'coder-1', 'coder'))!.step
   const second = (await findOrCreateStep(db, workflowUid, 'coder-2', 'coder'))!.step
   const report = {
@@ -136,6 +153,7 @@ test('stores a report with no cost for an unlisted model', async () => {
   const db = connection.db
   const workflowUid = randomUUID()
   const runId = await createRun(db, workflowUid, metadata)
+  assert.ok(runId)
   const { id } = (await findOrCreateStep(db, workflowUid, 'reviewer', 'reviewer'))!.step
   expect(await recordStepReport(db, runId, id, 'unlisted', {
     startedAt: '2026-11-30T10:00:00Z',
@@ -159,6 +177,7 @@ test('records one concurrent report and uses the earliest finished step with a c
   const db = connection.db
   const workflowUid = randomUUID()
   const runId = await createRun(db, workflowUid, metadata)
+  assert.ok(runId)
   const first = (await findOrCreateStep(db, workflowUid, 'first', 'planner'))!.step
   const later = (await findOrCreateStep(db, workflowUid, 'later', 'coder'))!.step
   const report = {
@@ -212,6 +231,7 @@ test('records one concurrent report and uses the earliest finished step with a c
 test.each([['Succeeded', null], ['Error', 'unclassified']] as const)('stores %s with empty failures and no failed step', async (status, cause) => {
   const db = connection.db
   const runId = await createRun(db, randomUUID(), metadata)
+  assert.ok(runId)
   await expect(recordRunReport(db, runId, {
     status,
     durationSeconds: 0,
@@ -235,11 +255,13 @@ test('reads summaries and the selected run’s steps without internal fields', a
   await db.insert(runs).values([
     {
       id: olderId,
+      repositoryId: database.repositoryId,
       createdAt: new Date('2026-01-01T00:00:00Z'),
     },
     {
       id: newerId,
-      ...metadata,
+      repositoryId: database.repositoryId,
+      issueNumber: metadata.issueNumber,
       createdAt: new Date('2026-01-02T00:00:00Z'),
       status: 'Failed',
       durationSeconds: '12.3',
@@ -277,6 +299,9 @@ test('reads summaries and the selected run’s steps without internal fields', a
   expect(summaries[0]).toEqual({
     id: newerId,
     repository: metadata.repository,
+    repositoryId: database.repositoryId,
+    projectId: expect.any(String),
+    projectName: 'Flok',
     issueNumber: metadata.issueNumber,
     prUrl: null,
     status: 'Failed',
@@ -326,9 +351,42 @@ test('reads summaries and the selected run’s steps without internal fields', a
   expect(runDetailSchema.safeParse(detail).success).toBe(true)
   expect(await findRun(db, randomUUID())).toBeUndefined()
   const noStepsId = randomUUID()
-  await db.insert(runs).values({ id: noStepsId })
+  await db.insert(runs).values({
+    id: noStepsId,
+    repositoryId: database.repositoryId,
+  })
   expect(await findRun(db, noStepsId)).toMatchObject({
     id: noStepsId,
     steps: [],
   })
+})
+
+test('run reads follow the current project when a repository moves', async () => {
+  const { db } = connection
+  const [original] = await db.select().from(repositories).where(eq(repositories.id, database.repositoryId))
+  const [target] = await db.select().from(projects).where(eq(projects.name, 'AKS Architect'))
+  assert.ok(original && target)
+
+  const runId = await createRun(db, randomUUID(), metadata)
+  assert.ok(runId)
+  const [before] = await db.select().from(runs).where(eq(runs.id, runId))
+  await db.update(repositories).set({
+    projectId: target.id,
+    updatedAt: new Date(),
+  }).where(eq(repositories.id, original.id))
+  try {
+    const membership = {
+      repositoryId: original.id,
+      projectId: target.id,
+      projectName: target.name,
+    }
+    expect(await findRun(db, runId)).toMatchObject(membership)
+    expect((await listRuns(db)).find(run => run.id === runId)).toMatchObject(membership)
+    expect((await db.select().from(runs).where(eq(runs.id, runId)))[0]).toEqual(before)
+  } finally {
+    await db.update(repositories).set({
+      projectId: original.projectId,
+      updatedAt: new Date(),
+    }).where(eq(repositories.id, original.id))
+  }
 })

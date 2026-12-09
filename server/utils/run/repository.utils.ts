@@ -8,20 +8,28 @@ import type { CreateRunRequest, RunReportRequest, StepRole } from '../../../shar
 import type { StepFailureCause, StepReportRequest } from '../../../shared/utils/zod-schemas/step-report.schema.ts'
 import { estimateStepCost } from './model-prices.utils.ts'
 import type { Database } from '../../db/connection.ts'
-import { runs, steps } from '../../db/schema.ts'
+import { repositories, runs, steps } from '../../db/schema.ts'
 
 /**
  * Register the Workflow once, keeping its original metadata on repeat calls.
  * @param db - Application client or isolated test database.
  * @param workflowUid - UID from the authenticated foreman pod's owner reference.
  * @param metadata - Validated registration payload.
- * @returns The stored run ID.
+ * @returns The stored run ID, or undefined when the repository is unregistered.
  */
-export async function createRun(db: Database, workflowUid: string, metadata: CreateRunRequest): Promise<string> {
+export async function createRun(db: Database, workflowUid: string, metadata: CreateRunRequest): Promise<string | undefined> {
+  const { repository, ...fields } = metadata
+  const [registered] = await db.select({ id: repositories.id }).from(repositories)
+    .where(sql`lower(${repositories.fullName}) = lower(${repository})`)
+  if (!registered) {
+    return undefined
+  }
+
   const [created] = await db.insert(runs).values({
     id: randomUUID(),
     workflowUid,
-    ...metadata,
+    ...fields,
+    repositoryId: registered.id,
   })
     .onConflictDoNothing({ target: runs.workflowUid }).returning({ id: runs.id })
   if (created) {
@@ -132,8 +140,8 @@ export async function recordStepReport(
 export async function findRunForReport(db: Database, workflowUid: string) {
   const [run] = await db.select({
     id: runs.id,
-    repository: runs.repository,
-  }).from(runs).where(eq(runs.workflowUid, workflowUid))
+    repository: repositories.fullName,
+  }).from(runs).innerJoin(repositories, eq(repositories.id, runs.repositoryId)).where(eq(runs.workflowUid, workflowUid))
   return run
 }
 

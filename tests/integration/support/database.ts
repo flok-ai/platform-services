@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
+import { eq } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { createDatabase } from '../../../server/db/connection.ts'
-import { runs, steps } from '../../../server/db/schema.ts'
+import { repositories, runs, steps } from '../../../server/db/schema.ts'
 import { workflowRecords } from '../../support/artifact-fixtures.ts'
 
 // Defaults match compose.yaml (`npm run db:up`). Override for another disposable server.
@@ -33,11 +34,17 @@ export async function createTestDatabase() {
   const connect = () => createDatabase(connectionString)
   const { db, pool } = connect()
   await migrate(db, { migrationsFolder })
-  await db.insert(runs).values(workflowRecords.runs)
+  const [repository] = await db.select({ id: repositories.id }).from(repositories)
+    .where(eq(repositories.fullName, 'flok-ai/infrastructure'))
+  await db.insert(runs).values(workflowRecords.runs.map(run => ({
+    ...run,
+    repositoryId: repository!.id,
+  })))
   await db.insert(steps).values(workflowRecords.steps)
   await pool.end()
   return {
     connect,
+    repositoryId: repository!.id,
     migrate: (database: ReturnType<typeof connect>['db']) => migrate(database, { migrationsFolder }),
     drop: () => admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`),
   }

@@ -74,6 +74,14 @@ test('foreman registers its own Workflow and receives only the run ID', async ()
   expect(event.node.res.statusCode).toBe(201)
 })
 
+test('foreman receives a registration error for an unmapped repository', async () => {
+  vi.mocked(createRun).mockResolvedValue(undefined)
+  await expect(registerRun(eventFor(payload))).rejects.toMatchObject({
+    statusCode: 400,
+    message: 'Repository is not registered',
+  })
+})
+
 test.each([
   'planner',
   'coder',

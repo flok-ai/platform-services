@@ -20,13 +20,16 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 <template>
   <div class="space-y-6">
     <div>
+      <p class="mb-1 text-sm text-muted-foreground">
+        {{ run.projectName }}
+      </p>
       <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <h1 class="text-xl font-semibold wrap-anywhere sm:text-2xl">
-          {{ run.repository ?? 'Run details' }}
+          {{ run.repository }}
         </h1>
         <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm">
           <a
-            v-if="run.repository && run.issueNumber !== null"
+            v-if="run.issueNumber !== null"
             :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
             class="inline-flex items-center gap-1 text-primary underline underline-offset-2"
           >

@@ -20,6 +20,9 @@ const runId = '10000000-0000-4000-8000-000000000001'
 const summary = {
   id: runId,
   repository: 'flok-ai/platform-services',
+  repositoryId: '30000000-0000-4000-8000-000000000001',
+  projectId: '40000000-0000-4000-8000-000000000001',
+  projectName: 'Flok',
   issueNumber: 83,
   prUrl: null,
   status: null,
