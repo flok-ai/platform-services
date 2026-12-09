@@ -22,6 +22,20 @@ For frontend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 - Choose one hydration-aware entry point for the initial read. Use `useFetch` or `useAsyncData` when Nuxt owns the returned data. Include the resource identity and relevant filters in the key. Use `callOnce` to populate Pinia when the page reads the result from the store. A later selection change calls the cache-aware action for the new selection.
 - Call store actions directly from user event handlers. Run browser-only work on the client and use `<ClientOnly>` for content that requires browser APIs to render.
 
+### Nuxt async data or a Pinia store
+
+| | `useAsyncData` / `useFetch` | `callOnce` + store action |
+| --- | --- | --- |
+| Owns the data | Nuxt, in the payload | Pinia store |
+| SSR hydration | Built in; no double fetch | Pinia state hydrates; `callOnce` guards the first load |
+| Loading, error, refresh | Built in as `status`, `error`, `refresh` | Written in the store, including stale-response guards |
+| Sharing | Only components using the same key | One cache shared by every component, with freshness and in-flight dedupe |
+| Writes | Invalidate manually, for example with `refreshNuxtData` | Update the cache or restore a rollback snapshot |
+| Session change | Clear it yourself | One store watcher clears it |
+| Cost | Little code | More code and more race conditions to own |
+
+Rule of thumb: data read in one place and not reused, such as a transcript panel or a one-off widget, uses `useAsyncData`. Data several components read or that writes change, such as runs, which the list, detail and breadcrumbs share, uses a store populated through `callOnce`. Do not mix both for one read.
+
 ## Pinia, forms, and API boundaries
 
 - Pinia stores own one domain's state, API calls, validation, loading, and errors. Import stores explicitly and coordinate domains in pages/composables, not between stores.
