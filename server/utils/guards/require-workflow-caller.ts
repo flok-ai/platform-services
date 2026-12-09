@@ -15,6 +15,8 @@ export interface WorkflowCaller {
   workflowUid: string
   nodeId?: string
   model: string | null
+  agentImage: string | null
+  imageId: string | null
 }
 
 /**
@@ -69,6 +71,8 @@ export async function requireWorkflowCaller(event: H3Event): Promise<WorkflowCal
       workflowUid: pod.workflowUid,
       nodeId: pod.annotations['workflows.argoproj.io/node-id'],
       model: pod.annotations['flok-ai.com/model']?.trim() || null,
+      agentImage: pod.annotations['flok-ai.com/agent-image']?.trim() || null,
+      imageId: pod.imageId,
     }
   } catch (error) {
     if (error instanceof KubernetesDependencyError) {

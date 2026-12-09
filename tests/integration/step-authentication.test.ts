@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import type { H3Event } from 'h3'
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { Socket } from 'node:net'
+import { createEvent } from 'h3'
+import reportStep from '#server/api/steps/report.post.ts'
+import { findRun } from '../../server/utils/run/read-repository.utils.ts'
 import type { Database } from '../../server/db/connection.ts'
 import { createRun } from '../../server/utils/run/repository.utils.ts'
 import { requireAuthentication } from '../../server/utils/guards/require-authentication.ts'
@@ -32,7 +36,10 @@ afterAll(async () => {
   await connection?.pool.end()
   await database?.drop()
 })
-function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, nodeId: string = role) {
+function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, nodeId: string = role, body?: object, image?: {
+  agentImage: string
+  imageId: string
+}) {
   adapters.tokenValidator.mockResolvedValue({
     authenticated: true,
     audienceMatches: true,
@@ -48,12 +55,22 @@ function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, n
     annotations: {
       'workflows.argoproj.io/node-id': nodeId,
       'flok-ai.com/model': 'openai/gpt-5.2-codex',
+      ...(image ? { 'flok-ai.com/agent-image': image.agentImage } : {}),
     },
+    imageId: image?.imageId ?? null,
   })
-  return {
-    node: { req: { headers: { authorization: 'Bearer projected-token' } } },
-    context: {},
-  } as unknown as H3Event
+  const request = new IncomingMessage(new Socket())
+  request.headers.authorization = 'Bearer projected-token'
+  if (body) {
+    request.method = 'POST'
+    request.url = '/api/steps/report'
+    const json = Buffer.from(JSON.stringify(body))
+    request.headers['content-type'] = 'application/json'
+    request.headers['content-length'] = String(json.length)
+    request.push(json)
+    request.push(null)
+  }
+  return createEvent(request, new ServerResponse(request))
 }
 
 test('verified pod roles create steps and enforce plan access', async () => {
@@ -116,4 +133,54 @@ test('a second pod with the same role cannot access the first pod’s transcript
   expect(otherPod.context.step!.stepId).not.toBe(step.stepId)
   await expect(requireArtifactAccess(otherPod, record.id, () => 'update')).rejects.toMatchObject({ statusCode: 404 })
   await expect(requireArtifactAccess(otherPod, record.id, () => 'read')).rejects.toMatchObject({ statusCode: 404 })
+})
+
+test('stores provenance from the foreman and the first verified pod report', async () => {
+  const workflowUid = randomUUID()
+  const provenance = {
+    workflowsVersion: 'v0.3.1-2-g1a2b3c4',
+    stepTurnCaps: {
+      'coder': 150,
+      'coder-fix': 100,
+    },
+  }
+  const runId = (await createRun(connection.db, workflowUid, {
+    workflowType: 'initial-release',
+    repository: 'flok-ai/infrastructure',
+    issueNumber: 110,
+    stepModels: {},
+    ...provenance,
+  }))!
+  const image = {
+    agentImage: 'agent-base:v0.4.0',
+    imageId: 'registry/agent-base@sha256:0123456789abcdef',
+  }
+  const report = {
+    startedAt: '2026-11-30T10:00:00Z',
+    finishedAt: '2026-11-30T10:01:00Z',
+    exitCode: 0,
+    usage: null,
+  }
+  await reportStep(eventFor('coder', workflowUid, 'coder-with-image', report, image))
+  await expect(reportStep(eventFor('coder', workflowUid, 'coder-with-image', report)))
+    .rejects.toMatchObject({ statusCode: 409 })
+  await reportStep(eventFor('reviewer', workflowUid, 'reviewer-without-image', {
+    ...report,
+    startedAt: report.finishedAt,
+  }))
+
+  expect(await findRun(connection.db, runId)).toMatchObject({
+    ...provenance,
+    steps: [
+      {
+        role: 'coder',
+        ...image,
+      },
+      {
+        role: 'reviewer',
+        agentImage: null,
+        imageId: null,
+      },
+    ],
+  })
 })

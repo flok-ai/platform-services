@@ -4,7 +4,7 @@ import pg from 'pg'
 import { eq } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { createDatabase } from '../../../server/db/connection.ts'
-import { repositories, runs, steps } from '../../../server/db/schema.ts'
+import { repositories } from '../../../server/db/schema.ts'
 import { workflowRecords } from '../../support/artifact-fixtures.ts'
 
 // Defaults match compose.yaml (`npm run db:up`). Override for another disposable server.
@@ -37,11 +37,17 @@ export async function createTestDatabase(initialMigrationsFolder = migrationsFol
   await migrate(db, { migrationsFolder: initialMigrationsFolder })
   const [repository] = await db.select({ id: repositories.id }).from(repositories)
     .where(eq(repositories.fullName, 'flok-ai/infrastructure'))
-  await db.insert(runs).values(workflowRecords.runs.map(run => ({
-    ...run,
-    repositoryId: repository!.id,
-  })))
-  await db.insert(steps).values(workflowRecords.steps)
+  // Seed the columns shared by current and historical migration snapshots.
+  for (const run of workflowRecords.runs) {
+    await pool.query('INSERT INTO runs (id, repository_id) VALUES ($1, $2)', [run.id, repository!.id])
+  }
+  for (const step of workflowRecords.steps) {
+    await pool.query('INSERT INTO steps (id, run_id, role) VALUES ($1, $2, $3)', [
+      step.id,
+      step.runId,
+      step.role,
+    ])
+  }
   await pool.end()
   return {
     connect,

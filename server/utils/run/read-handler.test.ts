@@ -56,6 +56,8 @@ test('returns run summaries and prevents caching', async () => {
 test('returns the requested run and its steps', async () => {
   const detail = {
     ...summary,
+    workflowsVersion: 'v0.4.0',
+    stepTurnCaps: { coder: 150 },
     steps: [],
   }
   vi.mocked(findRun).mockResolvedValue(detail)

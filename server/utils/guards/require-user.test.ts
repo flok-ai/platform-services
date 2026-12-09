@@ -29,6 +29,8 @@ test.each([
       role: 'coder',
       workflowUid: 'workflow-uid',
       model: null,
+      agentImage: null,
+      imageId: null,
     },
   },
   undefined,

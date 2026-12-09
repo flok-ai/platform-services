@@ -6,11 +6,16 @@ import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 export const stepRoleSchema = z.enum(STEP_ROLES)
 export type StepRole = z.infer<typeof stepRoleSchema>
 
+export const workflowsVersionSchema = z.string().regex(/^[0-9A-Za-z][0-9A-Za-z._+-]{0,99}$/).nullable()
+export const stepTurnCapsSchema = z.record(z.string().min(1), z.int().positive()).nullable()
+
 export const createRunRequestSchema = z.strictObject({
   workflowType: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/),
   repository: z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/),
   issueNumber: z.int().positive().max(2147483647),
   stepModels: z.record(z.string().min(1), z.string().min(1)),
+  workflowsVersion: workflowsVersionSchema.optional(),
+  stepTurnCaps: stepTurnCapsSchema.optional(),
 })
 export type CreateRunRequest = z.infer<typeof createRunRequestSchema>
 

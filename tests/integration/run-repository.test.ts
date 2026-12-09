@@ -30,6 +30,12 @@ const metadata = {
   },
 }
 
+const emptyPodMetadata = {
+  model: null,
+  agentImage: null,
+  imageId: null,
+}
+
 test('registers a workflow once with the original metadata', async () => {
   const workflowUid = randomUUID()
   const db = connection.db
@@ -39,6 +45,8 @@ test('registers a workflow once with the original metadata', async () => {
     ...metadata,
     repository: 'Flok-AI/Infrastructure',
     issueNumber: 1,
+    workflowsVersion: 'v0.4.0',
+    stepTurnCaps: { coder: 100 },
   })).toBe(ids[0])
   const rows = await db.select().from(runs).where(eq(runs.workflowUid, workflowUid))
   expect(rows).toEqual([
@@ -46,6 +54,8 @@ test('registers a workflow once with the original metadata', async () => {
       repositoryId: database.repositoryId,
       issueNumber: metadata.issueNumber,
       stepModels: metadata.stepModels,
+      workflowsVersion: null,
+      stepTurnCaps: null,
       workflowType: metadata.workflowType,
       id: ids[0],
       workflowUid,
@@ -143,7 +153,7 @@ test.each<[number, StepReportRequest['stopSignal'], StepFailureCause | null]>([
   assert.ok(runId)
   const result = await findOrCreateStep(db, workflowUid, 'planner-node', 'planner')
   assert.ok(result)
-  const saved = await recordStepReport(db, runId, result.step.id, null, {
+  const saved = await recordStepReport(db, runId, result.step.id, emptyPodMetadata, {
     startedAt: '2026-12-09T07:19:13Z',
     finishedAt: '2026-12-09T07:19:50Z',
     exitCode,
@@ -171,11 +181,14 @@ test('keeps the first report and adds each stored, rounded step cost exactly onc
       cacheWriteInputTokens: null,
     },
   }
-  const model = 'openai/gpt-5.2-codex'
+  const podMetadata = {
+    ...emptyPodMetadata,
+    model: 'openai/gpt-5.2-codex',
+  }
   const results = await Promise.all([
-    recordStepReport(db, runId, first.id, model, report),
-    recordStepReport(db, runId, first.id, model, report),
-    recordStepReport(db, runId, second.id, model, {
+    recordStepReport(db, runId, first.id, podMetadata, report),
+    recordStepReport(db, runId, first.id, podMetadata, report),
+    recordStepReport(db, runId, second.id, podMetadata, {
       ...report,
       exitCode: 78,
       usage: {
@@ -195,14 +208,14 @@ test('keeps the first report and adds each stored, rounded step cost exactly onc
     costUsd: '0.000004',
     cause: 'precondition_failed',
   })
-  expect(await recordStepReport(db, runId, first.id, null, {
+  expect(await recordStepReport(db, runId, first.id, emptyPodMetadata, {
     ...report,
     exitCode: 0,
     usage: null,
   })).toBeUndefined()
   const [saved] = await db.select().from(steps).where(eq(steps.id, first.id))
   expect(saved).toMatchObject({
-    model,
+    ...podMetadata,
     reportedAt: expect.any(Date),
     inputTokens: 22,
     cacheReadInputTokens: 20,
@@ -219,7 +232,10 @@ test('stores a report with no cost for an unlisted model', async () => {
   const runId = await createRun(db, workflowUid, metadata)
   assert.ok(runId)
   const { id } = (await findOrCreateStep(db, workflowUid, 'reviewer', 'reviewer'))!.step
-  expect(await recordStepReport(db, runId, id, 'unlisted', {
+  expect(await recordStepReport(db, runId, id, {
+    ...emptyPodMetadata,
+    model: 'unlisted',
+  }, {
     startedAt: '2026-11-30T10:00:00Z',
     finishedAt: '2026-11-30T10:01:00Z',
     exitCode: 1,
@@ -250,8 +266,8 @@ test('records one concurrent report and uses the earliest finished step with a c
     exitCode: 143,
     usage: null,
   }
-  await recordStepReport(db, runId, later.id, null, report)
-  await recordStepReport(db, runId, first.id, null, {
+  await recordStepReport(db, runId, later.id, emptyPodMetadata, report)
+  await recordStepReport(db, runId, first.id, emptyPodMetadata, {
     ...report,
     finishedAt: '2026-11-30T10:01:00Z',
     exitCode: 1,
@@ -382,11 +398,15 @@ test('reads summaries and the selected run’s steps without internal fields', a
   const detail = await findRun(db, newerId)
   expect(detail).toEqual({
     ...summaries[0],
+    workflowsVersion: null,
+    stepTurnCaps: null,
     steps: [
       {
         id: finishedStepId,
         role: 'planner',
         model: 'example-model',
+        agentImage: null,
+        imageId: null,
         status: 'Failed',
         exitCode: 143,
         cause: 'timed_out',
@@ -401,6 +421,8 @@ test('reads summaries and the selected run’s steps without internal fields', a
         id: pendingStepId,
         role: 'reviewer',
         model: null,
+        agentImage: null,
+        imageId: null,
         status: null,
         exitCode: null,
         cause: null,

@@ -1,7 +1,7 @@
 import { RUN_STATUSES } from '../../enums/run-status.ts'
 import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
-import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema } from './run.schema.ts'
+import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema, stepTurnCapsSchema, workflowsVersionSchema } from './run.schema.ts'
 import { stepFailureCauseSchema } from './step-report.schema.ts'
 
 export const runParametersSchema = z.strictObject({ runId: uuidSchema })
@@ -30,6 +30,8 @@ const runStepSchema = z.strictObject({
   id: uuidSchema,
   role: stepRoleSchema,
   model: z.string().nullable(),
+  agentImage: z.string().nullable(),
+  imageId: z.string().nullable(),
   status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
   exitCode: z.int().min(0).max(255).nullable(),
   cause: stepFailureCauseSchema.nullable(),
@@ -42,7 +44,11 @@ const runStepSchema = z.strictObject({
 })
 
 export const runListSchema = z.array(runSummarySchema)
-export const runDetailSchema = runSummarySchema.extend({ steps: z.array(runStepSchema) })
+export const runDetailSchema = runSummarySchema.extend({
+  workflowsVersion: workflowsVersionSchema,
+  stepTurnCaps: stepTurnCapsSchema,
+  steps: z.array(runStepSchema),
+})
 
 export type RunSummary = z.infer<typeof runSummarySchema>
 export type RunDetail = z.infer<typeof runDetailSchema>

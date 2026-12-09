@@ -12,9 +12,13 @@ export default defineEventHandler(async (event) => {
   await requireStepContext(event)
   const report = await readArtifactBody(event, stepReportRequestSchema)
   const {
-    runId, stepId, model = null,
+    runId, stepId, model = null, agentImage = null, imageId = null,
   } = event.context.step!
-  const saved = await recordStepReport(useDB(), runId, stepId, model, report)
+  const saved = await recordStepReport(useDB(), runId, stepId, {
+    model,
+    agentImage,
+    imageId,
+  }, report)
   if (!saved) {
     throw createError({
       statusCode: 409,

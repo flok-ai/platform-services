@@ -205,11 +205,16 @@ export function buildArtifactHttpContract() {
           operationId: 'createRun',
           tags: ['Runs'],
           summary: 'Register a Workflow run',
-          description: 'Foreman only. The repository must already be registered in Flok. Repeated registration of the same Workflow UID for a registered repository returns the original run ID.',
+          description: 'Foreman only. The repository must already be registered in Flok. Workflows version and per-step turn caps are optional. Repeated registration of the same Workflow UID for a registered repository returns the original run ID.',
           requestBody: requestBody('CreateRunRequest', {
             workflowType: 'initial-release',
             repository: 'flok-ai/platform-services',
             issueNumber: 69,
+            workflowsVersion: 'v0.3.1-2-g1a2b3c4',
+            stepTurnCaps: {
+              [STEP_ROLES.PLANNER]: 60,
+              [STEP_ROLES.CODER]: 150,
+            },
             stepModels: {
               [STEP_ROLES.PLANNER]: 'example-model',
               [STEP_ROLES.CODER]: 'example-model',
@@ -242,11 +247,18 @@ export function buildArtifactHttpContract() {
           responses: {
             200: response('RunDetail', {
               ...run,
+              workflowsVersion: 'v0.3.1-2-g1a2b3c4',
+              stepTurnCaps: {
+                [STEP_ROLES.PLANNER]: 60,
+                [STEP_ROLES.CODER]: 150,
+              },
               steps: [
                 {
                   id: '20000000-0000-4000-8000-000000000001',
                   role: STEP_ROLES.PLANNER,
                   model: 'example-model',
+                  agentImage: 'agent-base:v0.4.0',
+                  imageId: 'registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
                   status: RUN_STATUSES.SUCCEEDED,
                   exitCode: 0,
                   cause: null,
@@ -326,7 +338,7 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. Model comes from the live pod annotation. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',

@@ -40,6 +40,17 @@ test('migrates historical run and step causes and rejects the old names', async 
 
       await database.migrate(db)
 
+      const runProvenance = await pool.query('SELECT workflows_version, step_turn_caps FROM runs')
+      expect(runProvenance.rows).toEqual(workflowRecords.runs.map(() => ({
+        workflows_version: null,
+        step_turn_caps: null,
+      })))
+      const stepProvenance = await pool.query('SELECT agent_image, image_id FROM steps')
+      expect(stepProvenance.rows).toEqual(workflowRecords.steps.map(() => ({
+        agent_image: null,
+        image_id: null,
+      })))
+
       for (const { table, ids } of targets) {
         for (const [index, [oldCause, newCause]] of legacy.entries()) {
           const result = await pool.query(`SELECT cause FROM ${table} WHERE id = $1`, [ids[index]])
