@@ -90,6 +90,33 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           <time :datetime="run.createdAt">{{ dateFormat.format(new Date(run.createdAt)) }}</time>
         </dd>
       </div>
+      <div class="space-y-1">
+        <dt class="text-muted-foreground">
+          Workflows version
+        </dt>
+        <dd class="font-mono wrap-anywhere">
+          {{ run.workflowsVersion ?? '—' }}
+        </dd>
+      </div>
+      <div class="col-span-2 space-y-1 sm:col-span-3">
+        <dt class="text-muted-foreground">
+          Turn caps
+        </dt>
+        <dd v-if="run.stepTurnCaps && Object.keys(run.stepTurnCaps).length">
+          <ul class="flex flex-wrap gap-x-4 gap-y-1">
+            <li
+              v-for="(cap, step) in run.stepTurnCaps"
+              :key="step"
+              class="wrap-anywhere"
+            >
+              {{ step }} {{ cap }}
+            </li>
+          </ul>
+        </dd>
+        <dd v-else>
+          {{ run.stepTurnCaps === null ? '—' : 'None configured' }}
+        </dd>
+      </div>
     </dl>
 
     <div class="space-y-3">

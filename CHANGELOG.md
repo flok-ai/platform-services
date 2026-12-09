@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Run details show the workflows version, step turn caps, declared agent image, and observed image digest when available. The run detail API returns the full observed image ID. ([#110](https://github.com/flok-ai/platform-services/issues/110))
+
 ### Changed
 
 - Step reports accept an optional Goose stop signal for exhausted credits, authentication failures, turn limits, and context limits. The step and run APIs now return `precondition_failed` and `timed_out` for the former `precondition` and `time-limit` causes. Existing records are migrated to the new names. ([#81](https://github.com/flok-ai/platform-services/issues/81))
