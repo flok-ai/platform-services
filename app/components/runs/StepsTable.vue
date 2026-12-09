@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { STEP_FAILURE_CAUSE } from '#shared/enums/step-failure-cause'
+import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
 import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
@@ -11,13 +11,13 @@ defineProps<{
 
 const tokenFormat = new Intl.NumberFormat('en-US')
 const causeLabels = {
-  [STEP_FAILURE_CAUSE.PRECONDITION_FAILED]: 'Precondition failed',
-  [STEP_FAILURE_CAUSE.TIMED_OUT]: 'Timed out',
-  [STEP_FAILURE_CAUSE.CREDITS_EXHAUSTED]: 'Credits exhausted',
-  [STEP_FAILURE_CAUSE.AUTH_FAILED]: 'Authentication failed',
-  [STEP_FAILURE_CAUSE.TURN_LIMIT_REACHED]: 'Turn limit reached',
-  [STEP_FAILURE_CAUSE.CONTEXT_EXCEEDED]: 'Context limit exceeded',
-  [STEP_FAILURE_CAUSE.UNCLASSIFIED]: 'Unclassified',
+  [STEP_FAILURE_CAUSES.PRECONDITION_FAILED]: 'Precondition failed',
+  [STEP_FAILURE_CAUSES.TIMED_OUT]: 'Timed out',
+  [STEP_FAILURE_CAUSES.CREDITS_EXHAUSTED]: 'Credits exhausted',
+  [STEP_FAILURE_CAUSES.AUTH_FAILED]: 'Authentication failed',
+  [STEP_FAILURE_CAUSES.TURN_LIMIT_REACHED]: 'Turn limit reached',
+  [STEP_FAILURE_CAUSES.CONTEXT_EXCEEDED]: 'Context limit exceeded',
+  [STEP_FAILURE_CAUSES.UNCLASSIFIED]: 'Unclassified',
 } satisfies Record<StepFailureCause, string>
 const roleTints = {
   planner: 'bg-[#bd9af5]',
