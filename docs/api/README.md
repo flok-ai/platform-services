@@ -86,12 +86,20 @@ For transcript uploads, register `{"name":"transcript","contentType":"applicatio
 
 The service returns 401 for invalid credentials, 403 for a caller without an agent step in a registered run, and 400 for an invalid body. After the first accepted report, another valid report for the same step returns 409 and leaves the step and run total unchanged.
 
-| Exit code | Response cause |
-| --- | --- |
-| 0 | `null` |
-| 78 | `precondition` |
-| 143 | `time-limit` |
-| All others | `unclassified` |
+Send an optional `stopSignal` when the Goose transcript identifies a stop reason. Omit it or send `null` when no signal is available. The only accepted signals are `credits_exhausted`, `auth_failed`, `turn_limit_reached`, and `context_exceeded`.
+
+The service uses the first matching row.
+
+| Cause | Set when | Failure of |
+| --- | --- | --- |
+| `null` | Exit code 0 | |
+| `precondition_failed` | Exit code 78 | System |
+| `timed_out` | Exit code 143 (SIGTERM from a step or workflow deadline) | Unclear (counts as agent for now) |
+| `credits_exhausted` | Matching `stopSignal` | System |
+| `auth_failed` | Matching `stopSignal` | System |
+| `turn_limit_reached` | Matching `stopSignal` | Agent |
+| `context_exceeded` | Matching `stopSignal` | Agent |
+| `unclassified` | Any remaining non-zero exit code | Unknown |
 
 The response's `costUsd` is null when model or usage is missing, or the model has no price entry. See [step reports and cost](../../README.md#step-reports-and-cost).
 

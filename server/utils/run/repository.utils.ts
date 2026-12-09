@@ -97,14 +97,14 @@ export async function recordStepReport(
   cause: StepFailureCause | null
 } | undefined> {
   // EX_CONFIG denotes a failed precondition. Argo stops timed-out pods with SIGTERM.
-  const causes: Record<number, StepFailureCause> = {
-    78: 'precondition',
-    143: 'time-limit',
+  const causes: Partial<Record<number, StepFailureCause>> = {
+    78: 'precondition_failed',
+    143: 'timed_out',
   }
   const {
-    startedAt, finishedAt, exitCode, usage,
+    startedAt, finishedAt, exitCode, usage, stopSignal,
   } = report
-  const cause = exitCode === 0 ? null : causes[exitCode] ?? 'unclassified'
+  const cause = exitCode === 0 ? null : causes[exitCode] ?? stopSignal ?? 'unclassified'
   const costUsd = estimateStepCost(model, usage)
   return db.transaction(async (tx) => {
     const [saved] = await tx.update(steps).set({

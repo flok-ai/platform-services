@@ -9,9 +9,13 @@ defineProps<{
 
 const tokenFormat = new Intl.NumberFormat('en-US')
 const causeLabels = {
-  'precondition': 'Precondition failed',
-  'time-limit': 'Time limit reached',
-  'unclassified': 'Unclassified',
+  precondition_failed: 'Precondition failed',
+  timed_out: 'Timed out',
+  credits_exhausted: 'Credits exhausted',
+  auth_failed: 'Authentication failed',
+  turn_limit_reached: 'Turn limit reached',
+  context_exceeded: 'Context limit exceeded',
+  unclassified: 'Unclassified',
 }
 const roleTints = {
   planner: 'bg-[#bd9af5]',

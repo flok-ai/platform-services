@@ -131,14 +131,14 @@ test('step reports target the authenticated pod and duplicate reports return 409
   })
   vi.mocked(recordStepReport).mockResolvedValueOnce({
     costUsd: null,
-    cause: 'time-limit',
+    cause: 'timed_out',
   }).mockResolvedValueOnce(undefined)
 
   await expect(reportStep(eventFor(report, '/api/steps/report'))).resolves.toEqual({
     stepId,
     model,
     costUsd: null,
-    cause: 'time-limit',
+    cause: 'timed_out',
   })
   await expect(reportStep(eventFor(report, '/api/steps/report'))).rejects.toMatchObject({ statusCode: 409 })
   expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, model, report)
@@ -147,6 +147,13 @@ test('step reports target the authenticated pod and duplicate reports return 409
     ...report,
     stepId: 'another-step',
   }, '/api/steps/report'))).rejects.toMatchObject({ statusCode: 400 })
+  await expect(reportStep(eventFor({
+    ...report,
+    stopSignal: 'unknown',
+  }, '/api/steps/report'))).rejects.toMatchObject({
+    statusCode: 400,
+    data: { fieldErrors: { stopSignal: expect.any(Array) } },
+  })
   expect(recordStepReport).toHaveBeenCalledTimes(2)
 })
 

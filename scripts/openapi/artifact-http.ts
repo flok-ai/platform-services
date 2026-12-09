@@ -322,11 +322,12 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. Model comes from the live pod annotation. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. Model comes from the live pod annotation. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',
-            exitCode: 0,
+            exitCode: 1,
+            stopSignal: 'turn_limit_reached',
             usage: {
               inputTokens: 12345,
               outputTokens: 2345,
@@ -339,7 +340,7 @@ export function buildArtifactHttpContract() {
               stepId: '20000000-0000-4000-8000-000000000001',
               model: 'openai/gpt-5.2-codex',
               costUsd: 0.052859,
-              cause: null,
+              cause: 'turn_limit_reached',
             }, 'Step reported'),
             ...errors(400, 401, 403, 500, 503),
             409: {

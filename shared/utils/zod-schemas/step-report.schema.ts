@@ -9,9 +9,17 @@ const usageSchema = z.strictObject({
   cacheWriteInputTokens: tokenCount,
 })
 
+const stopSignalSchema = z.enum([
+  'credits_exhausted',
+  'auth_failed',
+  'turn_limit_reached',
+  'context_exceeded',
+])
+
 export const stepFailureCauseSchema = z.enum([
-  'precondition',
-  'time-limit',
+  'precondition_failed',
+  'timed_out',
+  ...stopSignalSchema.options,
   'unclassified',
 ])
 export type StepFailureCause = z.infer<typeof stepFailureCauseSchema>
@@ -21,6 +29,7 @@ export const stepReportRequestSchema = z.strictObject({
   finishedAt: utcInstantSchema,
   exitCode: z.number().int().min(0).max(255),
   usage: usageSchema.nullable(),
+  stopSignal: stopSignalSchema.nullish(),
 }).refine(({ startedAt, finishedAt }) => {
   // Compare whole seconds first, then fractions at the same precision.
   const [start, startFraction = ''] = startedAt.slice(0, -1).split('.')
