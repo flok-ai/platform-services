@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 const apiDirectory = new URL('../../api/', import.meta.url)
-const runReadRoutes = [
+const userReadRoutes = [
+  'projects/index.get.ts',
   'runs/index.get.ts',
   'runs/[runId].get.ts',
   'runs/[runId]/steps/[stepId]/transcript.get.ts',
@@ -44,7 +45,7 @@ for (const route of routes) {
     const firstProtectedCall = afterAuthentication.search(protectedCall)
     expect(firstProtectedCall).toBeGreaterThanOrEqual(0)
     const authorization = afterAuthentication.slice(0, firstProtectedCall)
-    if (runReadRoutes.includes(route)) {
+    if (userReadRoutes.includes(route)) {
       expect(authorization).toMatch(/\brequireUser\(event\)/)
     } else if (route.startsWith('artifacts/') || route === 'steps/report.post.ts') {
       expect(authorization).toMatch(/\bawait requireStepContext\(event\)/)

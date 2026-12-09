@@ -10,6 +10,60 @@ x-step-context:
 security:
   - StepBearer: []
 paths:
+  /api/projects:
+    get:
+      operationId: listProjects
+      tags:
+        - Projects
+      summary: List projects with their repositories
+      description: Returns every project by name, each with its current repositories by full name. A project without repositories has an empty list.
+      security:
+        - UserSession: []
+      responses:
+        "200":
+          description: Projects and repositories
+          headers: &a1
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                  - no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+              example:
+                - id: 40000000-0000-4000-8000-000000000001
+                  name: Flok
+                  description: Agentic software delivery platform
+                  repositories:
+                    - id: 30000000-0000-4000-8000-000000000001
+                      fullName: flok-ai/platform-services
+                      description: null
+        "401":
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is forbidden from establishing the required role or performing the requested action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Kubernetes authentication unavailable or artifact storage not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/runs:
     get:
       operationId: listRuns
@@ -22,12 +76,7 @@ paths:
       responses:
         "200":
           description: Run summaries
-          headers: &a1
-            Cache-Control:
-              schema:
-                type: string
-                enum:
-                  - no-store
+          headers: *a1
           content:
             application/json:
               schema:
@@ -860,6 +909,44 @@ components:
       type: object
       properties: {}
       additionalProperties: {}
+    Project:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        name:
+          type: string
+        description:
+          nullable: true
+          type: string
+        repositories:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                $ref: "#/components/schemas/Uuid"
+              fullName:
+                type: string
+                pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
+              description:
+                nullable: true
+                type: string
+            required:
+              - id
+              - fullName
+              - description
+            additionalProperties: false
+      required:
+        - id
+        - name
+        - description
+        - repositories
+      additionalProperties: false
+    ProjectList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Project"
     RunSummary:
       type: object
       properties:

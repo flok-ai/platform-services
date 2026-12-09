@@ -67,6 +67,19 @@ const run = {
   createdAt: '2026-11-30T10:00:00.000Z',
 }
 
+const project = {
+  id: '40000000-0000-4000-8000-000000000001',
+  name: 'Flok',
+  description: 'Agentic software delivery platform',
+  repositories: [
+    {
+      id: '30000000-0000-4000-8000-000000000001',
+      fullName: 'flok-ai/platform-services',
+      description: null,
+    },
+  ],
+}
+
 const noStoreHeaders = {
   'Cache-Control': {
     schema: {
@@ -189,6 +202,19 @@ export function buildArtifactHttpContract() {
     },
     'security': [{ StepBearer: [] }],
     'paths': {
+      '/api/projects': {
+        get: {
+          operationId: 'listProjects',
+          tags: ['Projects'],
+          summary: 'List projects with their repositories',
+          description: 'Returns every project by name, each with its current repositories by full name. A project without repositories has an empty list.',
+          security: [{ UserSession: [] }],
+          responses: {
+            200: response('ProjectList', [project], 'Projects and repositories', noStoreHeaders),
+            ...errors(401, 403, 500, 503),
+          },
+        },
+      },
       '/api/runs': {
         get: {
           operationId: 'listRuns',
