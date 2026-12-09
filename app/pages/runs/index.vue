@@ -53,40 +53,13 @@ await callOnce('runs:list', runsStore.loadRuns, { mode: 'navigation' })
       </select>
     </label>
 
-    <div
-      v-if="failed"
-      class="flex items-center gap-3"
-    >
-      <p
-        role="alert"
-        class="text-sm text-destructive"
-      >
-        Couldn’t load runs.
-      </p>
-      <UiButton
-        variant="outline"
-        size="sm"
-        @click="runsStore.loadRuns()"
-      >
-        Retry
-      </UiButton>
-    </div>
-    <p
-      v-if="loading && !runs"
-      role="status"
-      class="text-sm text-muted-foreground"
-    >
-      Loading runs…
-    </p>
-    <RunsTable
-      v-if="filteredRuns?.length"
+    <RunsList
       :runs="filteredRuns"
+      :loading="loading"
+      :failed="failed"
+      subject="runs"
+      :empty-text="projectId ? 'No runs for this project.' : 'No runs recorded yet.'"
+      @retry="runsStore.loadRuns()"
     />
-    <p
-      v-else-if="runs && !failed"
-      class="text-sm text-muted-foreground"
-    >
-      {{ projectId ? 'No runs for this project.' : 'No runs recorded yet.' }}
-    </p>
   </section>
 </template>
