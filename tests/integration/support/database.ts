@@ -23,9 +23,10 @@ async function admin(statement: string) {
 
 /**
  * Create an isolated, migrated and seeded database for one test file, so test
- * files can run in parallel. `drop()` removes it; nothing shared is modified.
+ * files can run in parallel. An alternate initial migration folder lets a test
+ * seed historical data before applying the full migration history.
  */
-export async function createTestDatabase() {
+export async function createTestDatabase(initialMigrationsFolder = migrationsFolder) {
   const name = `artifact_test_${randomUUID().replaceAll('-', '')}`
   await admin(`CREATE DATABASE ${name}`)
   const url = new URL(adminUrl)
@@ -33,7 +34,7 @@ export async function createTestDatabase() {
   const connectionString = url.toString()
   const connect = () => createDatabase(connectionString)
   const { db, pool } = connect()
-  await migrate(db, { migrationsFolder })
+  await migrate(db, { migrationsFolder: initialMigrationsFolder })
   const [repository] = await db.select({ id: repositories.id }).from(repositories)
     .where(eq(repositories.fullName, 'flok-ai/infrastructure'))
   await db.insert(runs).values(workflowRecords.runs.map(run => ({

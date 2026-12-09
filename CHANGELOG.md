@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Step reports accept an optional Goose stop signal for exhausted credits, authentication failures, turn limits, and context limits. The step and run APIs now return `precondition_failed` and `timed_out` for the former `precondition` and `time-limit` causes. Existing records are migrated to the new names. ([#81](https://github.com/flok-ai/platform-services/issues/81))
+
 ## [0.3.1] - 2026-12-08
 
 ### Changed

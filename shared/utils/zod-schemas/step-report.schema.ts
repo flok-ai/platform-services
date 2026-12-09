@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { STEP_FAILURE_CAUSES, STOP_SIGNALS } from '../../enums/step-failure-cause.ts'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 
 const tokenCount = z.number().int().min(0).max(2147483647).nullable()
@@ -9,11 +10,9 @@ const usageSchema = z.strictObject({
   cacheWriteInputTokens: tokenCount,
 })
 
-export const stepFailureCauseSchema = z.enum([
-  'precondition',
-  'time-limit',
-  'unclassified',
-])
+const stopSignalSchema = z.enum(STOP_SIGNALS)
+
+export const stepFailureCauseSchema = z.enum(STEP_FAILURE_CAUSES)
 export type StepFailureCause = z.infer<typeof stepFailureCauseSchema>
 
 export const stepReportRequestSchema = z.strictObject({
@@ -21,6 +20,7 @@ export const stepReportRequestSchema = z.strictObject({
   finishedAt: utcInstantSchema,
   exitCode: z.number().int().min(0).max(255),
   usage: usageSchema.nullable(),
+  stopSignal: stopSignalSchema.nullish(),
 }).refine(({ startedAt, finishedAt }) => {
   // Compare whole seconds first, then fractions at the same precision.
   const [start, startFraction = ''] = startedAt.slice(0, -1).split('.')

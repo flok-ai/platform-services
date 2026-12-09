@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import { projects, repositories, runs, steps } from '../../server/db/schema.ts'
 import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
 import { findRun, listRuns } from '../../server/utils/run/read-repository.utils.ts'
+import type { StepFailureCause, StepReportRequest } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import { runDetailSchema } from '../../shared/utils/zod-schemas/run-read.schema.ts'
 import { createTestDatabase } from './support/database.ts'
 
@@ -89,6 +90,69 @@ test('a second pod of the same role gets a distinct record and the same plan bin
   expect(await findOrCreateStep(db, workflowUid, 'other-planner-node', 'planner')).toBeUndefined()
 })
 
+test.each<[number, StepReportRequest['stopSignal'], StepFailureCause | null]>([
+  [
+    0,
+    'credits_exhausted',
+    null,
+  ],
+  [
+    78,
+    'auth_failed',
+    'precondition_failed',
+  ],
+  [
+    143,
+    'turn_limit_reached',
+    'timed_out',
+  ],
+  [
+    2,
+    'credits_exhausted',
+    'credits_exhausted',
+  ],
+  [
+    1,
+    'auth_failed',
+    'auth_failed',
+  ],
+  [
+    1,
+    'turn_limit_reached',
+    'turn_limit_reached',
+  ],
+  [
+    1,
+    'context_exceeded',
+    'context_exceeded',
+  ],
+  [
+    1,
+    null,
+    'unclassified',
+  ],
+  [
+    1,
+    undefined,
+    'unclassified',
+  ],
+])('classifies step exit %i with stop signal %s as %s', async (exitCode, stopSignal, cause) => {
+  const { db } = connection
+  const workflowUid = randomUUID()
+  const runId = await createRun(db, workflowUid, metadata)
+  assert.ok(runId)
+  const result = await findOrCreateStep(db, workflowUid, 'planner-node', 'planner')
+  assert.ok(result)
+  const saved = await recordStepReport(db, runId, result.step.id, null, {
+    startedAt: '2026-12-09T07:19:13Z',
+    finishedAt: '2026-12-09T07:19:50Z',
+    exitCode,
+    usage: null,
+    ...(stopSignal === undefined ? {} : { stopSignal }),
+  })
+  expect(saved?.cause).toBe(cause)
+})
+
 test('keeps the first report and adds each stored, rounded step cost exactly once', async () => {
   const db = connection.db
   const workflowUid = randomUUID()
@@ -124,12 +188,12 @@ test('keeps the first report and adds each stored, rounded step cost exactly onc
   expect(results.slice(0, 2).filter(Boolean)).toEqual([
     {
       costUsd: '0.000007',
-      cause: 'time-limit',
+      cause: 'timed_out',
     },
   ])
   expect(results[2]).toEqual({
     costUsd: '0.000004',
-    cause: 'precondition',
+    cause: 'precondition_failed',
   })
   expect(await recordStepReport(db, runId, first.id, null, {
     ...report,
@@ -190,7 +254,8 @@ test('records one concurrent report and uses the earliest finished step with a c
   await recordStepReport(db, runId, first.id, null, {
     ...report,
     finishedAt: '2026-11-30T10:01:00Z',
-    exitCode: 78,
+    exitCode: 1,
+    stopSignal: 'turn_limit_reached',
   })
   const finalReport = {
     status: 'Failed',
@@ -201,7 +266,7 @@ test('records one concurrent report and uses the earliest finished step with a c
         displayName: 'planner',
         templateName: 'planner',
         phase: 'Failed',
-        message: 'Error (exit code 78)',
+        message: 'Error (exit code 1)',
         podName: 'planner-pod',
         finishedAt: '2026-11-30T10:01:00Z',
       },
@@ -217,7 +282,7 @@ test('records one concurrent report and uses the earliest finished step with a c
   expect(saved).toMatchObject({
     ...payload,
     durationSeconds: '734.3',
-    cause: 'precondition',
+    cause: 'turn_limit_reached',
     reportedAt: expect.any(Date),
   })
   await expect(recordRunReport(db, runId, {
@@ -283,7 +348,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
       startedAt: '2026-01-02T00:00:00Z',
       finishedAt: '2026-01-02T00:00:02.500Z',
       exitCode: 143,
-      cause: 'time-limit',
+      cause: 'timed_out',
       inputTokens: 10,
       costUsd: '0.012345',
     },
@@ -324,7 +389,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
         model: 'example-model',
         status: 'Failed',
         exitCode: 143,
-        cause: 'time-limit',
+        cause: 'timed_out',
         durationSeconds: 2.5,
         inputTokens: 10,
         outputTokens: null,

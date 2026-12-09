@@ -7,8 +7,11 @@ import { sql } from 'drizzle-orm'
 import { bigint, check, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
+import { STEP_FAILURE_CAUSES } from '../../shared/enums/step-failure-cause.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
 import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
+
+const failureCauses = sql.raw(Object.values(STEP_FAILURE_CAUSES).map(cause => `'${cause}'`).join(', '))
 
 /** A group of repositories shown together in run history. */
 export const projects = pgTable('projects', {
@@ -54,7 +57,7 @@ export const runs = pgTable('runs', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, table => [
   check('runs_status_check', sql`${table.status} IN (${sql.raw(runStatuses.map(status => `'${status}'`).join(', '))})`),
-  check('runs_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`),
+  check('runs_cause_check', sql`${table.cause} IN (${failureCauses})`),
   index('runs_repository_id_idx').on(table.repositoryId),
 ])
 
@@ -86,7 +89,7 @@ export const steps = pgTable('steps', {
   }),
 }, table => [
   check('steps_role_check', sql`${table.role} IN ('planner', 'coder', 'reviewer')`),
-  check('steps_cause_check', sql`${table.cause} IN ('precondition', 'time-limit', 'unclassified')`),
+  check('steps_cause_check', sql`${table.cause} IN (${failureCauses})`),
   unique('steps_run_node_unique').on(table.runId, table.nodeId),
   // Legacy steps have no node ID and are kept for existing artifacts.
   uniqueIndex('steps_one_planner_per_run').on(table.runId).where(sql`${table.role} = 'planner' AND ${table.nodeId} IS NOT NULL`),
