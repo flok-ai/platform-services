@@ -2,9 +2,10 @@
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { ArrowUpRight } from '@lucide/vue'
-import { formatCost, formatDuration } from '~/utils/runs'
+import { formatCost, formatDuration, orderTurnCaps } from '~/utils/runs'
 
-defineProps<{ run: RunDetail }>()
+const props = defineProps<{ run: RunDetail }>()
+const orderedTurnCaps = computed(() => orderTurnCaps(props.run.stepTurnCaps))
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
@@ -102,10 +103,10 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
         <dt class="text-muted-foreground">
           Turn caps
         </dt>
-        <dd v-if="run.stepTurnCaps && Object.keys(run.stepTurnCaps).length">
+        <dd v-if="orderedTurnCaps.length">
           <ul class="flex flex-wrap gap-x-4 gap-y-1">
             <li
-              v-for="(cap, step) in run.stepTurnCaps"
+              v-for="[step, cap] in orderedTurnCaps"
               :key="step"
               class="wrap-anywhere"
             >
