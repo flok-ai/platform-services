@@ -1,11 +1,9 @@
+import { STEP_ROLES } from '../../enums/step-role.ts'
+import { RUN_STATUSES } from '../../enums/run-status.ts'
 import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 
-export const stepRoleSchema = z.enum([
-  'planner',
-  'coder',
-  'reviewer',
-])
+export const stepRoleSchema = z.enum(STEP_ROLES)
 export type StepRole = z.infer<typeof stepRoleSchema>
 
 export const createRunRequestSchema = z.strictObject({
@@ -21,12 +19,7 @@ export const createRunResponseSchema = z.strictObject({
 })
 export type CreateRunResponse = z.infer<typeof createRunResponseSchema>
 
-export const runStatuses = [
-  'Succeeded',
-  'Failed',
-  'Error',
-] as const
-const runStatusSchema = z.enum(runStatuses)
+const runStatusSchema = z.enum(RUN_STATUSES)
 export type RunStatus = z.infer<typeof runStatusSchema>
 
 const failureText = z.string().max(2000)

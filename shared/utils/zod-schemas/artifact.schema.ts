@@ -1,3 +1,4 @@
+import { ARTIFACT_STATES } from '../../enums/artifact-state.ts'
 import { z } from 'zod'
 import {
   contentTypeSchema, descriptionSchema, detailsSchema, nameSchema, sha256Schema,
@@ -5,13 +6,8 @@ import {
 } from './common.schema.ts'
 import { uploadSasSchema } from './sas.schema.ts'
 
-// reserved: registered, no upload reported. uploaded/failed: the latest upload report.
-export const artifactStates = {
-  reserved: 'reserved',
-  uploaded: 'uploaded',
-  failed: 'failed',
-} as const
-export const artifactStateSchema = z.enum(artifactStates)
+export const artifactStateSchema = z.enum(ARTIFACT_STATES)
+export type ArtifactState = z.infer<typeof artifactStateSchema>
 const descriptiveMetadata = {
   contentType: contentTypeSchema,
   kind: nameSchema.optional(),
@@ -30,13 +26,13 @@ export const createArtifactRequestSchema = z.strictObject({
 // replaces the previous state, size, hash and details; omitted details are cleared.
 export const completeArtifactRequestSchema = z.discriminatedUnion('state', [
   z.strictObject({
-    state: z.literal(artifactStates.uploaded),
+    state: z.literal(ARTIFACT_STATES.UPLOADED),
     sizeBytes: sizeBytesSchema,
     sha256: sha256Schema,
     details: detailsSchema.optional(),
   }),
   z.strictObject({
-    state: z.literal(artifactStates.failed),
+    state: z.literal(ARTIFACT_STATES.FAILED),
     details: detailsSchema.optional(),
   }),
 ])
@@ -49,11 +45,11 @@ export const createArtifactResponseSchema = z.strictObject({
   upload: uploadSasSchema,
 })
 export const newArtifactResponseSchema = createArtifactResponseSchema.extend({
-  state: z.literal(artifactStates.reserved),
+  state: z.literal(ARTIFACT_STATES.RESERVED),
 })
 export const completeArtifactResponseSchema = z.strictObject({
   id: uuidSchema,
-  state: z.enum([artifactStates.uploaded, artifactStates.failed]),
+  state: z.enum([ARTIFACT_STATES.UPLOADED, ARTIFACT_STATES.FAILED]),
 })
 
 // updatedAt changes on every accepted write: a repeated POST or a completion report.
@@ -66,18 +62,18 @@ const publicMetadata = {
 }
 export const reservedArtifactInfoSchema = z.strictObject({
   ...publicMetadata,
-  state: z.literal(artifactStates.reserved),
+  state: z.literal(ARTIFACT_STATES.RESERVED),
 })
 export const uploadedArtifactInfoSchema = z.strictObject({
   ...publicMetadata,
-  state: z.literal(artifactStates.uploaded),
+  state: z.literal(ARTIFACT_STATES.UPLOADED),
   sizeBytes: sizeBytesSchema,
   sha256: sha256Schema,
   details: detailsSchema.optional(),
 })
 export const failedArtifactInfoSchema = z.strictObject({
   ...publicMetadata,
-  state: z.literal(artifactStates.failed),
+  state: z.literal(ARTIFACT_STATES.FAILED),
   details: detailsSchema.optional(),
 })
 export const artifactInfoSchema = z.discriminatedUnion('state', [

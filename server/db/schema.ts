@@ -3,13 +3,15 @@
  * Migrations are generated from this file (`npm run db:generate`).
  * @module
  */
+import { ARTIFACT_STATES } from '../../shared/enums/artifact-state.ts'
+import { RUN_STATUSES } from '../../shared/enums/run-status.ts'
+import { STEP_ROLES } from '../../shared/enums/step-role.ts'
 import { sql } from 'drizzle-orm'
 import { bigint, check, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { runStatuses } from '../../shared/utils/zod-schemas/run.schema.ts'
 import type { RunReportRequest, RunStatus, StepRole } from '../../shared/utils/zod-schemas/run.schema.ts'
 import { STEP_FAILURE_CAUSES } from '../../shared/enums/step-failure-cause.ts'
 import type { StepFailureCause } from '../../shared/utils/zod-schemas/step-report.schema.ts'
-import type { artifactStates } from '../../shared/utils/zod-schemas/artifact.schema.ts'
+import type { ArtifactState } from '../../shared/utils/zod-schemas/artifact.schema.ts'
 
 const failureCauses = sql.raw(Object.values(STEP_FAILURE_CAUSES).map(cause => `'${cause}'`).join(', '))
 
@@ -56,7 +58,7 @@ export const runs = pgTable('runs', {
   cause: text('cause').$type<StepFailureCause>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, table => [
-  check('runs_status_check', sql`${table.status} IN (${sql.raw(runStatuses.map(status => `'${status}'`).join(', '))})`),
+  check('runs_status_check', sql`${table.status} IN (${sql.raw(Object.values(RUN_STATUSES).map(status => `'${status}'`).join(', '))})`),
   check('runs_cause_check', sql`${table.cause} IN (${failureCauses})`),
   index('runs_repository_id_idx').on(table.repositoryId),
 ])
@@ -88,11 +90,11 @@ export const steps = pgTable('steps', {
     scale: 6,
   }),
 }, table => [
-  check('steps_role_check', sql`${table.role} IN ('planner', 'coder', 'reviewer')`),
+  check('steps_role_check', sql`${table.role} IN (${sql.raw(Object.values(STEP_ROLES).map(role => `'${role}'`).join(', '))})`),
   check('steps_cause_check', sql`${table.cause} IN (${failureCauses})`),
   unique('steps_run_node_unique').on(table.runId, table.nodeId),
   // Legacy steps have no node ID and are kept for existing artifacts.
-  uniqueIndex('steps_one_planner_per_run').on(table.runId).where(sql`${table.role} = 'planner' AND ${table.nodeId} IS NOT NULL`),
+  uniqueIndex('steps_one_planner_per_run').on(table.runId).where(sql`${table.role} = ${sql.raw(`'${STEP_ROLES.PLANNER}'`)} AND ${table.nodeId} IS NOT NULL`),
 ])
 
 /**
@@ -111,7 +113,7 @@ export const artifacts = pgTable('artifacts', {
   kind: text('kind'),
   title: text('title'),
   description: text('description'),
-  state: text('state').$type<keyof typeof artifactStates>().notNull().default('reserved'),
+  state: text('state').$type<ArtifactState>().notNull().default(ARTIFACT_STATES.RESERVED),
   sizeBytes: integer('size_bytes'),
   sha256: text('sha256'),
   details: text('details'),
@@ -120,9 +122,9 @@ export const artifacts = pgTable('artifacts', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, table => [
   unique('artifacts_producer_step_id_name_unique').on(table.producerStepId, table.name),
-  check('artifacts_state_check', sql`(${table.state} = 'reserved' AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL AND ${table.details} IS NULL)
-    OR (${table.state} = 'uploaded' AND ${table.sizeBytes} IS NOT NULL AND ${table.sha256} IS NOT NULL)
-    OR (${table.state} = 'failed' AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL)`),
+  check('artifacts_state_check', sql`(${table.state} = ${sql.raw(`'${ARTIFACT_STATES.RESERVED}'`)} AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL AND ${table.details} IS NULL)
+    OR (${table.state} = ${sql.raw(`'${ARTIFACT_STATES.UPLOADED}'`)} AND ${table.sizeBytes} IS NOT NULL AND ${table.sha256} IS NOT NULL)
+    OR (${table.state} = ${sql.raw(`'${ARTIFACT_STATES.FAILED}'`)} AND ${table.sizeBytes} IS NULL AND ${table.sha256} IS NULL)`),
 ])
 
 /** Seeded account allowed to sign in. */

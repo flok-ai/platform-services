@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { RUN_STATUSES } from '#shared/enums/run-status'
+import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
 
@@ -14,10 +16,10 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 })
 const statusVariants = {
-  Succeeded: 'secondary',
-  Failed: 'destructive',
-  Error: 'destructive',
-} as const
+  [RUN_STATUSES.SUCCEEDED]: 'secondary',
+  [RUN_STATUSES.FAILED]: 'destructive',
+  [RUN_STATUSES.ERROR]: 'destructive',
+} as const satisfies Record<RunStatus, string>
 </script>
 
 <template>

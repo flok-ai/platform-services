@@ -2,6 +2,7 @@
  * Establish server-owned artifact context for an authenticated workflow pod.
  * @module
  */
+import { STEP_ROLES } from '../../../shared/enums/step-role.ts'
 import { createError } from 'h3'
 import type { H3Event } from 'h3'
 import { useDB } from '../../db/use-db.ts'
@@ -52,8 +53,8 @@ export async function requireStepContext(event: H3Event) {
       stepId: step.id,
       role,
       model,
-      inputs: role === 'planner' ? [] : plan,
-      outputs: role === 'planner' ? plan : [],
+      inputs: role === STEP_ROLES.PLANNER ? [] : plan,
+      outputs: role === STEP_ROLES.PLANNER ? plan : [],
     },
   })
   if (!context.ok) {

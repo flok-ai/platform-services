@@ -1,3 +1,4 @@
+import { RUN_STATUSES } from '../../enums/run-status.ts'
 import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema } from './run.schema.ts'
@@ -29,7 +30,7 @@ const runStepSchema = z.strictObject({
   id: uuidSchema,
   role: stepRoleSchema,
   model: z.string().nullable(),
-  status: z.enum(['Succeeded', 'Failed']).nullable(),
+  status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
   exitCode: z.int().min(0).max(255).nullable(),
   cause: stepFailureCauseSchema.nullable(),
   durationSeconds: z.number().nonnegative().nullable(),

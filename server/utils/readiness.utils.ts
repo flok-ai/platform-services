@@ -5,6 +5,7 @@
  * without a database; `GET /readyz` supplies the real ones.
  * @module
  */
+import { READINESS_STATUSES } from '../../shared/enums/readiness-status.ts'
 import { formatUptime } from '../../shared/utils/uptime.utils.ts'
 import type { ReadinessReport } from '../../shared/utils/zod-schemas/readiness.schema.ts'
 
@@ -44,7 +45,7 @@ export async function checkReadiness(probes: ReadinessProbe[], uptimeSeconds: nu
     checks[name] = [
       {
         componentType,
-        status: result.status === 'fulfilled' ? 'pass' : 'fail',
+        status: result.status === 'fulfilled' ? READINESS_STATUSES.PASS : READINESS_STATUSES.FAIL,
         time,
       },
     ]
@@ -58,7 +59,7 @@ export async function checkReadiness(probes: ReadinessProbe[], uptimeSeconds: nu
   const ready = failures.length === 0
   const uptime = Math.ceil(uptimeSeconds)
   const body: ReadinessReport = {
-    status: ready ? 'pass' : 'fail',
+    status: ready ? READINESS_STATUSES.PASS : READINESS_STATUSES.FAIL,
     message: ready ? 'Server is up and running.' : 'Server is degraded.',
     timestamp: time,
     uptime,

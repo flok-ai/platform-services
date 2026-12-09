@@ -2,6 +2,7 @@
  * Read projections for run summaries and detail.
  * @module
  */
+import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
 import { asc, desc, eq } from 'drizzle-orm'
 import type { GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
@@ -92,7 +93,7 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       return [
         {
           ...fields,
-          status: step.exitCode === null ? null : step.exitCode === 0 ? 'Succeeded' : 'Failed',
+          status: step.exitCode === null ? null : step.exitCode === 0 ? RUN_STATUSES.SUCCEEDED : RUN_STATUSES.FAILED,
           durationSeconds: startedAt && finishedAt ? (Date.parse(finishedAt) - Date.parse(startedAt)) / 1000 : null,
           costUsd: costUsd === null ? null : Number(costUsd),
         },

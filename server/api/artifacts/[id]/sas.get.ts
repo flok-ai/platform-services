@@ -1,3 +1,4 @@
+import { ARTIFACT_STATES } from '#shared/enums/artifact-state.ts'
 import { createError, defineEventHandler } from 'h3'
 import { requireArtifactAccess } from '#server/utils/guards/require-artifact-access.ts'
 import { requireArtifactConfiguration } from '#server/utils/guards/require-artifact-configuration.ts'
@@ -16,7 +17,7 @@ export default defineEventHandler(async (event) => {
   requireArtifactConfiguration(event)
   await requireArtifactAccess(event, id, () => 'read')
   const record = event.context.artifact!
-  if (record.state !== 'uploaded') {
+  if (record.state !== ARTIFACT_STATES.UPLOADED) {
     throw createError({
       statusCode: 409,
       message: 'No successful upload has been reported',

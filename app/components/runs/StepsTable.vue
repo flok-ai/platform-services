@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { STEP_ROLES } from '#shared/enums/step-role'
+import { RUN_STATUSES } from '#shared/enums/run-status'
 import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
 import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
+import type { StepRole } from '#shared/utils/zod-schemas/run.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
 
@@ -20,10 +23,10 @@ const causeLabels = {
   [STEP_FAILURE_CAUSES.UNCLASSIFIED]: 'Unclassified',
 } satisfies Record<StepFailureCause, string>
 const roleTints = {
-  planner: 'bg-[#bd9af5]',
-  coder: 'bg-[#57d9c6]',
-  reviewer: 'bg-[#ef9dcd]',
-}
+  [STEP_ROLES.PLANNER]: 'bg-[#bd9af5]',
+  [STEP_ROLES.CODER]: 'bg-[#57d9c6]',
+  [STEP_ROLES.REVIEWER]: 'bg-[#ef9dcd]',
+} satisfies Record<StepRole, string>
 </script>
 
 <template>
@@ -82,7 +85,7 @@ const roleTints = {
             {{ step.model ?? '—' }}
           </UiTableCell>
           <UiTableCell>
-            <UiBadge :variant="step.status === null ? 'outline' : step.status === 'Succeeded' ? 'secondary' : 'destructive'">
+            <UiBadge :variant="step.status === null ? 'outline' : step.status === RUN_STATUSES.SUCCEEDED ? 'secondary' : 'destructive'">
               {{ step.status ?? 'Not reported' }}
             </UiBadge>
             <p

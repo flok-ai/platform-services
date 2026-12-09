@@ -1,7 +1,8 @@
+import { READINESS_STATUSES } from '../../enums/readiness-status.ts'
 import { z } from 'zod'
 import { utcInstantSchema } from './common.schema.ts'
 
-const readinessStatusSchema = z.enum(['pass', 'fail'])
+const readinessStatusSchema = z.enum(READINESS_STATUSES)
 const readinessCheckSchema = z.strictObject({
   componentType: z.string(),
   status: readinessStatusSchema,
