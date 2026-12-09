@@ -19,7 +19,7 @@ const pod = {
   nodeId: 'workflow-node',
   model: null,
   agentImage: null,
-  imageId: null,
+  agentImageId: null,
 } as const
 
 function eventFor(principal: RequestPrincipal | undefined) {
@@ -50,7 +50,7 @@ test('derives step and plan scope from the verified pod principal', async () => 
     role: 'coder',
     model: null,
     agentImage: null,
-    imageId: null,
+    agentImageId: null,
     inputs: [
       {
         runId,

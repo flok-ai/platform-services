@@ -30,7 +30,7 @@ test.each([
       workflowUid: 'workflow-uid',
       model: null,
       agentImage: null,
-      imageId: null,
+      agentImageId: null,
     },
   },
   undefined,

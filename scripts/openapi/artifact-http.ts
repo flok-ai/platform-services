@@ -212,12 +212,14 @@ export function buildArtifactHttpContract() {
             issueNumber: 69,
             workflowsVersion: 'v0.3.1-2-g1a2b3c4',
             stepTurnCaps: {
-              [STEP_ROLES.PLANNER]: 60,
-              [STEP_ROLES.CODER]: 150,
+              'planner': 60,
+              'coder': 150,
+              'coder-fix': 100,
             },
             stepModels: {
-              [STEP_ROLES.PLANNER]: 'example-model',
-              [STEP_ROLES.CODER]: 'example-model',
+              'planner': 'example-model',
+              'coder': 'example-model',
+              'coder-fix': 'example-model',
             },
           }),
           responses: {
@@ -249,8 +251,9 @@ export function buildArtifactHttpContract() {
               ...run,
               workflowsVersion: 'v0.3.1-2-g1a2b3c4',
               stepTurnCaps: {
-                [STEP_ROLES.PLANNER]: 60,
-                [STEP_ROLES.CODER]: 150,
+                'planner': 60,
+                'coder': 150,
+                'coder-fix': 100,
               },
               steps: [
                 {
@@ -258,7 +261,7 @@ export function buildArtifactHttpContract() {
                   role: STEP_ROLES.PLANNER,
                   model: 'example-model',
                   agentImage: 'agent-base:v0.4.0',
-                  imageId: 'registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
+                  agentImageId: 'registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
                   status: RUN_STATUSES.SUCCEEDED,
                   exitCode: 0,
                   cause: null,

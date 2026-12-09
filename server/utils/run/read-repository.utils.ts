@@ -65,7 +65,7 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       role: steps.role,
       model: steps.model,
       agentImage: steps.agentImage,
-      imageId: steps.imageId,
+      agentImageId: steps.agentImageId,
       startedAt: steps.startedAt,
       finishedAt: steps.finishedAt,
       exitCode: steps.exitCode,

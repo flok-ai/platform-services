@@ -30,7 +30,7 @@ export type PodLookup = (pod: {
   uid: string
   serviceAccount: string
   annotations: Record<string, string>
-  imageId: string | null
+  agentImageId: string | null
   workflowUid?: string
 }>
 
@@ -200,7 +200,8 @@ function parsePod(result: unknown): Pod {
     uid: result.metadata.uid,
     serviceAccount: result.spec.serviceAccountName,
     annotations,
-    imageId: mainImageId(result.status),
+    // Keep Kubernetes imageID terminology for the observed value.
+    agentImageId: mainImageId(result.status),
     workflowUid: workflowUid(result.metadata.ownerReferences),
   }
 }

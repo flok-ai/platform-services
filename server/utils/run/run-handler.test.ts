@@ -50,7 +50,7 @@ beforeEach(() => {
     role: 'foreman',
     model: null,
     agentImage: null,
-    imageId: null,
+    agentImageId: null,
     workflowUid,
   })
 })
@@ -94,7 +94,7 @@ test.each([
     role,
     model: null,
     agentImage: null,
-    imageId: null,
+    agentImageId: null,
     workflowUid,
   })
   await expect(registerRun(eventFor())).rejects.toMatchObject({ statusCode: 403 })
@@ -144,10 +144,10 @@ test.each([
 
 const stepId = '20000000-0000-4000-8000-000000000001'
 const model = 'openai/gpt-5.2-codex'
-const pod = {
+const podMetadata = {
   model,
   agentImage: 'agent-base:v0.4.0',
-  imageId: 'registry/agent-base@sha256:0123456789abcdef',
+  agentImageId: 'registry/agent-base@sha256:0123456789abcdef',
 }
 const report = {
   startedAt: '2026-11-30T10:00:00Z',
@@ -161,7 +161,7 @@ test('step reports target the authenticated pod and duplicate reports return 409
     event.context.step = {
       runId,
       stepId,
-      ...pod,
+      ...podMetadata,
       role: 'coder',
       inputs: [],
       outputs: [],
@@ -179,7 +179,7 @@ test('step reports target the authenticated pod and duplicate reports return 409
     cause: 'timed_out',
   })
   await expect(reportStep(eventFor(report, '/api/steps/report'))).rejects.toMatchObject({ statusCode: 409 })
-  expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, pod, report)
+  expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, podMetadata, report)
 
   await expect(reportStep(eventFor({
     ...report,
@@ -192,7 +192,7 @@ test('step reports target the authenticated pod and duplicate reports return 409
     statusCode: 400,
     data: { fieldErrors: { stopSignal: expect.any(Array) } },
   })
-  for (const field of ['agentImage', 'imageId']) {
+  for (const field of ['agentImage', 'agentImageId']) {
     await expect(reportStep(eventFor({
       ...report,
       [field]: 'caller-supplied-image',
@@ -224,7 +224,7 @@ test.each([
     role,
     model: null,
     agentImage: null,
-    imageId: null,
+    agentImageId: null,
     workflowUid,
   })
   await expect(reportRun(eventFor(undefined, '/api/runs/report'))).rejects.toMatchObject({ statusCode: 403 })
@@ -243,7 +243,7 @@ test('run reporting validates input and matches the repository case-insensitivel
     role: 'run-reporter',
     model: null,
     agentImage: null,
-    imageId: null,
+    agentImageId: null,
     workflowUid,
   })
   const submit = (body: object = runReport) => reportRun(eventFor(body, '/api/runs/report'))

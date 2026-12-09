@@ -31,7 +31,7 @@ const runStepSchema = z.strictObject({
   role: stepRoleSchema,
   model: z.string().nullable(),
   agentImage: z.string().nullable(),
-  imageId: z.string().nullable(),
+  agentImageId: z.string().nullable(),
   status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
   exitCode: z.int().min(0).max(255).nullable(),
   cause: stepFailureCauseSchema.nullable(),

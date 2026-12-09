@@ -89,10 +89,10 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
  * @param db - Application client or isolated test database.
  * @param runId - Authenticated pod's run.
  * @param stepId - Authenticated pod's step.
- * @param pod - Model and image metadata from the verified live pod.
- * @param pod.model - Model ID used for cost estimation.
- * @param pod.agentImage - Image declared on the pod annotation.
- * @param pod.imageId - Image ID observed for the main container.
+ * @param podMetadata - Model and image metadata from the verified live pod.
+ * @param podMetadata.model - Model ID used for cost estimation.
+ * @param podMetadata.agentImage - Image declared on the pod annotation.
+ * @param podMetadata.agentImageId - Image ID observed for the main container.
  * @param report - Validated report payload.
  * @returns The saved result, or undefined when the report loses to an earlier write.
  */
@@ -100,10 +100,10 @@ export async function recordStepReport(
   db: Database,
   runId: string,
   stepId: string,
-  pod: {
+  podMetadata: {
     model: string | null
     agentImage: string | null
-    imageId: string | null
+    agentImageId: string | null
   },
   report: StepReportRequest,
 ): Promise<{
@@ -119,12 +119,12 @@ export async function recordStepReport(
     startedAt, finishedAt, exitCode, usage, stopSignal,
   } = report
   const cause = exitCode === 0 ? null : causes[exitCode] ?? stopSignal ?? STEP_FAILURE_CAUSES.UNCLASSIFIED
-  const costUsd = estimateStepCost(pod.model, usage)
+  const costUsd = estimateStepCost(podMetadata.model, usage)
   return db.transaction(async (tx) => {
     const [saved] = await tx.update(steps).set({
-      model: pod.model,
-      agentImage: pod.agentImage,
-      imageId: pod.imageId,
+      model: podMetadata.model,
+      agentImage: podMetadata.agentImage,
+      agentImageId: podMetadata.agentImageId,
       startedAt,
       finishedAt,
       reportedAt: new Date(),

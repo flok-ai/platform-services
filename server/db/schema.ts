@@ -73,7 +73,7 @@ export const steps = pgTable('steps', {
   role: text('role').$type<StepRole>().notNull(),
   model: text('model'),
   agentImage: text('agent_image'),
-  imageId: text('image_id'),
+  agentImageId: text('agent_image_id'),
   startedAt: timestamp('started_at', {
     withTimezone: true,
     mode: 'string',

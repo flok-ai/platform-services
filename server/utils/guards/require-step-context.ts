@@ -21,7 +21,7 @@ export async function requireStepContext(event: H3Event) {
   delete event.context.step
   requirePodPrincipal(event)
   const {
-    role, workflowUid, nodeId, model, agentImage, imageId,
+    role, workflowUid, nodeId, model, agentImage, agentImageId,
   } = event.context.principal.pod
   function reject(reason: string): never {
     logSecurityEvent(event, reason)
@@ -54,7 +54,7 @@ export async function requireStepContext(event: H3Event) {
       role,
       model,
       agentImage,
-      imageId,
+      agentImageId,
       inputs: role === STEP_ROLES.PLANNER ? [] : plan,
       outputs: role === STEP_ROLES.PLANNER ? plan : [],
     },

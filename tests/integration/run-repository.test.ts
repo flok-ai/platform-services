@@ -33,7 +33,7 @@ const metadata = {
 const emptyPodMetadata = {
   model: null,
   agentImage: null,
-  imageId: null,
+  agentImageId: null,
 }
 
 test('registers a workflow once with the original metadata', async () => {
@@ -406,7 +406,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
         role: 'planner',
         model: 'example-model',
         agentImage: null,
-        imageId: null,
+        agentImageId: null,
         status: 'Failed',
         exitCode: 143,
         cause: 'timed_out',
@@ -422,7 +422,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
         role: 'reviewer',
         model: null,
         agentImage: null,
-        imageId: null,
+        agentImageId: null,
         status: null,
         exitCode: null,
         cause: null,

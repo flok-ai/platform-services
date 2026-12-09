@@ -38,7 +38,7 @@ afterAll(async () => {
 })
 function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, nodeId: string = role, body?: object, image?: {
   agentImage: string
-  imageId: string
+  agentImageId: string
 }) {
   adapters.tokenValidator.mockResolvedValue({
     authenticated: true,
@@ -57,7 +57,7 @@ function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, n
       'flok-ai.com/model': 'openai/gpt-5.2-codex',
       ...(image ? { 'flok-ai.com/agent-image': image.agentImage } : {}),
     },
-    imageId: image?.imageId ?? null,
+    agentImageId: image?.agentImageId ?? null,
   })
   const request = new IncomingMessage(new Socket())
   request.headers.authorization = 'Bearer projected-token'
@@ -153,7 +153,7 @@ test('stores provenance from the foreman and the first verified pod report', asy
   }))!
   const image = {
     agentImage: 'agent-base:v0.4.0',
-    imageId: 'registry/agent-base@sha256:0123456789abcdef',
+    agentImageId: 'registry/agent-base@sha256:0123456789abcdef',
   }
   const report = {
     startedAt: '2026-11-30T10:00:00Z',
@@ -179,7 +179,7 @@ test('stores provenance from the foreman and the first verified pod report', asy
       {
         role: 'reviewer',
         agentImage: null,
-        imageId: null,
+        agentImageId: null,
       },
     ],
   })

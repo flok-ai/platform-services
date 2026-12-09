@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- Run details show the workflows version, step turn caps, declared agent image, and observed image digest when available. The run detail API returns the full observed image ID. ([#110](https://github.com/flok-ai/platform-services/issues/110))
+- Run details show the workflows version, step turn caps, declared agent image, and shortened observed image digest when available. The run detail API returns the full observed image ID. ([#110](https://github.com/flok-ai/platform-services/issues/110))
 
 ### Changed
 

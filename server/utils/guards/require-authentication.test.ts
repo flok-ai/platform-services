@@ -36,7 +36,7 @@ const pod = {
   serviceAccount: identity.serviceAccount,
   workflowUid,
   annotations: { 'workflows.argoproj.io/node-id': 'workflow-node' },
-  imageId: null,
+  agentImageId: null,
 }
 
 function request(authorization?: string) {
@@ -108,7 +108,7 @@ test('establishes one pod principal even when a session cookie is present', asyn
       nodeId: 'workflow-node',
       model: null,
       agentImage: null,
-      imageId: null,
+      agentImageId: null,
     },
   })
   expect(event.context.step).toBeUndefined()

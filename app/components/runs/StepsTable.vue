@@ -28,9 +28,11 @@ const roleTints = {
   [STEP_ROLES.REVIEWER]: 'bg-[#ef9dcd]',
 } satisfies Record<StepRole, string>
 
-function shortImageId(imageId: string): string {
-  const digest = imageId.match(/sha256:[a-f0-9]{64}$/i)?.[0]
-  return digest ? digest.slice(0, 19) + '…' : imageId
+const digestPreviewLength = 'sha256:'.length + 12
+
+function shortDigest(agentImageId: string): string | undefined {
+  const digest = agentImageId.match(/sha256:[a-f0-9]{64}$/i)?.[0]
+  return digest ? digest.slice(0, digestPreviewLength) + '…' : undefined
 }
 </script>
 
@@ -95,11 +97,11 @@ function shortImageId(imageId: string): string {
           <UiTableCell class="max-w-56 font-mono wrap-anywhere whitespace-normal">
             <div>{{ step.agentImage ?? '—' }}</div>
             <div
-              v-if="step.imageId"
+              v-if="step.agentImageId"
               class="text-xs text-muted-foreground"
-              :title="step.imageId"
+              :title="step.agentImageId"
             >
-              {{ shortImageId(step.imageId) }}
+              {{ shortDigest(step.agentImageId) ?? '—' }}
             </div>
           </UiTableCell>
           <UiTableCell>

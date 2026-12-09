@@ -45,10 +45,10 @@ test('migrates historical run and step causes and rejects the old names', async 
         workflows_version: null,
         step_turn_caps: null,
       })))
-      const stepProvenance = await pool.query('SELECT agent_image, image_id FROM steps')
+      const stepProvenance = await pool.query('SELECT agent_image, agent_image_id FROM steps')
       expect(stepProvenance.rows).toEqual(workflowRecords.steps.map(() => ({
         agent_image: null,
-        image_id: null,
+        agent_image_id: null,
       })))
 
       for (const { table, ids } of targets) {
