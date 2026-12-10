@@ -42,11 +42,13 @@ export const useProjectsStore = defineStore('projects', () => {
 
   /**
    * Check if the project list is being fetched
+   * @returns True while a request for the list is running, including a refresh of cached data
    */
   const isLoading = computed(() => _projectsByKey.value[LIST_KEY]?.loading ?? false)
 
   /**
    * Check if the latest fetch of the project list failed
+   * @returns True after a failed fetch, until a later fetch succeeds. Cached data stays readable through `allProjects`
    */
   const hasError = computed(() => _projectsByKey.value[LIST_KEY]?.error !== undefined)
 
