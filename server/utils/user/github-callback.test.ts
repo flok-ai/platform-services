@@ -36,7 +36,7 @@ test.each([
   {
     label: 'seals only the seeded flok user',
     user: account,
-    destination: '/projects/all/runs',
+    destination: '/runs',
   },
 ])('$label', async ({ user, destination }) => {
   const profile = {

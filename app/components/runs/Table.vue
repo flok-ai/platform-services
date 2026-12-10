@@ -7,7 +7,7 @@ import { formatCost, formatDuration } from '~/utils/runs'
 defineProps<{
   runs: RunSummary[]
   hideProject?: boolean
-  projectSlug: string
+  hideRepository?: boolean
 }>()
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -37,7 +37,10 @@ const statusVariants = {
           <UiTableHead scope="col">
             Status
           </UiTableHead>
-          <UiTableHead scope="col">
+          <UiTableHead
+            v-if="!hideRepository"
+            scope="col"
+          >
             Repository
           </UiTableHead>
           <UiTableHead
@@ -76,7 +79,7 @@ const statusVariants = {
         >
           <UiTableCell>
             <NuxtLink
-              :to="`/projects/${projectSlug}/runs/${run.id}`"
+              :to="`/${run.projectSlug}/${run.repositorySlug}/runs/${run.id}`"
               :aria-label="`View run ${run.id}`"
               class="font-mono underline"
             >
@@ -88,7 +91,9 @@ const statusVariants = {
               {{ run.status ?? 'Not reported' }}
             </UiBadge>
           </UiTableCell>
-          <UiTableCell>{{ run.repository }}</UiTableCell>
+          <UiTableCell v-if="!hideRepository">
+            {{ run.repository }}
+          </UiTableCell>
           <UiTableCell v-if="!hideProject">
             {{ run.projectName }}
           </UiTableCell>

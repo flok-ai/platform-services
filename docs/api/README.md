@@ -6,7 +6,7 @@ Workflow pods authenticate using their own projected Kubernetes ServiceAccount t
 
 ## Run UI sign-in
 
-`GET /api/auth/github` starts GitHub OAuth and handles the callback. A seeded GitHub ID receives a sealed flok session and a redirect to `/projects/all/runs`. An unseeded ID goes to `/login/unauthorized`, OAuth failures return to `/login?error=github`, and a request with an authorization header receives 401. See [run UI setup and verification](../../README.md#run-ui-sign-in).
+`GET /api/auth/github` starts GitHub OAuth and handles the callback. A seeded GitHub ID receives a sealed flok session and a redirect to `/runs`. An unseeded ID goes to `/login/unauthorized`, OAuth failures return to `/login?error=github`, and a request with an authorization header receives 401. See [run UI setup and verification](../../README.md#run-ui-sign-in).
 
 ## Operations
 

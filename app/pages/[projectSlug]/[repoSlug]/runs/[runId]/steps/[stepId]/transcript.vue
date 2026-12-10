@@ -10,8 +10,12 @@ useHead({ title: 'Step transcript | Flok' })
 const route = useRoute()
 const runsStore = useRunsStore()
 const apiFetch = useApiFetch()
-const { notFound } = useProjectScope()
+const { projectSlug, repoSlug } = useRunScope()
 const runId = computed(() => String(route.params.runId))
+const run = computed(() => runsStore.getRunById(runId.value.toLowerCase()))
+// A transcript is only shown at the project and repository its run belongs to.
+const notFound = computed(() => run.value !== undefined
+  && (run.value.projectSlug !== projectSlug.value || run.value.repositorySlug !== repoSlug.value))
 const stepId = computed(() => String(route.params.stepId))
 const transcript = shallowRef<{ data: unknown }>()
 const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')

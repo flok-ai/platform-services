@@ -182,7 +182,7 @@ The readiness probe is configured in [manifests/deployment.yaml](./manifests/dep
 
 ## Run UI sign-in
 
-The signed-in application opens at `/` (Home) or `/projects/all/runs`. Both pages use the same sidebar shell. Unauthenticated visitors are redirected to `/login`.
+The signed-in application opens at `/` (Home) or `/runs`. Both pages use the same sidebar shell. Unauthenticated visitors are redirected to `/login`.
 
 The UI uses a GitHub OAuth app owned by `flok-ai`. Register `http://localhost:4000` as its homepage and `http://localhost:4000/api/auth/github` as its callback URL. The app requests no GitHub scopes.
 
@@ -208,8 +208,8 @@ Forward the service and open `http://localhost:4000/login` in a browser.
 kubectl port-forward -n platform svc/platform-services 4000:80
 ```
 
-- Sign in with the seeded account and confirm that `/projects/all/runs` opens and the row's `last_login_at` is set.
-- In a separate browser profile, sign in with an unseeded account and confirm that `/login/unauthorized` opens. Opening `/projects/all/runs` in that profile should redirect to login.
+- Sign in with the seeded account and confirm that `/runs` opens and the row's `last_login_at` is set.
+- In a separate browser profile, sign in with an unseeded account and confirm that `/login/unauthorized` opens. Opening `/runs` in that profile should redirect to login.
 
 The allowlist is checked at OAuth sign-in. Removing an account prevents future sign-ins. Its already-issued session remains valid until the cookie expires or is cleared. The run read endpoints require a signed-in user session. Workflow APIs require the caller's ServiceAccount token.
 

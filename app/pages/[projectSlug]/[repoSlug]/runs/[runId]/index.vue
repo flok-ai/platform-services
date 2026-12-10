@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useProjectsStore } from '~/stores/projects.store'
 import { useRunsStore } from '~/stores/runs.store'
 
 definePageMeta({
@@ -12,15 +11,16 @@ if (import.meta.server) {
 }
 
 const route = useRoute()
-const projectsStore = useProjectsStore()
 const runsStore = useRunsStore()
-const { slug, notFound } = useProjectScope()
+const { projectSlug, repoSlug } = useRunScope()
 const runId = computed(() => String(route.params.runId).toLowerCase())
 const run = computed(() => runsStore.getRunById(runId.value))
 const isLoading = computed(() => runsStore.isRunLoading(runId.value))
 const error = computed(() => runsStore.getRunError(runId.value))
+// A run is only shown at the project and repository it belongs to.
+const notFound = computed(() => run.value !== undefined
+  && (run.value.projectSlug !== projectSlug.value || run.value.repositorySlug !== repoSlug.value))
 
-await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
 await callOnce(`runs:detail:${runId.value}`, () => runsStore.fetchRunById(runId.value), { mode: 'navigation' })
 watch(runId, id => runsStore.fetchRunById(id))
 </script>
@@ -37,7 +37,6 @@ watch(runId, id => runsStore.fetchRunById(id))
       <RunsDetail
         v-if="run"
         :run="run"
-        :project-slug="slug"
       />
       <h1
         v-else

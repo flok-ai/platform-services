@@ -18,7 +18,7 @@ defineProps<{ projects: Project[] }>()
           class="font-semibold"
         >
           <NuxtLink
-            :to="`/projects/${project.slug}/runs`"
+            :to="`/${project.slug}/runs`"
             class="underline"
           >
             {{ project.name }}

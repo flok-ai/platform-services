@@ -54,7 +54,7 @@ Keep the surrounding page in place while data loads. Distinguish loading, empty,
 
 ### Application shell
 
-- Signed-in pages use the named `platform` layout and declare their breadcrumb in page metadata. Home is `/`, Projects is `/projects`, and runs are at `/projects/{slug|all}/runs`.
+- Signed-in pages use the named `platform` layout and declare their breadcrumb in page metadata. Home is `/`, Projects is `/projects`, and runs are at `/runs`, `/{projectSlug}/runs` and `/{projectSlug}/{repoSlug}/runs`.
 - Keep shell components in `app/components/shell/`. Read the existing GitHub profile from `useUserSession()` in the layout.
 
 ### Sign-in

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ALL_PROJECTS_SLUG } from '#shared/utils/zod-schemas/project-read.schema'
 import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '~/stores/projects.store'
 
@@ -10,22 +9,27 @@ const { allProjects } = storeToRefs(projectsStore)
 await callOnce('projects:list:switcher', projectsStore.fetchProjects, { mode: 'navigation' })
 
 const {
-  slug, isAll, project, notFound,
-} = useProjectScope()
+  projectSlug, project, notFound,
+} = useRunScope()
 const items = computed(() => [
   {
-    key: ALL_PROJECTS_SLUG,
+    key: 'all',
     label: 'All projects',
-    to: `/projects/${ALL_PROJECTS_SLUG}/runs`,
+    to: '/runs',
   },
   ...(allProjects.value ?? []).map(item => ({
     key: item.slug,
     label: item.name,
-    to: `/projects/${item.slug}/runs`,
+    to: `/${item.slug}/runs`,
   })),
 ])
 // An unknown slug is never echoed: the URL is invalid, so the label says so.
-const label = computed(() => isAll.value ? 'All projects' : project.value?.name ?? (notFound.value ? 'Not found' : 'Project'))
+const label = computed(() => {
+  if (!projectSlug.value) {
+    return 'All projects'
+  }
+  return project.value?.name ?? (notFound.value ? 'Not found' : 'Project')
+})
 </script>
 
 <template>
@@ -33,6 +37,6 @@ const label = computed(() => isAll.value ? 'All projects' : project.value?.name 
     :label="label"
     description="Switch project"
     :items="items"
-    :active-key="slug"
+    :active-key="projectSlug ?? 'all'"
   />
 </template>

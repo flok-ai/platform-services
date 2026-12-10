@@ -12,8 +12,10 @@ const links = [
   },
   {
     label: 'Runs',
-    to: '/projects/all/runs',
+    to: '/runs',
     icon: ListChecks,
+    // Runs also live under /{projectSlug}/...
+    active: () => route.path === '/runs' || route.params.projectSlug !== undefined,
   },
   {
     label: 'Projects',
@@ -45,7 +47,7 @@ const links = [
           >
             <UiSidebarMenuButton
               as-child
-              :is-active="route.path === link.to || route.path.startsWith(`${link.to}/`)"
+              :is-active="link.active ? link.active() : (route.path === link.to || route.path.startsWith(`${link.to}/`))"
               :tooltip="link.label"
             >
               <NuxtLink

@@ -4,10 +4,7 @@ import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { ArrowUpRight } from '@lucide/vue'
 import { formatCost, formatDuration, orderTurnCaps } from '~/utils/runs'
 
-const props = defineProps<{
-  run: RunDetail
-  projectSlug: string
-}>()
+const props = defineProps<{ run: RunDetail }>()
 const orderedTurnCaps = computed(() => orderTurnCaps(props.run.stepTurnCaps))
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -129,7 +126,8 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
       </h2>
       <RunsStepsTable
         v-if="run.steps.length"
-        :project-slug="projectSlug"
+        :project-slug="run.projectSlug"
+        :repository-slug="run.repositorySlug"
         :run-id="run.id"
         :steps="run.steps"
       />

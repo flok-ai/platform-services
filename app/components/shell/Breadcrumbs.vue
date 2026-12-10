@@ -6,7 +6,7 @@ type Crumb = {
   label: string
   to?: string
   technical?: boolean
-  switcher?: boolean
+  switcher?: 'project' | 'repository'
 }
 
 const route = useRoute()
@@ -18,32 +18,42 @@ const crumbs = computed<Crumb[]>(() => {
     return []
   }
   const {
-    projectSlug, runId, stepId,
+    projectSlug, repoSlug, runId, stepId,
   } = route.params
-  if (typeof projectSlug !== 'string') {
+  const projectLevel = typeof projectSlug === 'string'
+  // Run pages are /runs and every route under a project slug.
+  if (!projectLevel && route.path !== '/runs') {
     return [{ label: title }]
   }
 
-  const slug = projectSlug.toLowerCase()
-  const project: Crumb = {
-    label: 'Project',
-    switcher: true,
-  }
-  const runs: Crumb = {
-    label: 'Runs',
-    to: `/projects/${slug}/runs`,
+  const scope: Crumb[] = [
+    {
+      label: 'Project',
+      switcher: 'project',
+    },
+  ]
+  if (projectLevel) {
+    scope.push({
+      label: 'Repository',
+      switcher: 'repository',
+    })
   }
   if (typeof runId !== 'string') {
-    return [project, { label: title }]
+    return [...scope, { label: title }]
   }
 
+  const base = projectLevel && typeof repoSlug === 'string' ? `/${projectSlug}/${repoSlug}` : ''
   const run: Crumb = {
     label: runId,
     technical: true,
   }
+  const runs: Crumb = {
+    label: 'Runs',
+    to: `${base}/runs`,
+  }
   if (typeof stepId !== 'string') {
     return [
-      project,
+      ...scope,
       runs,
       run,
     ]
@@ -52,11 +62,11 @@ const crumbs = computed<Crumb[]>(() => {
   const step = runsStore.getRunById(runId.toLowerCase())?.steps
     .find(step => step.id === stepId.toLowerCase())
   return [
-    project,
+    ...scope,
     runs,
     {
       ...run,
-      to: `/projects/${slug}/runs/${encodeURIComponent(runId)}`,
+      to: `${base}/runs/${encodeURIComponent(runId)}`,
     },
     { label: 'Step' },
     {
@@ -89,7 +99,8 @@ const crumbs = computed<Crumb[]>(() => {
           class="min-w-0"
           :class="crumb.technical ? 'font-mono break-all' : 'capitalize'"
         >
-          <ProjectsSwitcher v-if="crumb.switcher" />
+          <ProjectsSwitcher v-if="crumb.switcher === 'project'" />
+          <RepositoriesSwitcher v-else-if="crumb.switcher === 'repository'" />
           <NuxtLink
             v-else-if="crumb.to"
             :to="crumb.to"

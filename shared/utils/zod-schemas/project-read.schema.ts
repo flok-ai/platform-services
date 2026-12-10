@@ -3,9 +3,8 @@ import { uuidSchema } from './common.schema.ts'
 import { repositorySlugSchema } from './repository-read.schema.ts'
 import { createRunRequestSchema } from './run.schema.ts'
 
-// URL path segment for a project. 'all' is reserved for the all-projects view.
-export const ALL_PROJECTS_SLUG = 'all'
-export const projectSlugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).refine(slug => slug !== ALL_PROJECTS_SLUG)
+// URL path segment for a project. 'all' stays rejected to match the database check.
+export const projectSlugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).refine(slug => slug !== 'all')
 
 export const projectParametersSchema = z.strictObject({ projectId: uuidSchema })
 
