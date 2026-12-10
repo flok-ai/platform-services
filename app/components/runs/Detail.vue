@@ -1,22 +1,12 @@
 <script setup lang="ts">
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatDuration, formatCostUsd, orderTurnCaps } from '~/utils/runs'
+import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
 const props = defineProps<{ run: RunDetail }>()
 const orderedTurnCaps = computed(() => orderTurnCaps(props.run.stepTurnCaps))
 const now = useStableNow('run-detail:now')
-
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZoneName: 'short',
-  hourCycle: 'h23',
-})
 </script>
 
 <template>
@@ -97,7 +87,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
               Created
             </dt>
             <dd>
-              <time :datetime="run.createdAt">{{ dateFormat.format(new Date(run.createdAt)) }}</time>
+              <time :datetime="run.createdAt">{{ formatDateTime(run.createdAt) }}</time>
             </dd>
             <dt class="text-muted-foreground">
               Workflows version
