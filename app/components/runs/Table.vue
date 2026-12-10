@@ -52,12 +52,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             scope="col"
             class="text-right"
           >
-            Duration
-          </UiTableHead>
-          <UiTableHead
-            scope="col"
-            class="text-right"
-          >
             Cost (USD)
           </UiTableHead>
           <UiTableHead scope="col">
@@ -80,7 +74,13 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             </NuxtLink>
           </UiTableCell>
           <UiTableCell>
-            <RunsStatusBadge :status="run.status" />
+            <span class="inline-flex items-baseline gap-2">
+              <RunsStatusDot :status="run.status" />
+              <span
+                v-if="run.durationSeconds !== null"
+                class="text-sm text-muted-foreground/70 tabular-nums"
+              >{{ formatDuration(run.durationSeconds) }}</span>
+            </span>
           </UiTableCell>
           <UiTableCell v-if="!hideRepository">
             {{ run.repository }}
@@ -113,9 +113,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             <template v-else>
               —
             </template>
-          </UiTableCell>
-          <UiTableCell class="text-right tabular-nums">
-            {{ run.durationSeconds === null ? '—' : formatDuration(run.durationSeconds) }}
           </UiTableCell>
           <UiTableCell class="text-right tabular-nums">
             {{ formatCost(run.costUsd) }}
