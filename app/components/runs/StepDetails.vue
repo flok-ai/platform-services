@@ -57,48 +57,17 @@ function tokens(count: number | null) {
   <div class="text-sm">
     <div class="flex flex-col gap-6 [&_section]:border-t [&_section]:pt-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
       <section>
-        <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
-          Overview
-        </h3>
-        <dl class="flex flex-col gap-2">
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-4">
           <RunsField
-            inline
             label="Step ID"
+            class="col-span-2"
           >
-            <span class="font-mono wrap-anywhere">{{ step.id }}</span>
+            <span
+              class="font-mono"
+              :title="step.id"
+            >{{ step.id.split('-')[0] }}…</span>
           </RunsField>
-          <RunsField
-            inline
-            label="Outcome"
-          >
-            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <UiBadge
-                class="px-2.5 text-xs font-medium"
-                :class="outcomeTints[step.status ?? 'none']"
-              >
-                {{ outcomeLabels[step.status ?? 'none'] }}
-              </UiBadge>
-              <span
-                v-if="step.cause"
-                class="text-muted-foreground"
-              >
-                {{ causeLabels[step.cause] }}<template v-if="step.exitCode !== null">
-                  · exit {{ step.exitCode }}
-                </template>
-              </span>
-            </span>
-          </RunsField>
-        </dl>
-      </section>
-      <section>
-        <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
-          Execution
-        </h3>
-        <dl class="flex flex-col gap-2">
-          <RunsField
-            inline
-            label="Started"
-          >
+          <RunsField label="Started">
             <time
               v-if="step.startedAt"
               :datetime="step.startedAt"
@@ -108,12 +77,32 @@ function tokens(count: number | null) {
               -
             </template>
           </RunsField>
-          <RunsField
-            inline
-            label="Duration"
-          >
+          <RunsField label="Duration">
             <span class="tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
           </RunsField>
+        </dl>
+        <div class="mt-4 flex flex-col items-start gap-2">
+          <UiBadge
+            class="px-2.5 text-xs font-medium"
+            :class="outcomeTints[step.status ?? 'none']"
+          >
+            {{ outcomeLabels[step.status ?? 'none'] }}
+          </UiBadge>
+          <p
+            v-if="step.cause"
+            class="text-muted-foreground"
+          >
+            {{ causeLabels[step.cause] }}<template v-if="step.exitCode !== null">
+              · exit {{ step.exitCode }}
+            </template>
+          </p>
+        </div>
+      </section>
+      <section>
+        <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
+          Execution
+        </h3>
+        <dl class="flex flex-col gap-2">
           <RunsField
             v-if="turnCap !== undefined"
             inline

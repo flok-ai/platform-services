@@ -20,12 +20,12 @@ defineEmits<{ close: [] }>()
     defer
   >
     <aside
-      class="sticky top-0 h-svh w-96 shrink-0 overflow-y-auto border-l bg-background p-6 xl:w-md"
+      class="sticky top-0 h-svh w-96 shrink-0 overflow-y-auto border-l bg-card xl:w-md"
       aria-label="Step details"
     >
-      <div class="mb-6 flex items-start justify-between gap-3">
-        <h2 class="text-xl font-semibold capitalize">
-          {{ step.role }}
+      <div class="flex items-center justify-between gap-3 border-b px-6 py-4">
+        <h2 class="text-base font-semibold capitalize">
+          {{ step.role }} Step
         </h2>
         <UiButton
           variant="ghost"
@@ -37,6 +37,7 @@ defineEmits<{ close: [] }>()
         </UiButton>
       </div>
       <RunsStepDetails
+        class="p-6"
         :run-id="runId"
         :project-slug="projectSlug"
         :repository-slug="repositorySlug"
