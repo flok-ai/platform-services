@@ -10,44 +10,55 @@ const now = useStableNow('run-detail:now')
 
 <template>
   <div class="space-y-8">
-    <div class="space-y-3">
-      <h1 class="text-xl font-semibold">
-        Workflow Run
-      </h1>
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <RunsStatusDot
-          :status="run.status"
-          :class="run.status !== null ? 'font-medium' : ''"
-        />
-        <RunsStageProgressIndicators
-          :steps="run.steps"
-          :pr-url="run.prUrl"
-        />
-        <span class="text-muted-foreground/80 tabular-nums">
-          {{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}
-        </span>
-        <span class="text-muted-foreground/80 tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
-        <time
-          :datetime="run.createdAt"
-          :title="run.createdAt"
-          class="text-muted-foreground/80"
-        >{{ formatRelativeTime(run.createdAt, now) }}</time>
-        <RunsIssueLink
-          v-if="run.issueNumber !== null"
-          :repository="run.repository"
-          :issue-number="run.issueNumber"
-        />
-        <RunsPullRequestLink
-          v-if="run.prUrl"
-          :pr-url="run.prUrl"
-        />
+    <div class="space-y-5">
+      <div>
+        <p class="font-mono text-xs break-all text-muted-foreground/60">
+          {{ run.id }}
+        </p>
+        <div class="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 class="text-3xl font-semibold">
+            Workflow Run
+          </h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <UiButton
+              v-if="run.issueNumber !== null"
+              as-child
+              variant="outline"
+              size="sm"
+              class="font-normal"
+            >
+              <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">Issue #{{ run.issueNumber }}</a>
+            </UiButton>
+            <UiButton
+              v-if="run.prUrl"
+              as-child
+              variant="outline"
+              size="sm"
+              class="font-normal"
+            >
+              <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
+            </UiButton>
+          </div>
+        </div>
       </div>
-      <dl class="flex flex-wrap gap-x-10 gap-y-4 pt-2 text-sm">
-        <RunsField label="Run ID">
-          <span class="font-mono wrap-anywhere">{{ run.id }}</span>
+      <dl class="flex flex-wrap gap-x-16 gap-y-4 rounded-lg border bg-card px-6 py-5 text-sm">
+        <RunsField label="Status">
+          <RunsStatusDot
+            :status="run.status"
+            class="font-semibold"
+          />
         </RunsField>
-        <RunsField label="Created">
-          <time :datetime="run.createdAt">{{ formatDateTime(run.createdAt) }}</time>
+        <RunsField label="Total duration">
+          <span class="font-semibold tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
+        </RunsField>
+        <RunsField label="Total cost">
+          <span class="font-semibold tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
+        </RunsField>
+        <RunsField label="Started">
+          <time
+            :datetime="run.createdAt"
+            :title="formatRelativeTime(run.createdAt, now)"
+          >{{ formatDateTime(run.createdAt) }}</time>
         </RunsField>
         <RunsField label="Workflows version">
           <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
