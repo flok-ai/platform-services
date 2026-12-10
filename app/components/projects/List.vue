@@ -5,8 +5,12 @@ import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
 defineProps<{ projects: Project[] }>()
 
-// Shared through payload state so server and client render the same relative times.
+// Shared through payload state so server and client render the same relative times, then
+// refreshed once mounted so a revisited page does not show times from the first visit.
 const now = useState('projects:now', () => Date.now())
+onMounted(() => {
+  now.value = Date.now()
+})
 const plural = (count: number) => `${count} ${count === 1 ? 'run' : 'runs'}`
 const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
 </script>

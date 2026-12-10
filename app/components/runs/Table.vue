@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
+import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 import { formatCost, formatDuration } from '~/utils/runs'
 
 defineProps<{
@@ -8,14 +9,11 @@ defineProps<{
   hideRepository?: boolean
 }>()
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
+// Shared through payload state so server and client render the same relative times, then
+// refreshed once mounted so a revisited page does not show times from the first visit.
+const now = useState('runs-table:now', () => Date.now())
+onMounted(() => {
+  now.value = Date.now()
 })
 </script>
 
@@ -27,11 +25,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           <UiTableHead scope="col">
             Run
           </UiTableHead>
-          <UiTableHead scope="col">
-            Status
-          </UiTableHead>
-          <UiTableHead scope="col">
-            Workflow
+          <UiTableHead
+            v-if="!hideProject"
+            scope="col"
+          >
+            Project
           </UiTableHead>
           <UiTableHead
             v-if="!hideRepository"
@@ -39,11 +37,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           >
             Repository
           </UiTableHead>
-          <UiTableHead
-            v-if="!hideProject"
-            scope="col"
-          >
-            Project
+          <UiTableHead scope="col">
+            Status
+          </UiTableHead>
+          <UiTableHead scope="col">
+            Workflow
           </UiTableHead>
           <UiTableHead scope="col">
             Issue
@@ -58,7 +56,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             Cost (USD)
           </UiTableHead>
           <UiTableHead scope="col">
-            Created (UTC)
+            Created
           </UiTableHead>
         </UiTableRow>
       </UiTableHeader>
@@ -76,6 +74,12 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
               {{ run.id.slice(0, 8) }}…
             </NuxtLink>
           </UiTableCell>
+          <UiTableCell v-if="!hideProject">
+            {{ run.projectName }}
+          </UiTableCell>
+          <UiTableCell v-if="!hideRepository">
+            {{ run.repository }}
+          </UiTableCell>
           <UiTableCell>
             <span class="inline-flex items-baseline gap-2">
               <RunsStatusDot :status="run.status" />
@@ -90,12 +94,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
               :steps="run.steps"
               :pr-url="run.prUrl"
             />
-          </UiTableCell>
-          <UiTableCell v-if="!hideRepository">
-            {{ run.repository }}
-          </UiTableCell>
-          <UiTableCell v-if="!hideProject">
-            {{ run.projectName }}
           </UiTableCell>
           <UiTableCell>
             <a
@@ -127,7 +125,10 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
             {{ formatCost(run.costUsd) }}
           </UiTableCell>
           <UiTableCell>
-            <time :datetime="run.createdAt">{{ dateFormat.format(new Date(run.createdAt)) }}</time>
+            <time
+              :datetime="run.createdAt"
+              :title="run.createdAt"
+            >{{ formatRelativeTime(run.createdAt, now) }}</time>
           </UiTableCell>
         </UiTableRow>
       </UiTableBody>

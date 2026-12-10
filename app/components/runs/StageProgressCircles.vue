@@ -24,7 +24,7 @@ const icons = {
 } as const
 const colors = {
   [WORKFLOW_STAGE_STATUSES.PENDING]: 'text-muted-foreground/40',
-  [WORKFLOW_STAGE_STATUSES.RUNNING]: 'animate-pulse text-green-500',
+  [WORKFLOW_STAGE_STATUSES.RUNNING]: 'text-green-500',
   [WORKFLOW_STAGE_STATUSES.SUCCEEDED]: 'text-green-500',
   [WORKFLOW_STAGE_STATUSES.FAILED]: 'text-red-500',
 } as const
