@@ -7,6 +7,8 @@ defineProps<{
   status: RunStatus | null
   to?: string
   linkLabel?: string
+  // Show only the dot; the status word stays available to screen readers.
+  hideLabel?: boolean
 }>()
 
 const dotColors = {
@@ -31,6 +33,9 @@ const dotColors = {
     >
       {{ status ?? 'Not reported' }}
     </NuxtLink>
-    <span v-else>{{ status ?? 'Not reported' }}</span>
+    <span
+      v-else
+      :class="hideLabel ? 'sr-only' : ''"
+    >{{ status ?? 'Not reported' }}</span>
   </span>
 </template>

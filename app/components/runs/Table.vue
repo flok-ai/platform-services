@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { GitPullRequestArrow } from '@lucide/vue'
 import {
   createPaginatedRowModel,
   createSortedRowModel,
@@ -96,12 +95,7 @@ const ariaSort = (id: string) => {
   return sorted === 'desc' ? 'descending' : undefined
 }
 
-// Shared through payload state so server and client render the same relative times, then
-// refreshed once mounted so a revisited page does not show times from the first visit.
-const now = useState('runs-table:now', () => Date.now())
-onMounted(() => {
-  now.value = Date.now()
-})
+const now = useStableNow('runs-table:now')
 </script>
 
 <template>
@@ -202,32 +196,21 @@ onMounted(() => {
             {{ run.repository }}
           </UiTableCell>
           <UiTableCell>
-            <a
+            <RunsIssueLink
               v-if="run.issueNumber !== null"
-              :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
-              :aria-label="`GitHub issue ${run.issueNumber} in ${run.repository}`"
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span><span class="mr-0.5">#</span>{{ run.issueNumber }}</span>
-            </a>
+              :repository="run.repository"
+              :issue-number="run.issueNumber"
+            />
             <span
               v-else
               class="text-muted-foreground/50"
             >-</span>
           </UiTableCell>
           <UiTableCell>
-            <a
+            <RunsPullRequestLink
               v-if="run.prUrl"
-              :href="run.prUrl"
-              :aria-label="`GitHub pull request ${run.prUrl.split('/').at(-1)}`"
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <GitPullRequestArrow
-                class="size-3.5"
-                aria-hidden="true"
-              />
-              {{ run.prUrl.split('/').at(-1) }}
-            </a>
+              :pr-url="run.prUrl"
+            />
             <span
               v-else
               class="text-muted-foreground/50"
