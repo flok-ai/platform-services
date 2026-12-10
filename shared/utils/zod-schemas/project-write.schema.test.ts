@@ -34,7 +34,7 @@ test.each([
   expect(createProjectRequestSchema.safeParse(input).success).toBe(false)
 })
 
-test.each(['flok-3fa9', 'aks-architect-0000'])('accepts the generated slug %s', (slug) => {
+test.each(['flok-3fa9', 'aks-architect-1111'])('accepts the generated slug %s', (slug) => {
   expect(generatedProjectSlugSchema.safeParse(slug).success).toBe(true)
 })
 

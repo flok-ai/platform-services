@@ -219,7 +219,7 @@ export function buildArtifactHttpContract() {
           operationId: 'createProject',
           tags: ['Projects'],
           summary: 'Create a project',
-          description: 'Any signed-in user can create a project; there is no authorization beyond authentication yet. The server generates the slug from the name plus four random characters, so callers never send one. A new project has no repositories.',
+          description: 'Any signed-in user can create a project; there is no authorization beyond authentication yet. The server generates the slug from the name plus four random look-alike-free characters, so callers never send one. A new project has no repositories.',
           security: [{ UserSession: [] }],
           requestBody: requestBody('CreateProjectRequest', {
             name: 'Flok',
