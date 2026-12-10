@@ -391,10 +391,26 @@ test('reads summaries and the selected run’s steps without internal fields', a
     durationSeconds: 12.3,
     costUsd: 0.012345,
     createdAt: '2026-01-02T00:00:00.000Z',
+    steps: [
+      {
+        role: 'planner',
+        status: 'Failed',
+      },
+      {
+        role: 'reviewer',
+        status: null,
+      },
+    ],
   })
   expect(summaries[1]).toMatchObject({
     status: null,
     durationSeconds: null,
+    steps: [
+      {
+        role: 'coder',
+        status: null,
+      },
+    ],
   })
 
   const detail = await findRun(db, newerId)
@@ -448,6 +464,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
     id: noStepsId,
     steps: [],
   })
+  expect((await listRuns(db)).find(run => run.id === noStepsId)?.steps).toEqual([])
 })
 
 test('run reads follow the current project when a repository moves', async () => {

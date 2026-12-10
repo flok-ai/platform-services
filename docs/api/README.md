@@ -60,7 +60,7 @@ Each upload report replaces the state, size, hash and details (omitted details a
 
 ## Run reads
 
-Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
+Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first. Every run summary, in the list and in detail, also carries `steps`; in the list each item is only `role` and a nullable `status` (`Succeeded`, `Failed`, or null until the step reports an exit code), in the same order, so a client can show where a run is or failed. Detail replaces it with the full step records. Clients group these into display stages themselves.
 
 Both responses include `repository` (the current GitHub `owner/repo`), `repositoryId` (Flok's repository UUID), `repositorySlug`, `projectId`, `projectSlug` and `projectName`. The slugs are the URL segments for the run's repository and its current project, so a client can link to a run without looking them up. Project membership follows the repository, so moving a repository changes the project shown for all its runs.
 

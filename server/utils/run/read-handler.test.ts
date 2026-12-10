@@ -31,6 +31,7 @@ const summary = {
   durationSeconds: null,
   costUsd: 0,
   createdAt: '2026-12-05T00:00:00.000Z',
+  steps: [],
 }
 
 function eventFor(id?: string) {

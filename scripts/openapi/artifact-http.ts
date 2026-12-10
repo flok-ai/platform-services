@@ -67,6 +67,20 @@ const run = {
   durationSeconds: 30.5,
   costUsd: 0.012345,
   createdAt: '2026-11-30T10:00:00.000Z',
+  steps: [
+    {
+      role: 'planner',
+      status: RUN_STATUSES.SUCCEEDED,
+    },
+    {
+      role: 'coder',
+      status: RUN_STATUSES.SUCCEEDED,
+    },
+    {
+      role: 'reviewer',
+      status: RUN_STATUSES.FAILED,
+    },
+  ],
 }
 
 const project = {
@@ -298,7 +312,7 @@ export function buildArtifactHttpContract() {
           operationId: 'listRuns',
           tags: ['Runs'],
           summary: 'List run summaries',
-          description: 'Returns recorded runs newest first with their repositories and current projects. Status and duration are null until a final run report is available.',
+          description: 'Returns recorded runs newest first with their repositories and current projects. Status and duration are null until a final run report is available. Each run lists its steps by role and outcome only.',
           security: [{ UserSession: [] }],
           responses: {
             200: response('RunList', [run], 'Run summaries', noStoreHeaders),

@@ -143,6 +143,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 | 2026-10-30 / explicit caller guard | Step context is established by the `requireStepContext` guard, called explicitly at the top of every guarded route, not by global middleware. Authentication (#13) will live inside the guard and construct `event.context.step`, following the tally-split-ai guard pattern. Explicit calls are intentional: each guarded route is visible, and guards are unit-tested with plain event objects plus a static check that routes call them (#19). Supersedes "trusted middleware supplies step context" wording in earlier entries. |
 | 2026-12-10 / prefix-free run URLs | Serve runs at `/runs`, `/{projectSlug}/runs`, `/{projectSlug}/{repoSlug}/runs` and below, with no redirects: a slug that does not match the run's own project and repository shows Not found. |
 | 2026-12-10 / repository run summary | `GET /api/projects` carries `runCount` and a small `lastRun` on each repository so the projects page needs one request; project totals are summed in the UI. |
+| 2026-12-10 / run step summaries | Run summaries carry each step's role and outcome only, and the UI groups them into display stages with a shared function, so there is no stage API or step store. |
 
 ## Contract review record
 

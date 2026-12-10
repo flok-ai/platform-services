@@ -13,6 +13,12 @@ export const stepParametersSchema = runParametersSchema.extend({ stepId: uuidSch
 // Goose owns the export schema, so preserve all fields and require only a JSON object.
 export const transcriptSchema = z.looseObject({})
 
+// Role and outcome only: enough to show where a run is or failed. Details are on the run itself.
+const stepSummarySchema = z.strictObject({
+  role: stepRoleSchema,
+  status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
+})
+
 export const runSummarySchema = z.strictObject({
   id: uuidSchema,
   repository: createRunRequestSchema.shape.repository,
@@ -27,6 +33,7 @@ export const runSummarySchema = z.strictObject({
   durationSeconds: z.number().nonnegative().nullable(),
   costUsd: z.number().nonnegative(),
   createdAt: utcInstantSchema,
+  steps: z.array(stepSummarySchema),
 })
 
 const tokenCount = z.int().nonnegative().nullable()

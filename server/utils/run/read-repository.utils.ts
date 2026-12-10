@@ -4,7 +4,7 @@
  */
 import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
 import { and, asc, desc, eq } from 'drizzle-orm'
-import type { GetColumnData } from 'drizzle-orm'
+import type { SQL, GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
 import { projects, repositories, runs, steps } from '../../db/schema.ts'
@@ -25,9 +25,14 @@ const runFields = {
   createdAt: runs.createdAt,
 }
 
+// A step has an outcome once it reports an exit code.
+function stepStatus(exitCode: number | null) {
+  return exitCode === null ? null : exitCode === 0 ? RUN_STATUSES.SUCCEEDED : RUN_STATUSES.FAILED
+}
+
 function toSummary(row: {
   [Field in keyof typeof runFields]: GetColumnData<(typeof runFields)[Field]>
-}): RunSummary {
+}): Omit<RunSummary, 'steps'> {
   return {
     ...row,
     durationSeconds: row.durationSeconds === null ? null : Number(row.durationSeconds),
@@ -36,27 +41,58 @@ function toSummary(row: {
   }
 }
 
+// Role and outcome of every reported step of the runs in scope, grouped by run in start order.
+async function listStepSummaries(db: Database, scope: SQL | undefined) {
+  const rows = await db.select({
+    runId: steps.runId,
+    role: steps.role,
+    exitCode: steps.exitCode,
+  }).from(steps)
+    .innerJoin(runs, eq(runs.id, steps.runId))
+    .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
+    .innerJoin(projects, eq(projects.id, repositories.projectId))
+    .where(scope)
+    .orderBy(asc(steps.startedAt), asc(steps.id))
+  const byRun = new Map<string, RunSummary['steps']>()
+  for (const {
+    runId, role, exitCode,
+  } of rows) {
+    const summaries = byRun.get(runId) ?? []
+    summaries.push({
+      role,
+      status: stepStatus(exitCode),
+    })
+    byRun.set(runId, summaries)
+  }
+  return byRun
+}
+
 /**
  * List recorded runs newest first, with stable ordering for equal creation times.
  * @param db - Application client or isolated test database.
  * @param filter - Optional scope. `projectId` keeps runs of repositories currently in that project, and `repositoryId` keeps runs of that repository.
  * @param filter.projectId
  * @param filter.repositoryId
- * @returns Run summaries, including runs that have yet to report an outcome.
+ * @returns Run summaries, including runs that have yet to report an outcome. Each carries the role and outcome of its reported steps in start order, an empty list for a run that has reported none.
  */
 export async function listRuns(db: Database, filter: {
   projectId?: string
   repositoryId?: string
 } = {}): Promise<RunSummary[]> {
+  const scope = and(
+    filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId),
+    filter.repositoryId === undefined ? undefined : eq(repositories.id, filter.repositoryId),
+  )
   const rows = await db.select(runFields).from(runs)
     .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
     .innerJoin(projects, eq(projects.id, repositories.projectId))
-    .where(and(
-      filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId),
-      filter.repositoryId === undefined ? undefined : eq(repositories.id, filter.repositoryId),
-    ))
+    .where(scope)
     .orderBy(desc(runs.createdAt), desc(runs.id))
-  return rows.map(toSummary)
+  const stepSummaries = await listStepSummaries(db, scope)
+  return rows.map(row => ({
+    ...toSummary(row),
+    steps: stepSummaries.get(row.id) ?? [],
+  }))
 }
 
 /**
@@ -116,7 +152,7 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       return [
         {
           ...fields,
-          status: step.exitCode === null ? null : step.exitCode === 0 ? RUN_STATUSES.SUCCEEDED : RUN_STATUSES.FAILED,
+          status: stepStatus(step.exitCode),
           durationSeconds: startedAt && finishedAt ? (Date.parse(finishedAt) - Date.parse(startedAt)) / 1000 : null,
           costUsd: costUsd === null ? null : Number(costUsd),
         },
