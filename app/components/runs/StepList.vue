@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
-import { STEP_ROLES } from '#shared/enums/step-role'
+import { ChevronRight, FileJson } from '@lucide/vue'
 import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
-import type { StepRole } from '#shared/utils/zod-schemas/run.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCostUsd, formatDuration } from '~/utils/runs'
 
@@ -27,11 +25,6 @@ const causeLabels = {
   [STEP_FAILURE_CAUSES.CONTEXT_EXCEEDED]: 'Context limit exceeded',
   [STEP_FAILURE_CAUSES.UNCLASSIFIED]: 'Unclassified',
 } satisfies Record<StepFailureCause, string>
-const roleTints = {
-  [STEP_ROLES.PLANNER]: 'bg-[#bd9af5]',
-  [STEP_ROLES.CODER]: 'bg-[#57d9c6]',
-  [STEP_ROLES.REVIEWER]: 'bg-[#ef9dcd]',
-} satisfies Record<StepRole, string>
 
 const openByDefault = computed(() => props.steps
   .filter(step => step.status === RUN_STATUSES.FAILED)
@@ -66,48 +59,44 @@ function tokens(count: number | null) {
         class="flex-row-reverse items-center justify-end gap-3 px-4 py-3 hover:no-underline [&[data-state=open]>svg]:rotate-90"
       >
         <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-          <span class="inline-flex items-center gap-2 font-medium capitalize">
-            <span
-              class="size-2 rounded-full"
-              :class="roleTints[step.role]"
-              aria-hidden="true"
-            />
+          <span class="w-24 text-base font-medium capitalize">
             {{ step.role }}
           </span>
-          <span class="min-w-0 font-normal text-muted-foreground wrap-anywhere">
+          <span class="min-w-0 font-normal text-muted-foreground/70 wrap-anywhere">
             {{ step.model ?? '-' }}
           </span>
-          <span class="ml-auto flex items-center gap-4 font-normal text-muted-foreground tabular-nums">
+          <span class="ml-auto flex items-center gap-3 font-normal tabular-nums">
+            <span class="w-16 text-right text-muted-foreground/70">
+              {{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}
+            </span>
             <RunsStatusDot
               :status="step.status"
               hide-label
             />
-            <span class="w-16 text-right">
-              {{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}
-            </span>
-            <span class="w-20 text-right">
-              {{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}
-            </span>
           </span>
         </span>
         <template #icon>
           <ChevronRight class="pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform duration-200" />
         </template>
       </UiAccordionTrigger>
-      <UiAccordionContent class="px-4 pt-1 pb-4 pl-11">
+      <UiAccordionContent class="border-t px-4 pt-4 pb-4 pl-11">
         <dl class="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2">
-          <template v-if="step.cause || step.status === RUN_STATUSES.FAILED">
-            <dt class="text-muted-foreground">
-              Outcome
-            </dt>
-            <dd>
-              {{ step.status }}<template v-if="step.cause">
-                · {{ causeLabels[step.cause] }}
-              </template><template v-if="step.exitCode !== null">
-                · exit {{ step.exitCode }}
-              </template>
-            </dd>
-          </template>
+          <dt class="text-muted-foreground">
+            Outcome
+          </dt>
+          <dd>
+            {{ step.status ?? 'Not reported' }}<template v-if="step.cause">
+              · {{ causeLabels[step.cause] }}
+            </template><template v-if="step.cause && step.exitCode !== null">
+              · exit {{ step.exitCode }}
+            </template>
+          </dd>
+          <dt class="text-muted-foreground">
+            Cost
+          </dt>
+          <dd class="tabular-nums">
+            {{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}
+          </dd>
           <dt class="text-muted-foreground">
             Agent image
           </dt>
@@ -151,13 +140,23 @@ function tokens(count: number | null) {
             </dl>
           </dd>
         </dl>
-        <NuxtLink
-          :to="`/${projectSlug}/${repositorySlug}/runs/${runId}/steps/${step.id}/transcript`"
-          :aria-label="`View transcript for ${step.role}`"
-          class="mt-4 inline-block text-primary underline underline-offset-2"
+        <UiButton
+          as-child
+          variant="outline"
+          size="sm"
+          class="mt-4 font-normal"
         >
-          View transcript
-        </NuxtLink>
+          <NuxtLink
+            :to="`/${projectSlug}/${repositorySlug}/runs/${runId}/steps/${step.id}/transcript`"
+            :aria-label="`View transcript for ${step.role}`"
+          >
+            <FileJson
+              class="size-3.5"
+              aria-hidden="true"
+            />
+            View transcript
+          </NuxtLink>
+        </UiButton>
       </UiAccordionContent>
     </UiAccordionItem>
   </UiAccordion>

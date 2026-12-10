@@ -85,7 +85,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
         <UiAccordionTrigger class="px-4 py-3 font-normal text-muted-foreground hover:no-underline">
           Run details
         </UiAccordionTrigger>
-        <UiAccordionContent class="px-4 pt-1 pb-4">
+        <UiAccordionContent class="border-t px-4 pt-4 pb-4">
           <dl class="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2">
             <dt class="text-muted-foreground">
               Run ID
