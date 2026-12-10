@@ -14,12 +14,13 @@ const projectsStore = useProjectsStore()
 const runsStore = useRunsStore()
 const projectId = computed(() => String(route.params.projectId).toLowerCase())
 const project = computed(() => projectsStore.getProjectById(projectId.value))
-const list = computed(() => runsStore.getProjectRuns(projectId.value))
-const notFound = computed(() => list.value?.error === 'not-found')
+const runs = computed(() => runsStore.getRunsByProjectId(projectId.value))
+const error = computed(() => runsStore.getProjectRunsError(projectId.value))
+const isLoading = computed(() => runsStore.isProjectRunsLoading(projectId.value))
 
 await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
-await callOnce(`runs:project:${projectId.value}`, () => runsStore.loadProjectRuns(projectId.value), { mode: 'navigation' })
-watch(projectId, id => runsStore.loadProjectRuns(id))
+await callOnce(`runs:project:${projectId.value}`, () => runsStore.fetchRunsByProjectId(projectId.value), { mode: 'navigation' })
+watch(projectId, id => runsStore.fetchRunsByProjectId(id))
 </script>
 
 <template>
@@ -28,7 +29,7 @@ watch(projectId, id => runsStore.loadProjectRuns(id))
       {{ project?.name ?? 'Project' }} runs
     </h1>
     <p
-      v-if="notFound"
+      v-if="error === 'not-found'"
       role="alert"
       class="text-sm text-destructive"
     >
@@ -36,13 +37,13 @@ watch(projectId, id => runsStore.loadProjectRuns(id))
     </p>
     <RunsList
       v-else
-      :runs="list?.runs"
-      :loading="list?.loading ?? true"
-      :failed="list?.error === 'failed'"
+      :runs="runs"
+      :loading="isLoading"
+      :has-error="error === 'failed'"
       subject="runs"
       empty-text="No runs for this project."
       hide-project
-      @retry="runsStore.loadProjectRuns(projectId, true)"
+      @retry="runsStore.fetchRunsByProjectId(projectId, true)"
     />
   </section>
 </template>

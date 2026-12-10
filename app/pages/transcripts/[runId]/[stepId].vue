@@ -17,7 +17,7 @@ const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
 const attempt = ref(0)
 
 if (import.meta.client) {
-  watch(runId, id => runsStore.loadRun(id.toLowerCase()), { immediate: true })
+  watch(runId, id => runsStore.fetchRunById(id.toLowerCase()), { immediate: true })
 
   watch([
     runId,

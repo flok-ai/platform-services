@@ -4,7 +4,7 @@ import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 defineProps<{
   runs?: RunSummary[] | null
   loading: boolean
-  failed: boolean
+  hasError: boolean
   emptyText: string
   subject: string
   hideProject?: boolean
@@ -15,7 +15,7 @@ defineEmits<{ retry: [] }>()
 <template>
   <div class="flex flex-col gap-4">
     <div
-      v-if="failed"
+      v-if="hasError"
       class="flex items-center gap-3"
     >
       <p
@@ -45,7 +45,7 @@ defineEmits<{ retry: [] }>()
       :hide-project="hideProject"
     />
     <p
-      v-else-if="runs && !failed"
+      v-else-if="runs && !hasError"
       class="text-sm text-muted-foreground"
     >
       {{ emptyText }}

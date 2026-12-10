@@ -13,17 +13,19 @@ if (import.meta.server) {
 const route = useRoute()
 const runsStore = useRunsStore()
 const runId = computed(() => String(route.params.runId).toLowerCase())
-const detail = computed(() => runsStore.details.get(runId.value))
+const run = computed(() => runsStore.getRunById(runId.value))
+const isLoading = computed(() => runsStore.isRunLoading(runId.value))
+const error = computed(() => runsStore.getRunError(runId.value))
 
-await callOnce(`runs:detail:${runId.value}`, () => runsStore.loadRun(runId.value), { mode: 'navigation' })
-watch(runId, id => runsStore.loadRun(id))
+await callOnce(`runs:detail:${runId.value}`, () => runsStore.fetchRunById(runId.value), { mode: 'navigation' })
+watch(runId, id => runsStore.fetchRunById(id))
 </script>
 
 <template>
   <section class="min-w-0 space-y-5 px-4 pb-6 sm:px-6">
     <RunsDetail
-      v-if="detail?.run"
-      :run="detail.run"
+      v-if="run"
+      :run="run"
     />
     <h1
       v-else
@@ -33,21 +35,21 @@ watch(runId, id => runsStore.loadRun(id))
     </h1>
 
     <p
-      v-if="detail?.loading"
+      v-if="isLoading"
       role="status"
       class="text-sm text-muted-foreground"
     >
       Loading run…
     </p>
     <p
-      v-else-if="detail?.error === 'not-found'"
+      v-else-if="error === 'not-found'"
       role="status"
       class="text-sm text-muted-foreground"
     >
       Run not found.
     </p>
     <div
-      v-else-if="detail?.error === 'failed'"
+      v-else-if="error === 'failed'"
       class="flex items-center gap-3"
     >
       <p
@@ -59,7 +61,7 @@ watch(runId, id => runsStore.loadRun(id))
       <UiButton
         variant="outline"
         size="sm"
-        @click="runsStore.loadRun(runId, true)"
+        @click="runsStore.fetchRunById(runId, true)"
       >
         Retry
       </UiButton>

@@ -11,19 +11,19 @@ useResponseHeader('Cache-Control').value = 'no-store'
 
 const runsStore = useRunsStore()
 const {
-  runs, loading, failed,
+  allRuns, isLoading, hasError,
 } = storeToRefs(runsStore)
 
 const projectId = ref('')
 const projects = computed(() => {
-  const names = new Map(runs.value?.map(run => [run.projectId, run.projectName]))
+  const names = new Map(allRuns.value?.map(run => [run.projectId, run.projectName]))
   return [...names].sort(([, first], [, second]) => first.localeCompare(second))
 })
 const filteredRuns = computed(() => projectId.value
-  ? runs.value?.filter(run => run.projectId === projectId.value)
-  : runs.value)
+  ? allRuns.value?.filter(run => run.projectId === projectId.value)
+  : allRuns.value)
 
-await callOnce('runs:list', runsStore.loadRuns, { mode: 'navigation' })
+await callOnce('runs:list', runsStore.fetchRuns, { mode: 'navigation' })
 </script>
 
 <template>
@@ -55,11 +55,11 @@ await callOnce('runs:list', runsStore.loadRuns, { mode: 'navigation' })
 
     <RunsList
       :runs="filteredRuns"
-      :loading="loading"
-      :failed="failed"
+      :loading="isLoading"
+      :has-error="hasError"
       subject="runs"
       :empty-text="projectId ? 'No runs for this project.' : 'No runs recorded yet.'"
-      @retry="runsStore.loadRuns()"
+      @retry="runsStore.fetchRuns()"
     />
   </section>
 </template>

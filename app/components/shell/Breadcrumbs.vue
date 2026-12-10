@@ -51,7 +51,7 @@ const crumbs = computed<Crumb[]>(() => {
     return [runs, run]
   }
 
-  const step = runsStore.details.get(runId.toLowerCase())?.run?.steps
+  const step = runsStore.getRunById(runId.toLowerCase())?.steps
     .find(step => step.id === stepId.toLowerCase())
   return [
     runs,
