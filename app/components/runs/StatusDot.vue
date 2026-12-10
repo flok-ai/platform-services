@@ -2,7 +2,7 @@
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 
-// Colored dot and status word. Pass `to` to make the word an underlined link.
+// Colored dot and status word, in the surrounding text color. Pass `to` to make the word an underlined link.
 defineProps<{
   status: RunStatus | null
   to?: string
@@ -27,13 +27,10 @@ const dotColors = {
       v-if="to"
       :to="to"
       :aria-label="linkLabel"
-      class="text-foreground underline"
+      class="underline"
     >
       {{ status ?? 'Not reported' }}
     </NuxtLink>
-    <span
-      v-else
-      class="text-foreground"
-    >{{ status ?? 'Not reported' }}</span>
+    <span v-else>{{ status ?? 'Not reported' }}</span>
   </span>
 </template>
