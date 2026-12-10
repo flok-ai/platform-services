@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
+import { formatPageRange } from '~/utils/runs'
 
 defineProps<{
   heading: string
@@ -12,13 +13,27 @@ defineProps<{
   hideRepository: boolean
 }>()
 defineEmits<{ retry: [] }>()
+
+const range = ref<{
+  first: number
+  last: number
+  total: number
+}>()
 </script>
 
 <template>
   <section class="flex flex-col gap-4 px-4 pb-6 sm:px-6">
-    <h1 class="text-xl font-semibold">
-      {{ heading }}
-    </h1>
+    <div class="flex flex-wrap items-baseline gap-x-3">
+      <h1 class="text-xl font-semibold">
+        {{ heading }}
+      </h1>
+      <p
+        v-if="range && runs?.length && !notFound"
+        class="text-sm text-muted-foreground tabular-nums"
+      >
+        {{ formatPageRange(range.first, range.last, range.total) }}
+      </p>
+    </div>
     <p
       v-if="notFound"
       role="alert"
@@ -36,6 +51,7 @@ defineEmits<{ retry: [] }>()
       :hide-project="hideProject"
       :hide-repository="hideRepository"
       @retry="$emit('retry')"
+      @range="range = $event"
     />
   </section>
 </template>

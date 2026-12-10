@@ -12,8 +12,15 @@ import {
 } from '@tanstack/vue-table'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
-import { formatCostUsd, formatDuration } from '~/utils/runs'
+import { formatCostUsd, formatDuration, formatPageRange } from '~/utils/runs'
 
+const emit = defineEmits<{
+  range: [range: {
+    first: number
+    last: number
+    total: number
+  }]
+}>()
 const props = defineProps<{
   runs: RunSummary[]
   hideProject?: boolean
@@ -78,6 +85,8 @@ const pagination = computed(() => {
     total,
   }
 })
+// Lets the page heading show the same range as the footer.
+watch(pagination, range => emit('range', range), { immediate: true })
 const sortState = (id: string) => table.getColumn(id)?.getIsSorted() ?? false
 const ariaSort = (id: string) => {
   const sorted = sortState(id)
@@ -261,7 +270,7 @@ onMounted(() => {
       class="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground"
     >
       <span class="tabular-nums">
-        {{ pagination.first }}–{{ pagination.last }} of {{ pagination.total }}
+        {{ formatPageRange(pagination.first, pagination.last, pagination.total) }}
       </span>
       <div class="flex items-center gap-2">
         <UiButton

@@ -58,11 +58,7 @@ export async function useRunsView() {
     if (notFound.value) {
       return 'Not found'
     }
-    if (level.value === 'all') {
-      return 'All runs'
-    }
-    const name = level.value === 'project' ? project.value?.name : repository.value?.fullName
-    return name ? `${name} runs` : 'Runs'
+    return 'Workflow Runs'
   })
   const emptyText = computed(() => ({
     all: 'No runs recorded yet.',

@@ -10,7 +10,14 @@ defineProps<{
   hideProject?: boolean
   hideRepository?: boolean
 }>()
-defineEmits<{ retry: [] }>()
+defineEmits<{
+  retry: []
+  range: [range: {
+    first: number
+    last: number
+    total: number
+  }]
+}>()
 </script>
 
 <template>
@@ -45,6 +52,7 @@ defineEmits<{ retry: [] }>()
       :runs="runs"
       :hide-project="hideProject"
       :hide-repository="hideRepository"
+      @range="$emit('range', $event)"
     />
     <p
       v-else-if="runs && !hasError"
