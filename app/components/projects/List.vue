@@ -17,8 +17,6 @@ const dotColors = {
 const statusLabel = (status: RunStatus | null) => status ?? 'Not reported'
 const plural = (count: number) => `${count} ${count === 1 ? 'run' : 'runs'}`
 const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
-// The project total is the sum of its repositories' counts, so no extra data is read.
-const totalRuns = (project: Project) => project.repositories.reduce((sum, repository) => sum + repository.runCount, 0)
 </script>
 
 <template>
@@ -43,12 +41,9 @@ const totalRuns = (project: Project) => project.repositories.reduce((sum, reposi
         </h2>
         <p
           v-if="project.description"
-          class="text-sm text-muted-foreground"
+          class="mt-1 text-sm text-muted-foreground/80"
         >
           {{ project.description }}
-        </p>
-        <p class="text-sm text-muted-foreground">
-          {{ plural(totalRuns(project)) }}
         </p>
       </header>
       <ul
@@ -74,31 +69,29 @@ const totalRuns = (project: Project) => project.repositories.reduce((sum, reposi
               {{ repository.description }}
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <span class="tabular-nums">{{ plural(repository.runCount) }}</span>
+          <!-- Fixed columns so counts, statuses and figures line up across rows. -->
+          <div class="grid shrink-0 grid-cols-[4rem_5.75rem_5.75rem_4rem_5.75rem_6.75rem] items-center gap-x-2 text-sm text-muted-foreground">
+            <span class="text-right tabular-nums">{{ plural(repository.runCount) }}</span>
             <template v-if="repository.lastRun">
-              <span aria-hidden="true">|</span>
-              <NuxtLink
-                :to="`/${project.slug}/${repository.slug}/runs/${repository.lastRun.id}`"
-                :aria-label="`Last run ${repository.lastRun.id}`"
-                class="inline-flex items-center gap-1.5 underline"
-              >
-                <span>Last run:</span>
+              <span class="pl-8">Last run</span>
+              <span class="flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  class="size-2 rounded-full"
+                  class="size-2 shrink-0 rounded-full"
                   :class="repository.lastRun.status === null ? 'bg-gray-400' : dotColors[repository.lastRun.status]"
                 />
-                <span class="text-foreground">{{ statusLabel(repository.lastRun.status) }}</span>
-              </NuxtLink>
-              <template v-if="repository.lastRun.durationSeconds !== null">
-                <span aria-hidden="true">·</span>
-                <span class="tabular-nums">{{ formatDuration(repository.lastRun.durationSeconds) }}</span>
-              </template>
-              <span aria-hidden="true">·</span>
-              <span class="tabular-nums">{{ usd(repository.lastRun.costUsd) }}</span>
-              <span aria-hidden="true">·</span>
+                <NuxtLink
+                  :to="`/${project.slug}/${repository.slug}/runs/${repository.lastRun.id}`"
+                  :aria-label="`Last run ${repository.lastRun.id}: ${statusLabel(repository.lastRun.status)}`"
+                  class="text-foreground underline"
+                >
+                  {{ statusLabel(repository.lastRun.status) }}
+                </NuxtLink>
+              </span>
+              <span class="text-right tabular-nums">{{ repository.lastRun.durationSeconds === null ? '—' : formatDuration(repository.lastRun.durationSeconds) }}</span>
+              <span class="text-right tabular-nums">{{ usd(repository.lastRun.costUsd) }}</span>
               <time
+                class="text-right"
                 :datetime="repository.lastRun.createdAt"
                 :title="repository.lastRun.createdAt"
               >{{ formatRelativeTime(repository.lastRun.createdAt, now) }}</time>
