@@ -30,6 +30,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
           <UiTableHead scope="col">
             Status
           </UiTableHead>
+          <UiTableHead scope="col">
+            Workflow
+          </UiTableHead>
           <UiTableHead
             v-if="!hideRepository"
             scope="col"
@@ -81,6 +84,12 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
                 class="text-sm text-muted-foreground/70 tabular-nums"
               >{{ formatDuration(run.durationSeconds) }}</span>
             </span>
+          </UiTableCell>
+          <UiTableCell>
+            <RunsStageProgressCircles
+              :steps="run.steps"
+              :pr-url="run.prUrl"
+            />
           </UiTableCell>
           <UiTableCell v-if="!hideRepository">
             {{ run.repository }}
