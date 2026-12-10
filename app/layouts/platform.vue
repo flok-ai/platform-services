@@ -32,7 +32,7 @@ async function signOut() {
     </ShellSidebar>
 
     <UiSidebarInset class="min-w-0">
-      <header class="flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
+      <header class="mb-2 flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
         <UiSidebarTrigger />
         <UiSeparator
           orientation="vertical"
