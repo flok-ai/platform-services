@@ -17,7 +17,7 @@ const project = computed(() => projectsStore.getProjectById(projectId.value))
 const list = computed(() => runsStore.getProjectRuns(projectId.value))
 const notFound = computed(() => list.value?.error === 'not-found')
 
-await callOnce('projects:list', projectsStore.loadProjects, { mode: 'navigation' })
+await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
 await callOnce(`runs:project:${projectId.value}`, () => runsStore.loadProjectRuns(projectId.value), { mode: 'navigation' })
 watch(projectId, id => runsStore.loadProjectRuns(id))
 </script>

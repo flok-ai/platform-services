@@ -11,10 +11,10 @@ useResponseHeader('Cache-Control').value = 'no-store'
 
 const projectsStore = useProjectsStore()
 const {
-  projects, loading, failed,
+  allProjects, isLoading, hasError,
 } = storeToRefs(projectsStore)
 
-await callOnce('projects:list', projectsStore.loadProjects, { mode: 'navigation' })
+await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
 </script>
 
 <template>
@@ -24,7 +24,7 @@ await callOnce('projects:list', projectsStore.loadProjects, { mode: 'navigation'
     </h1>
 
     <div
-      v-if="failed"
+      v-if="hasError"
       class="flex items-center gap-3"
     >
       <p
@@ -36,24 +36,24 @@ await callOnce('projects:list', projectsStore.loadProjects, { mode: 'navigation'
       <UiButton
         variant="outline"
         size="sm"
-        @click="projectsStore.loadProjects()"
+        @click="projectsStore.fetchProjects()"
       >
         Retry
       </UiButton>
     </div>
     <p
-      v-if="loading && !projects"
+      v-if="isLoading && !allProjects"
       role="status"
       class="text-sm text-muted-foreground"
     >
       Loading projects…
     </p>
     <ProjectsList
-      v-if="projects?.length"
-      :projects="projects"
+      v-if="allProjects?.length"
+      :projects="allProjects"
     />
     <p
-      v-else-if="projects && !failed"
+      v-else-if="allProjects && !hasError"
       class="text-sm text-muted-foreground"
     >
       No projects recorded yet.

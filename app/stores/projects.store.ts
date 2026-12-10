@@ -1,68 +1,108 @@
 import type { Project } from '#shared/utils/zod-schemas/project-read.schema'
 import { defineStore } from 'pinia'
+import { createKeyedFetchCache } from '~/utils/cache/create-keyed-fetch-cache.utils'
 
-const PROJECT_FRESH_MS = 60_000
-
+/**
+ * Store for projects and their repositories, read from `GET /api/projects`.
+ * Caches the list with freshness tracking and shared in-flight requests.
+ */
 export const useProjectsStore = defineStore('projects', () => {
   const requestFetch = useRequestFetch()
   const { user } = useUserSession()
-  const projects = shallowRef<Project[] | null>(null)
-  const loadedAt = ref<number | null>(null)
-  const loading = ref(false)
-  const failed = ref(false)
-  let pending: Promise<void> | undefined
 
-  watch(() => user.value?.id, () => {
-    pending = undefined
-    projects.value = null
-    loadedAt.value = null
-    loading.value = false
-    failed.value = false
-  }, { flush: 'sync' })
+  // -------- STATE --------
 
-  function loadProjects() {
-    if (pending) {
-      return pending
+  const debug = ref(false) // Debug logging flag
+
+  const CACHE_TTL = 60_000 // 1 minute in milliseconds
+  const LIST_KEY = 'all'
+
+  // Cache (internal, read through the getters): { [key]: { data, fetchedAt, loading, error } }
+  // Key 'all' holds the project list. Returned from the store so it hydrates after SSR.
+  const _cache = createKeyedFetchCache<Project[]>({
+    fetcher: url => requestFetch<Project[]>(url, { retry: 0 }),
+    ttlMs: CACHE_TTL,
+    log: message => _log(message),
+  })
+  const _projectsByKey = _cache.entries
+
+  // -------- GETTERS --------
+
+  /**
+   * All projects with their repositories, or null before the first successful fetch
+   * @returns The cached list, which survives a failed refresh
+   */
+  const allProjects = computed(() => _projectsByKey.value[LIST_KEY]?.data ?? null)
+
+  /**
+   * Get a project by ID from the cached list (doesn't fetch)
+   * @returns The project, or undefined if the list is not loaded or has no such project
+   */
+  const getProjectById = computed(() => (id: string) => allProjects.value?.find(project => project.id === id))
+
+  /**
+   * Check if the project list is being fetched
+   */
+  const isLoading = computed(() => _projectsByKey.value[LIST_KEY]?.loading ?? false)
+
+  /**
+   * Check if the latest fetch of the project list failed
+   */
+  const hasError = computed(() => _projectsByKey.value[LIST_KEY]?.error !== undefined)
+
+  // -------- INTERNAL HELPERS --------
+
+  /**
+   * Internal logger helper - only logs when debug flag is enabled
+   * @private
+   */
+  function _log(message: string) {
+    if (debug.value) {
+      console.debug(`[ProjectsStore] ${message}`)
     }
-    if (loadedAt.value !== null && Date.now() - loadedAt.value < PROJECT_FRESH_MS) {
-      return
-    }
-
-    loading.value = true
-    failed.value = false
-    const request = requestFetch<Project[]>('/api/projects')
-      .then((response) => {
-        if (pending === request) {
-          projects.value = response
-          loadedAt.value = Date.now()
-        }
-      })
-      .catch(() => {
-        if (pending === request) {
-          failed.value = true
-        }
-      })
-      .finally(() => {
-        if (pending === request) {
-          loading.value = false
-          pending = undefined
-        }
-      })
-
-    pending = request
-    return request
   }
 
-  function getProjectById(projectId: string) {
-    return projects.value?.find(project => project.id === projectId)
+  // -------- ACTIONS --------
+
+  /**
+   * Configure store options
+   * @param options - Configuration options
+   * @param options.debug - Enable debug logging
+   */
+  function configure({ debug: debugFlag }: { debug?: boolean } = {}) {
+    if (debugFlag !== undefined) {
+      debug.value = debugFlag
+    }
   }
+
+  /**
+   * Fetch all projects with their repositories
+   * Returns without a request while the cache is fresh and shares a request already in flight
+   * @param force - Fetch even if the cache is fresh
+   * @returns The shared request, or undefined if the cache was fresh. Failures set `hasError` instead of rejecting
+   */
+  function fetchProjects(force = false) {
+    return _cache.fetch(LIST_KEY, '/api/projects', force)
+  }
+
+  /**
+   * Discard all cached data and ignore responses to requests still in flight
+   */
+  function reset() {
+    _cache.clear()
+  }
+
+  watch(() => user.value?.id, reset, { flush: 'sync' })
 
   return {
-    projects,
+    debug,
+    _projectsByKey,
+    allProjects,
     getProjectById,
-    loadedAt,
-    loading,
-    failed,
-    loadProjects,
+    isLoading,
+    hasError,
+    configure,
+    fetchProjects,
+    reset,
   }
 })
