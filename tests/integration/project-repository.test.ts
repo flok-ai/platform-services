@@ -117,6 +117,8 @@ test('reports the run count and newest run per repository, and none without runs
       id: newestId,
       repositoryId: busy!.id,
       status: null,
+      durationSeconds: '163.4',
+      costUsd: '0.18',
       createdAt: new Date('2026-12-02T00:00:00Z'),
     },
   ])
@@ -136,6 +138,8 @@ test('reports the run count and newest run per repository, and none without runs
       lastRun: {
         id: newestId,
         status: null,
+        durationSeconds: 163.4,
+        costUsd: 0.18,
         createdAt: '2026-12-02T00:00:00.000Z',
       },
     },

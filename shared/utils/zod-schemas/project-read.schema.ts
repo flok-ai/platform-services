@@ -8,10 +8,12 @@ export const projectSlugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).re
 
 export const projectParametersSchema = z.strictObject({ projectId: uuidSchema })
 
-// Newest run of a repository, enough for a status badge and a link; null status means no outcome reported yet.
+// Newest run of a repository, enough for a one-line summary and a link; null status means no outcome reported yet.
 export const repositoryLastRunSchema = z.strictObject({
   id: uuidSchema,
   status: runReportRequestSchema.shape.status.nullable(),
+  durationSeconds: z.number().nonnegative().nullable(),
+  costUsd: z.number().nonnegative(),
   createdAt: utcInstantSchema,
 })
 

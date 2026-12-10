@@ -46,6 +46,8 @@ paths:
                       lastRun:
                         id: 10000000-0000-4000-8000-000000000001
                         status: Succeeded
+                        durationSeconds: 163.4
+                        costUsd: 0.18
                         createdAt: 2026-10-27T09:00:00.000Z
         "401":
           description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
@@ -1152,11 +1154,20 @@ components:
                       - Succeeded
                       - Failed
                       - Error
+                  durationSeconds:
+                    nullable: true
+                    type: number
+                    minimum: 0
+                  costUsd:
+                    type: number
+                    minimum: 0
                   createdAt:
                     $ref: "#/components/schemas/UtcInstant"
                 required:
                   - id
                   - status
+                  - durationSeconds
+                  - costUsd
                   - createdAt
                 additionalProperties: false
             required:

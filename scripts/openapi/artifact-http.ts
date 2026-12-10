@@ -84,6 +84,8 @@ const project = {
       lastRun: {
         id: '10000000-0000-4000-8000-000000000001',
         status: 'Succeeded',
+        durationSeconds: 163.4,
+        costUsd: 0.18,
         createdAt: '2026-10-27T09:00:00.000Z',
       },
     },

@@ -1,17 +1,22 @@
 <script setup lang="ts">
+import { RUN_STATUSES } from '#shared/enums/run-status'
+import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 import type { Project } from '#shared/utils/zod-schemas/project-read.schema'
+import { formatCost, formatDuration } from '~/utils/runs'
+import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
 defineProps<{ projects: Project[] }>()
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
+// Shared through payload state so server and client render the same relative times.
+const now = useState('projects:now', () => Date.now())
+const dotColors = {
+  [RUN_STATUSES.SUCCEEDED]: 'bg-green-500',
+  [RUN_STATUSES.FAILED]: 'bg-red-500',
+  [RUN_STATUSES.ERROR]: 'bg-red-500',
+} as const satisfies Record<RunStatus, string>
+const statusLabel = (status: RunStatus | null) => status ?? 'Not reported'
+const plural = (count: number) => `${count} ${count === 1 ? 'run' : 'runs'}`
+const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
 // The project total is the sum of its repositories' counts, so no extra data is read.
 const totalRuns = (project: Project) => project.repositories.reduce((sum, repository) => sum + repository.runCount, 0)
 </script>
@@ -43,7 +48,7 @@ const totalRuns = (project: Project) => project.repositories.reduce((sum, reposi
           {{ project.description }}
         </p>
         <p class="text-sm text-muted-foreground">
-          {{ totalRuns(project) }} {{ totalRuns(project) === 1 ? 'run' : 'runs' }}
+          {{ plural(totalRuns(project)) }}
         </p>
       </header>
       <ul
@@ -69,19 +74,35 @@ const totalRuns = (project: Project) => project.repositories.reduce((sum, reposi
               {{ repository.description }}
             </p>
           </div>
-          <div class="flex items-center gap-2 text-sm text-muted-foreground">
+          <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <span class="tabular-nums">{{ plural(repository.runCount) }}</span>
             <template v-if="repository.lastRun">
-              <RunsStatusBadge :status="repository.lastRun.status" />
+              <span aria-hidden="true">|</span>
               <NuxtLink
                 :to="`/${project.slug}/${repository.slug}/runs/${repository.lastRun.id}`"
                 :aria-label="`Last run ${repository.lastRun.id}`"
-                class="underline"
+                class="inline-flex items-center gap-1.5 underline"
               >
-                <time :datetime="repository.lastRun.createdAt">{{ dateFormat.format(new Date(repository.lastRun.createdAt)) }}</time>
+                <span>Last run:</span>
+                <span
+                  aria-hidden="true"
+                  class="size-2 rounded-full"
+                  :class="repository.lastRun.status === null ? 'bg-gray-400' : dotColors[repository.lastRun.status]"
+                />
+                <span class="text-foreground">{{ statusLabel(repository.lastRun.status) }}</span>
               </NuxtLink>
+              <template v-if="repository.lastRun.durationSeconds !== null">
+                <span aria-hidden="true">·</span>
+                <span class="tabular-nums">{{ formatDuration(repository.lastRun.durationSeconds) }}</span>
+              </template>
+              <span aria-hidden="true">·</span>
+              <span class="tabular-nums">{{ usd(repository.lastRun.costUsd) }}</span>
+              <span aria-hidden="true">·</span>
+              <time
+                :datetime="repository.lastRun.createdAt"
+                :title="repository.lastRun.createdAt"
+              >{{ formatRelativeTime(repository.lastRun.createdAt, now) }}</time>
             </template>
-            <span v-else>No runs</span>
-            <span class="tabular-nums">· {{ repository.runCount }} {{ repository.runCount === 1 ? 'run' : 'runs' }}</span>
           </div>
         </li>
       </ul>

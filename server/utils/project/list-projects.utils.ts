@@ -22,6 +22,8 @@ export async function listProjects(db: Database): Promise<Project[]> {
     repositoryId: runs.repositoryId,
     id: runs.id,
     status: runs.status,
+    durationSeconds: runs.durationSeconds,
+    costUsd: runs.costUsd,
     createdAt: runs.createdAt,
   }).from(runs).orderBy(runs.repositoryId, desc(runs.createdAt), desc(runs.id))
   const countByRepository = new Map(counts.map(row => [row.repositoryId, row.runCount]))
@@ -31,6 +33,8 @@ export async function listProjects(db: Database): Promise<Project[]> {
     repositoryId,
     {
       ...run,
+      durationSeconds: run.durationSeconds === null ? null : Number(run.durationSeconds),
+      costUsd: Number(run.costUsd),
       createdAt: createdAt.toISOString(),
     },
   ]))
