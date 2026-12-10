@@ -66,7 +66,7 @@ Both responses include `repository` (the current GitHub `owner/repo`), `reposito
 
 `GET /api/runs/{runId}` includes nullable `workflowsVersion` and `stepTurnCaps`. Each step includes nullable `agentImage` and `agentImageId` with the full observed image ID. Historical records and unavailable values return null.
 
-Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. Unavailable step metrics stay null. These reads require a sealed session. Any Authorization header selects Kubernetes verification, so its errors take precedence over the session. A verified pod receives 401 on these reads. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
+Run status and duration are null until the final report. Step status is derived from the exit code and stays null until the step reports. Durations are seconds, and costs are JSON numbers in USD. A step's `startedAt` is the UTC instant it reported starting, or null until it reports. Unavailable step metrics stay null. These reads require a sealed session. Any Authorization header selects Kubernetes verification, so its errors take precedence over the session. A verified pod receives 401 on these reads. Invalid run IDs receive 400, and valid IDs for missing runs receive 404.
 
 ## Project reads
 

@@ -380,6 +380,7 @@ export function buildArtifactHttpContract() {
                   model: 'example-model',
                   agentImage: 'agent-base:0.4.0',
                   agentImageId: 'registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
+                  startedAt: '2026-12-09T07:19:13.000Z',
                   status: RUN_STATUSES.SUCCEEDED,
                   exitCode: 0,
                   cause: null,

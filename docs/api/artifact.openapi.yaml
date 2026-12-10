@@ -430,6 +430,7 @@ paths:
                     model: example-model
                     agentImage: agent-base:0.4.0
                     agentImageId: registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3
+                    startedAt: 2026-12-09T07:19:13.000Z
                     status: Succeeded
                     exitCode: 0
                     cause: null
@@ -1366,6 +1367,10 @@ components:
               agentImageId:
                 nullable: true
                 type: string
+              startedAt:
+                nullable: true
+                allOf:
+                  - $ref: "#/components/schemas/UtcInstant"
               status:
                 nullable: true
                 type: string
@@ -1422,6 +1427,7 @@ components:
               - model
               - agentImage
               - agentImageId
+              - startedAt
               - status
               - exitCode
               - cause

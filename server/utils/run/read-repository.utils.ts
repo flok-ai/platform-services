@@ -152,6 +152,7 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       return [
         {
           ...fields,
+          startedAt: startedAt === null ? null : new Date(startedAt).toISOString(),
           status: stepStatus(step.exitCode),
           durationSeconds: startedAt && finishedAt ? (Date.parse(finishedAt) - Date.parse(startedAt)) / 1000 : null,
           costUsd: costUsd === null ? null : Number(costUsd),
