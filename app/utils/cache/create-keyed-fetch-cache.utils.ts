@@ -4,6 +4,7 @@
  * @module
  */
 import { ref } from 'vue'
+import type { Ref } from 'vue'
 
 /** Why the latest fetch for a key failed. A 400 or 404 means the resource does not exist. */
 export type CacheError = 'not-found' | 'failed'
@@ -26,6 +27,21 @@ export type KeyedFetchCacheOptions<T> = {
   log?: (message: string) => void
 }
 
+/** The reactive state and operations returned by {@link createKeyedFetchCache}. */
+export type KeyedFetchCache<T> = {
+  /** Reactive state per key. A Pinia store must return it so server-rendered data hydrates. */
+  entries: Ref<Record<string, CacheEntry<T>>>
+  /**
+   * Populate a key from the URL unless it is fresh or already being fetched.
+   * Pass `force` to fetch even when the cached data is fresh.
+   * Returns the shared request, or undefined when fresh data made a request unnecessary.
+   * The request never rejects; failures are recorded on the entry.
+   */
+  fetch: (key: string, url: string, force?: boolean) => Promise<void> | undefined
+  /** Discard every entry and ignore responses to requests that are still running. */
+  clear: () => void
+}
+
 function statusCodeOf(error: unknown) {
   return error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : undefined
 }
@@ -45,7 +61,7 @@ function statusCodeOf(error: unknown) {
  * @param options - The fetcher, freshness window and optional logger.
  * @returns `entries` for reading state, `fetch` to populate a key, and `clear` to discard everything.
  */
-export function createKeyedFetchCache<T>(options: KeyedFetchCacheOptions<T>) {
+export function createKeyedFetchCache<T>(options: KeyedFetchCacheOptions<T>): KeyedFetchCache<T> {
   const entries = ref<Record<string, CacheEntry<T>>>({})
   const inflight = new Map<string, Promise<void>>()
   const log = options.log ?? (() => {})

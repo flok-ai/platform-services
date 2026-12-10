@@ -5,7 +5,7 @@ An [Astro](https://astro.build/) site using the [Starlight](https://starlight.as
 | Section | Source | Plugin | URL path |
 | --- | --- | --- | --- |
 | HTTP API | [`docs/api/artifact.openapi.yaml`](../docs/api/artifact.openapi.yaml), generated from Zod by `npm run generate:artifact-openapi` | [starlight-openapi](https://github.com/HiDeoo/starlight-openapi) ([docs](https://starlight-openapi.vercel.app/getting-started/)) | `/http-api/` |
-| Code reference | JSDoc in `server/utils/`, `server/db/`, and `app/utils/transcript/` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) ([docs](https://starlight-typedoc.vercel.app/getting-started/)), which runs [TypeDoc](https://typedoc.org/) with [typedoc-plugin-markdown](https://typedoc-plugin-markdown.org/) | `/code/` |
+| Code reference | JSDoc in `server/utils/`, `server/db/`, `app/utils/transcript/`, and `app/utils/cache/` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) ([docs](https://starlight-typedoc.vercel.app/getting-started/)), which runs [TypeDoc](https://typedoc.org/) with [typedoc-plugin-markdown](https://typedoc-plugin-markdown.org/) | `/code/` |
 
 Both plugins regenerate their pages on every build, so the site always reflects the committed code and contract. Once the Pages workflow is in place (see [Deployment](#deployment)), the site is published at <https://flok-ai.github.io/platform-services/>.
 

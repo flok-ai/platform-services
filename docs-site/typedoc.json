@@ -8,7 +8,8 @@
     "../server/error-handler.ts",
     "../server/middleware/**/*.ts",
     "../server/plugins/**/*.ts",
-    "../app/utils/transcript/**/*.ts"
+    "../app/utils/transcript/**/*.ts",
+    "../app/utils/cache/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts",
