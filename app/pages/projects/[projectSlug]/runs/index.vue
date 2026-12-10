@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ALL_PROJECTS_SLUG } from '#shared/utils/zod-schemas/project-read.schema'
+import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '~/stores/projects.store'
 import { useRunsStore } from '~/stores/runs.store'
 
@@ -6,30 +8,48 @@ definePageMeta({
   layout: 'platform',
   breadcrumb: 'Runs',
 })
-useHead({ title: 'Project runs | Flok' })
+useHead({ title: 'Runs | Flok' })
 useResponseHeader('Cache-Control').value = 'no-store'
 
 const route = useRoute()
 const projectsStore = useProjectsStore()
 const runsStore = useRunsStore()
-const projectId = computed(() => String(route.params.projectId).toLowerCase())
-const project = computed(() => projectsStore.getProjectById(projectId.value))
-const runs = computed(() => runsStore.getRunsByProjectId(projectId.value))
-const error = computed(() => runsStore.getProjectRunsError(projectId.value))
-const isLoading = computed(() => runsStore.isProjectRunsLoading(projectId.value))
+const { allProjects } = storeToRefs(projectsStore)
+const slug = computed(() => String(route.params.projectSlug).toLowerCase())
+const isAll = computed(() => slug.value === ALL_PROJECTS_SLUG)
+const project = computed(() => projectsStore.getProjectBySlug(slug.value))
+// The slug is unknown once the project list has loaded without it.
+const notFound = computed(() => !isAll.value && allProjects.value !== null && !project.value)
+
+const runs = computed(() => isAll.value
+  ? runsStore.allRuns
+  : project.value && runsStore.getRunsByProjectId(project.value.id))
+const isLoading = computed(() => isAll.value
+  ? runsStore.isLoading
+  : project.value !== undefined && runsStore.isProjectRunsLoading(project.value.id))
+const hasError = computed(() => isAll.value
+  ? runsStore.hasError
+  : project.value !== undefined && runsStore.getProjectRunsError(project.value.id) === 'failed')
+
+function fetchRuns(force = false) {
+  if (isAll.value) {
+    return runsStore.fetchRuns(force)
+  }
+  return project.value && runsStore.fetchRunsByProjectId(project.value.id, force)
+}
 
 await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
-await callOnce(`runs:project:${projectId.value}`, () => runsStore.fetchRunsByProjectId(projectId.value), { mode: 'navigation' })
-watch(projectId, id => runsStore.fetchRunsByProjectId(id))
+await callOnce(`runs:scope:${slug.value}`, fetchRuns, { mode: 'navigation' })
+watch([slug, project], () => fetchRuns())
 </script>
 
 <template>
   <section class="flex flex-col gap-4 px-4 pb-6 sm:px-6">
     <h1 class="text-xl font-semibold">
-      {{ project?.name ?? 'Project' }} runs
+      {{ project ? `${project.name} runs` : 'All runs' }}
     </h1>
     <p
-      v-if="error === 'not-found'"
+      v-if="notFound"
       role="alert"
       class="text-sm text-destructive"
     >
@@ -39,11 +59,11 @@ watch(projectId, id => runsStore.fetchRunsByProjectId(id))
       v-else
       :runs="runs"
       :loading="isLoading"
-      :has-error="error === 'failed'"
+      :has-error="hasError"
       subject="runs"
-      empty-text="No runs for this project."
-      hide-project
-      @retry="runsStore.fetchRunsByProjectId(projectId, true)"
+      :empty-text="isAll ? 'No runs recorded yet.' : 'No runs for this project.'"
+      :hide-project="!isAll"
+      @retry="fetchRuns(true)"
     />
   </section>
 </template>

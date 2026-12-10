@@ -42,7 +42,7 @@ const githubOAuth = defineOAuthGitHubEventHandler({
       }
 
       await replaceUserSession(event, { user: account })
-      return sendRedirect(event, '/runs')
+      return sendRedirect(event, '/projects/all/runs')
     } catch (error) {
       return signInFailed(event, 'github_session_failed', error)
     }

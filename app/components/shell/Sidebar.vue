@@ -12,7 +12,7 @@ const links = [
   },
   {
     label: 'Runs',
-    to: '/runs',
+    to: '/projects/all/runs',
     icon: ListChecks,
   },
   {
