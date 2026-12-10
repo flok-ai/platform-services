@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { projects, repositories, runs } from '../../server/db/schema.ts'
+import { createProject } from '../../server/utils/project/create-project.utils.ts'
 import { listProjectRuns } from '../../server/utils/project/list-project-runs.utils.ts'
 import { listProjects } from '../../server/utils/project/list-projects.utils.ts'
-import { projectListSchema } from '../../shared/utils/zod-schemas/project-read.schema.ts'
+import { projectListSchema, projectSchema } from '../../shared/utils/zod-schemas/project-read.schema.ts'
+import { generatedProjectSlugSchema } from '../../shared/utils/zod-schemas/project-write.schema.ts'
 import { createTestDatabase } from './support/database.ts'
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>
@@ -211,4 +214,48 @@ test('rejects repository slugs that are reserved, malformed or already used', as
   }
   await insert('repo-slug-taken')
   await expect(insert('repo-slug-taken')).rejects.toThrow()
+})
+
+test('creates a project with a generated slug and an empty repository list', async () => {
+  const created = await createProject(connection.db, {
+    name: 'Created Project',
+    description: 'Made by the API',
+  })
+  assert.ok('project' in created)
+  expect(created.project).toMatchObject({
+    name: 'Created Project',
+    description: 'Made by the API',
+    repositories: [],
+  })
+  expect(generatedProjectSlugSchema.safeParse(created.project.slug).success).toBe(true)
+  expect(created.project.slug).toMatch(/^created-project-/)
+  expect(projectSchema.parse(created.project)).toEqual(created.project)
+  const listed = (await listProjects(connection.db)).find(project => project.id === created.project.id)
+  expect(listed).toEqual(created.project)
+})
+
+test('stores a missing description as null', async () => {
+  const created = await createProject(connection.db, { name: 'No description' })
+  assert.ok('project' in created)
+  expect(created.project.description).toBeNull()
+})
+
+test('reports a duplicate name as a conflict without creating a second project', async () => {
+  await createProject(connection.db, { name: 'Duplicate name' })
+  expect(await createProject(connection.db, { name: 'Duplicate name' })).toEqual({ conflict: 'name' })
+  const matches = (await listProjects(connection.db)).filter(project => project.name === 'Duplicate name')
+  expect(matches).toHaveLength(1)
+})
+
+test('regenerates the slug when it collides with another project', async () => {
+  await createProject(connection.db, { name: 'Collide first' }, () => 'collide-aaaa')
+  const slugs = ['collide-aaaa', 'collide-bbbb']
+  const second = await createProject(connection.db, { name: 'Collide second' }, () => slugs.shift()!)
+  assert.ok('project' in second)
+  expect(second.project.slug).toBe('collide-bbbb')
+})
+
+test('gives up when every generated slug collides', async () => {
+  await createProject(connection.db, { name: 'Stuck first' }, () => 'stuck-aaaa')
+  await expect(createProject(connection.db, { name: 'Stuck second' }, () => 'stuck-aaaa')).rejects.toThrow('unique project slug')
 })

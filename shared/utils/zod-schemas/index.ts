@@ -15,6 +15,7 @@ import { stepReportRequestSchema, stepReportResponseSchema } from './step-report
 
 import { runDetailSchema, runListSchema, runSummarySchema, transcriptSchema } from './run-read.schema.ts'
 import { projectListSchema, projectSchema } from './project-read.schema.ts'
+import { createProjectRequestSchema } from './project-write.schema.ts'
 import { readinessReportSchema } from './readiness.schema.ts'
 
 // Stable public component names connect Zod schemas to generated OpenAPI.
@@ -24,6 +25,7 @@ export const artifactSchemas = {
   Transcript: transcriptSchema,
   Project: projectSchema,
   ProjectList: projectListSchema,
+  CreateProjectRequest: createProjectRequestSchema,
   RunSummary: runSummarySchema,
   RunList: runListSchema,
   RunDetail: runDetailSchema,

@@ -65,6 +65,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createProject
+      tags:
+        - Projects
+      summary: Create a project
+      description: Any signed-in user can create a project; there is no authorization beyond authentication yet. The server generates the slug from the name plus four random characters, so callers never send one. A new project has no repositories.
+      security:
+        - UserSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+            example:
+              name: Flok
+              description: Agentic software delivery platform
+      responses:
+        "201":
+          description: Project created
+          headers: *a1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+              example:
+                id: 40000000-0000-4000-8000-000000000001
+                name: Flok
+                slug: flok
+                description: Agentic software delivery platform
+                repositories: []
+        "400":
+          description: Invalid body or route parameter; `data` holds z.flattenError() output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A project with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Kubernetes authentication unavailable or artifact storage not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/projects/{projectId}/runs:
     get:
       operationId: listProjectRuns
@@ -1015,6 +1076,21 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/Project"
+    CreateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^\S(?:[^\r\n]*\S)?$
+        description:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Description"
+      required:
+        - name
+      additionalProperties: false
     RunSummary:
       type: object
       properties:

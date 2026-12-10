@@ -3,14 +3,17 @@ import { Socket } from 'node:net'
 import { createError, createEvent } from 'h3'
 import { beforeEach, expect, test, vi } from 'vitest'
 import listProjectsHandler from '#server/api/projects/index.get.ts'
+import createProjectHandler from '#server/api/projects/index.post.ts'
 import listProjectRunsHandler from '#server/api/projects/[projectId]/runs.get.ts'
 import { requireAuthentication } from '../guards/require-authentication.ts'
 import { requireUser } from '../guards/require-user.ts'
+import { createProject } from './create-project.utils.ts'
 import { listProjectRuns } from './list-project-runs.utils.ts'
 import { listProjects } from './list-projects.utils.ts'
 
 vi.mock('../guards/require-authentication.ts', () => ({ requireAuthentication: vi.fn() }))
 vi.mock('../guards/require-user.ts', () => ({ requireUser: vi.fn() }))
+vi.mock('./create-project.utils.ts', () => ({ createProject: vi.fn() }))
 vi.mock('./list-projects.utils.ts', () => ({ listProjects: vi.fn() }))
 vi.mock('./list-project-runs.utils.ts', () => ({ listProjectRuns: vi.fn() }))
 vi.mock('#server/db/use-db.ts', () => ({ useDB: () => ({}) }))
@@ -108,4 +111,59 @@ test('rejects an invalid project ID with a field error', async () => {
 test('returns 404 for a valid ID without a matching project', async () => {
   vi.mocked(listProjectRuns).mockResolvedValue(undefined)
   await expect(listProjectRunsHandler(runsEventFor(projectId))).rejects.toMatchObject({ statusCode: 404 })
+})
+
+function postEventFor(body: unknown) {
+  const request = new IncomingMessage(new Socket())
+  request.method = 'POST'
+  const json = Buffer.from(JSON.stringify(body))
+  request.headers['content-type'] = 'application/json'
+  request.headers['content-length'] = String(json.length)
+  request.push(json)
+  request.push(null)
+  return createEvent(request, new ServerResponse(request))
+}
+
+test('creates a project and returns it with status 201', async () => {
+  vi.mocked(createProject).mockResolvedValue({
+    project: {
+      ...project,
+      repositories: [],
+    },
+  })
+  const event = postEventFor({ name: 'Flok' })
+  expect(await createProjectHandler(event)).toEqual({
+    ...project,
+    repositories: [],
+  })
+  expect(requireUser).toHaveBeenCalledWith(event)
+  expect(createProject).toHaveBeenCalledWith({}, { name: 'Flok' })
+  expect(event.node.res.statusCode).toBe(201)
+  expect(event.node.res.getHeader('Cache-Control')).toBe('no-store')
+})
+
+test('rejects unauthenticated creation before reading the body', async () => {
+  vi.mocked(requireAuthentication).mockRejectedValue(createError({ statusCode: 401 }))
+  await expect(createProjectHandler(postEventFor({ name: 'Flok' }))).rejects.toMatchObject({ statusCode: 401 })
+  expect(createProject).not.toHaveBeenCalled()
+})
+
+test.each([
+  {},
+  { name: '' },
+  {
+    name: 'Flok',
+    slug: 'flok-abcd',
+  },
+])('rejects the invalid body %j with a 400', async (body) => {
+  await expect(createProjectHandler(postEventFor(body))).rejects.toMatchObject({
+    statusCode: 400,
+    data: { fieldErrors: expect.any(Object) },
+  })
+  expect(createProject).not.toHaveBeenCalled()
+})
+
+test('returns 409 when the name is taken', async () => {
+  vi.mocked(createProject).mockResolvedValue({ conflict: 'name' })
+  await expect(createProjectHandler(postEventFor({ name: 'Flok' }))).rejects.toMatchObject({ statusCode: 409 })
 })
