@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { GitPullRequestArrow } from '@lucide/vue'
 import {
+  createPaginatedRowModel,
   createSortedRowModel,
+  rowPaginationFeature,
   rowSortingFeature,
   sortFn_basic,
   sortFn_text,
@@ -18,11 +20,15 @@ const props = defineProps<{
   hideRepository?: boolean
 }>()
 
+const PAGE_SIZE = 10
+
 // Only status, duration, cost and created sort; the other columns render straight from the row.
 // Runs without a value (not reported, no duration) always sort last, in either direction.
 const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
   sortFns: {
     basic: sortFn_basic,
     text: sortFn_text,
@@ -56,6 +62,21 @@ const table = useTable({
   features,
   columns,
   data: computed(() => props.runs),
+  initialState: {
+    pagination: {
+      pageIndex: 0,
+      pageSize: PAGE_SIZE,
+    },
+  },
+})
+const pagination = computed(() => {
+  const { pageIndex, pageSize } = table.atoms.pagination.get()
+  const total = table.getRowCount()
+  return {
+    first: total === 0 ? 0 : pageIndex * pageSize + 1,
+    last: Math.min((pageIndex + 1) * pageSize, total),
+    total,
+  }
 })
 const sortState = (id: string) => table.getColumn(id)?.getIsSorted() ?? false
 const ariaSort = (id: string) => {
@@ -235,5 +256,31 @@ onMounted(() => {
         </UiTableRow>
       </UiTableBody>
     </UiTable>
+    <div
+      v-if="table.getPageCount() > 1"
+      class="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground"
+    >
+      <span class="tabular-nums">
+        {{ pagination.first }}–{{ pagination.last }} of {{ pagination.total }}
+      </span>
+      <div class="flex items-center gap-2">
+        <UiButton
+          variant="outline"
+          size="sm"
+          :disabled="!table.getCanPreviousPage()"
+          @click="table.previousPage()"
+        >
+          Previous
+        </UiButton>
+        <UiButton
+          variant="outline"
+          size="sm"
+          :disabled="!table.getCanNextPage()"
+          @click="table.nextPage()"
+        >
+          Next
+        </UiButton>
+      </div>
+    </div>
   </div>
 </template>
