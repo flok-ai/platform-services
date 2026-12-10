@@ -1,6 +1,8 @@
 import { RUN_STATUSES } from '../../enums/run-status.ts'
 import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
+import { projectSlugSchema } from './project-read.schema.ts'
+import { repositorySlugSchema } from './repository-read.schema.ts'
 import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema, stepTurnCapsSchema, workflowsVersionSchema } from './run.schema.ts'
 import { stepFailureCauseSchema } from './step-report.schema.ts'
 
@@ -15,7 +17,9 @@ export const runSummarySchema = z.strictObject({
   id: uuidSchema,
   repository: createRunRequestSchema.shape.repository,
   repositoryId: uuidSchema,
+  repositorySlug: repositorySlugSchema,
   projectId: uuidSchema,
+  projectSlug: projectSlugSchema,
   projectName: z.string(),
   issueNumber: createRunRequestSchema.shape.issueNumber.nullable(),
   prUrl: runReportRequestSchema.shape.prUrl,

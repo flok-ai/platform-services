@@ -381,7 +381,9 @@ test('reads summaries and the selected run’s steps without internal fields', a
     id: newerId,
     repository: metadata.repository,
     repositoryId: database.repositoryId,
+    repositorySlug: 'flok-ai-infrastructure',
     projectId: expect.any(String),
+    projectSlug: 'flok',
     projectName: 'Flok',
     issueNumber: metadata.issueNumber,
     prUrl: null,
@@ -466,6 +468,7 @@ test('run reads follow the current project when a repository moves', async () =>
       repositoryId: original.id,
       projectId: target.id,
       projectName: target.name,
+      projectSlug: target.slug,
     }
     expect(await findRun(db, runId)).toMatchObject(membership)
     expect((await listRuns(db)).find(run => run.id === runId)).toMatchObject(membership)

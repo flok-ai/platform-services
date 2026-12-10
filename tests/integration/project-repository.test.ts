@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { projects, repositories, runs } from '../../server/db/schema.ts'
 import { createProject } from '../../server/utils/project/create-project.utils.ts'
 import { listProjectRuns } from '../../server/utils/project/list-project-runs.utils.ts'
+import { listRepositoryRuns } from '../../server/utils/repository/list-repository-runs.utils.ts'
 import { listProjects } from '../../server/utils/project/list-projects.utils.ts'
 import { projectListSchema, projectSchema } from '../../shared/utils/zod-schemas/project-read.schema.ts'
 import { generatedProjectSlugSchema } from '../../shared/utils/zod-schemas/project-write.schema.ts'
@@ -258,4 +259,77 @@ test('regenerates the slug when it collides with another project', async () => {
 test('gives up when every generated slug collides', async () => {
   await createProject(connection.db, { name: 'Stuck first' }, () => 'stuck-aaaa')
   await expect(createProject(connection.db, { name: 'Stuck second' }, () => 'stuck-aaaa')).rejects.toThrow('unique project slug')
+})
+
+test('lists only the runs of one repository, newest first, and distinguishes a missing repository', async () => {
+  const { db } = connection
+  const [project] = await db.insert(projects).values({
+    name: 'Repository runs',
+    slug: 'repository-runs-aaaa',
+  }).returning()
+  const [
+    first,
+    second,
+    empty,
+  ] = await db.insert(repositories).values([
+    {
+      projectId: project!.id,
+      githubRepoId: 21n,
+      fullName: 'org/repo-runs-first',
+      slug: 'org-repo-runs-first',
+    },
+    {
+      projectId: project!.id,
+      githubRepoId: 22n,
+      fullName: 'org/repo-runs-second',
+      slug: 'org-repo-runs-second',
+    },
+    {
+      projectId: project!.id,
+      githubRepoId: 23n,
+      fullName: 'org/repo-runs-empty',
+      slug: 'org-repo-runs-empty',
+    },
+  ]).returning()
+  const [
+    olderId,
+    newerId,
+    otherId,
+  ] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ]
+  await db.insert(runs).values([
+    {
+      id: olderId,
+      repositoryId: first!.id,
+      createdAt: new Date('2026-12-01T00:00:00Z'),
+    },
+    {
+      id: newerId,
+      repositoryId: first!.id,
+      createdAt: new Date('2026-12-02T00:00:00Z'),
+    },
+    {
+      id: otherId,
+      repositoryId: second!.id,
+    },
+  ])
+
+  const result = await listRepositoryRuns(db, first!.id)
+  expect(result?.map(run => run.id)).toEqual([newerId, olderId])
+  expect(result?.[0]).toMatchObject({
+    repositoryId: first!.id,
+    repositorySlug: 'org-repo-runs-first',
+    projectId: project!.id,
+    projectSlug: 'repository-runs-aaaa',
+  })
+  expect(await listRepositoryRuns(db, empty!.id)).toEqual([])
+  expect(await listRepositoryRuns(db, randomUUID())).toBeUndefined()
+})
+
+test('lists repository slugs with the project list', async () => {
+  const seeded = (await listProjects(connection.db)).flatMap(project => project.repositories)
+  expect(seeded.map(repository => repository.slug)).toContain('flok-ai-infrastructure')
 })

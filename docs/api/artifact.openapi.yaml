@@ -35,11 +35,12 @@ paths:
               example:
                 - id: 40000000-0000-4000-8000-000000000001
                   name: Flok
-                  slug: flok
+                  slug: flok-3fa9
                   description: Agentic software delivery platform
                   repositories:
                     - id: 30000000-0000-4000-8000-000000000001
                       fullName: flok-ai/platform-services
+                      slug: flok-ai-platform-services
                       description: null
         "401":
           description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
@@ -93,7 +94,7 @@ paths:
               example:
                 id: 40000000-0000-4000-8000-000000000001
                 name: Flok
-                slug: flok
+                slug: flok-3fa9
                 description: Agentic software delivery platform
                 repositories: []
         "400":
@@ -155,7 +156,9 @@ paths:
                   id: 10000000-0000-4000-8000-000000000001
                   repository: flok-ai/platform-services
                   repositoryId: 30000000-0000-4000-8000-000000000001
+                  repositorySlug: flok-ai-platform-services
                   projectId: 40000000-0000-4000-8000-000000000001
+                  projectSlug: flok-3fa9
                   projectName: Flok
                   issueNumber: 69
                   prUrl: https://github.com/flok-ai/platform-services/pull/70
@@ -163,6 +166,68 @@ paths:
                   durationSeconds: 30.5
                   costUsd: 0.012345
                   createdAt: 2026-11-30T10:00:00.000Z
+        "400":
+          description: Invalid body or route parameter; `data` holds z.flattenError() output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Caller is forbidden from establishing the required role or performing the requested action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Artifact is missing or not visible to the caller; the two are indistinguishable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected database or storage failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Kubernetes authentication unavailable or artifact storage not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/repositories/{repositoryId}/runs:
+    get:
+      operationId: listRepositoryRuns
+      tags:
+        - Repositories
+      summary: List the runs of one repository
+      description: Returns the run summaries of the repository, newest first. An existing repository without runs returns an empty list; an unknown repository returns 404.
+      security:
+        - UserSession: []
+      parameters:
+        - name: repositoryId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Uuid"
+          example: 30000000-0000-4000-8000-000000000001
+      responses:
+        "200":
+          description: Run summaries
+          headers: *a1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunList"
+              example:
+                - *a2
         "400":
           description: Invalid body or route parameter; `data` holds z.flattenError() output
           content:
@@ -335,7 +400,9 @@ paths:
                 id: 10000000-0000-4000-8000-000000000001
                 repository: flok-ai/platform-services
                 repositoryId: 30000000-0000-4000-8000-000000000001
+                repositorySlug: flok-ai-platform-services
                 projectId: 40000000-0000-4000-8000-000000000001
+                projectSlug: flok-3fa9
                 projectName: Flok
                 issueNumber: 69
                 prUrl: https://github.com/flok-ai/platform-services/pull/70
@@ -1057,12 +1124,16 @@ components:
               fullName:
                 type: string
                 pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
+              slug:
+                type: string
+                pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
               description:
                 nullable: true
                 type: string
             required:
               - id
               - fullName
+              - slug
               - description
             additionalProperties: false
       required:
@@ -1101,8 +1172,14 @@ components:
           pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
         repositoryId:
           $ref: "#/components/schemas/Uuid"
+        repositorySlug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectId:
           $ref: "#/components/schemas/Uuid"
+        projectSlug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectName:
           type: string
         issueNumber:
@@ -1135,7 +1212,9 @@ components:
         - id
         - repository
         - repositoryId
+        - repositorySlug
         - projectId
+        - projectSlug
         - projectName
         - issueNumber
         - prUrl
@@ -1158,8 +1237,14 @@ components:
           pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
         repositoryId:
           $ref: "#/components/schemas/Uuid"
+        repositorySlug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectId:
           $ref: "#/components/schemas/Uuid"
+        projectSlug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectName:
           type: string
         issueNumber:
@@ -1292,7 +1377,9 @@ components:
         - id
         - repository
         - repositoryId
+        - repositorySlug
         - projectId
+        - projectSlug
         - projectName
         - issueNumber
         - prUrl

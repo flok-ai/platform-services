@@ -8,6 +8,7 @@ const userRoutes = [
   'projects/index.get.ts',
   'projects/index.post.ts',
   'projects/[projectId]/runs.get.ts',
+  'repositories/[repositoryId]/runs.get.ts',
   'runs/index.get.ts',
   'runs/[runId].get.ts',
   'runs/[runId]/steps/[stepId]/transcript.get.ts',

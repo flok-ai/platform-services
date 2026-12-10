@@ -23,6 +23,7 @@ export async function listProjects(db: Database): Promise<Project[]> {
     repository: {
       id: repositories.id,
       fullName: repositories.fullName,
+      slug: repositories.slug,
       description: repositories.description,
     },
   }).from(projects)

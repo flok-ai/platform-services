@@ -57,7 +57,9 @@ const run = {
   id: '10000000-0000-4000-8000-000000000001',
   repository: 'flok-ai/platform-services',
   repositoryId: '30000000-0000-4000-8000-000000000001',
+  repositorySlug: 'flok-ai-platform-services',
   projectId: '40000000-0000-4000-8000-000000000001',
+  projectSlug: 'flok-3fa9',
   projectName: 'Flok',
   issueNumber: 69,
   prUrl: 'https://github.com/flok-ai/platform-services/pull/70',
@@ -70,12 +72,13 @@ const run = {
 const project = {
   id: '40000000-0000-4000-8000-000000000001',
   name: 'Flok',
-  slug: 'flok',
+  slug: 'flok-3fa9',
   description: 'Agentic software delivery platform',
   repositories: [
     {
       id: '30000000-0000-4000-8000-000000000001',
       fullName: 'flok-ai/platform-services',
+      slug: 'flok-ai-platform-services',
       description: null,
     },
   ],
@@ -252,6 +255,28 @@ export function buildArtifactHttpContract() {
               required: true,
               schema: { $ref: '#/components/schemas/Uuid' },
               example: project.id,
+            },
+          ],
+          responses: {
+            200: response('RunList', [run], 'Run summaries', noStoreHeaders),
+            ...errors(400, 401, 403, 404, 500, 503),
+          },
+        },
+      },
+      '/api/repositories/{repositoryId}/runs': {
+        get: {
+          operationId: 'listRepositoryRuns',
+          tags: ['Repositories'],
+          summary: 'List the runs of one repository',
+          description: 'Returns the run summaries of the repository, newest first. An existing repository without runs returns an empty list; an unknown repository returns 404.',
+          security: [{ UserSession: [] }],
+          parameters: [
+            {
+              name: 'repositoryId',
+              in: 'path',
+              required: true,
+              schema: { $ref: '#/components/schemas/Uuid' },
+              example: run.repositoryId,
             },
           ],
           responses: {

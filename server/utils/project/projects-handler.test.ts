@@ -27,6 +27,7 @@ const project = {
     {
       id: '30000000-0000-4000-8000-000000000001',
       fullName: 'flok-ai/platform-services',
+      slug: 'flok-ai-platform-services',
       description: null,
     },
   ],
@@ -69,7 +70,9 @@ const run = {
   id: '10000000-0000-4000-8000-000000000001',
   repository: 'flok-ai/platform-services',
   repositoryId: '30000000-0000-4000-8000-000000000001',
+  repositorySlug: 'flok-ai-platform-services',
   projectId,
+  projectSlug: 'flok-3fa9',
   projectName: 'Flok',
   issueNumber: null,
   prUrl: null,

@@ -62,7 +62,7 @@ Each upload report replaces the state, size, hash and details (omitted details a
 
 Signed-in users can call `GET /api/runs` to list recorded runs newest first and `GET /api/runs/{runId}` to read a run with its steps. The list returns an empty array when there are no runs. Detail returns an empty `steps` array when a run has no steps. Steps with reported start times appear first, earliest first.
 
-Both responses include `repository` (the current GitHub `owner/repo`), `repositoryId` (Flok's repository UUID), `projectId`, and `projectName`. Project membership follows the repository, so moving a repository changes the project shown for all its runs.
+Both responses include `repository` (the current GitHub `owner/repo`), `repositoryId` (Flok's repository UUID), `repositorySlug`, `projectId`, `projectSlug` and `projectName`. The slugs are the URL segments for the run's repository and its current project, so a client can link to a run without looking them up. Project membership follows the repository, so moving a repository changes the project shown for all its runs.
 
 `GET /api/runs/{runId}` includes nullable `workflowsVersion` and `stepTurnCaps`. Each step includes nullable `agentImage` and `agentImageId` with the full observed image ID. Historical records and unavailable values return null.
 
@@ -70,11 +70,13 @@ Run status and duration are null until the final report. Step status is derived 
 
 ## Project reads
 
-Signed-in users can call `GET /api/projects` to list every project with its current repositories. Projects are ordered by name and repositories by full name, ignoring case. A project without repositories has an empty `repositories` array, and the list is empty when no projects exist. Each project has `id`, `name`, `slug` and nullable `description`. The slug is the project's URL path segment: lowercase words joined by hyphens, unique, and never renamed, so URLs stay stable. API paths keep using `id`; each repository has `id` (Flok's repository UUID, the `repositoryId` on runs), `fullName` and nullable `description`. The response has `Cache-Control: no-store`. These reads require a sealed session; a verified pod receives 401. There is no machine access.
+Signed-in users can call `GET /api/projects` to list every project with its current repositories. Projects are ordered by name and repositories by full name, ignoring case. A project without repositories has an empty `repositories` array, and the list is empty when no projects exist. Each project has `id`, `name`, `slug` and nullable `description`. The slug is the project's URL path segment: lowercase words joined by hyphens, unique, and never renamed, so URLs stay stable. API paths keep using `id`; each repository has `id` (Flok's repository UUID, the `repositoryId` on runs), `fullName`, `slug` and nullable `description`. The repository slug is the lowercase `owner-name` form of the full name (`flok-ai/infrastructure` is `flok-ai-infrastructure`, with dots and underscores also turned into hyphens), unique and never renamed. The response has `Cache-Control: no-store`. These reads require a sealed session; a verified pod receives 401. There is no machine access.
 
 `POST /api/projects` creates a project from `name` (up to 100 characters, no surrounding whitespace or line breaks, at least one ASCII letter or digit) and an optional `description`. The server generates the `slug`: the slugified name, a hyphen and four random characters (digits 1-9 and letters except i, l and o, so no look-alikes), such as `aks-architect-3fa9`. The suffix means a slug can never equal a platform route, and callers never send one. The response is `201` with the project in the list shape and an empty `repositories` array. A duplicate name returns `409`, invalid input `400`. Any signed-in user can create projects, because there is no authorization beyond authentication yet.
 
 `GET /api/projects/{projectId}/runs` returns the run summaries of repositories currently in that project, newest first, in the same shape as `GET /api/runs`. A project without runs returns an empty array. Invalid IDs receive 400, an unknown project receives 404, and the same session rules apply.
+
+`GET /api/repositories/{repositoryId}/runs` returns the run summaries of one repository, newest first, in the same shape. A repository without runs returns an empty array. Invalid IDs receive 400, an unknown repository receives 404, and the same session rules apply.
 
 ## Step transcript read
 

@@ -3,7 +3,7 @@
  * @module
  */
 import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
-import { asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import type { GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
@@ -13,7 +13,9 @@ const runFields = {
   id: runs.id,
   repository: repositories.fullName,
   repositoryId: runs.repositoryId,
+  repositorySlug: repositories.slug,
   projectId: projects.id,
+  projectSlug: projects.slug,
   projectName: projects.name,
   issueNumber: runs.issueNumber,
   prUrl: runs.prUrl,
@@ -37,15 +39,22 @@ function toSummary(row: {
 /**
  * List recorded runs newest first, with stable ordering for equal creation times.
  * @param db - Application client or isolated test database.
- * @param filter - Optional scope. `projectId` keeps runs of repositories currently in that project.
+ * @param filter - Optional scope. `projectId` keeps runs of repositories currently in that project, and `repositoryId` keeps runs of that repository.
  * @param filter.projectId
+ * @param filter.repositoryId
  * @returns Run summaries, including runs that have yet to report an outcome.
  */
-export async function listRuns(db: Database, filter: { projectId?: string } = {}): Promise<RunSummary[]> {
+export async function listRuns(db: Database, filter: {
+  projectId?: string
+  repositoryId?: string
+} = {}): Promise<RunSummary[]> {
   const rows = await db.select(runFields).from(runs)
     .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
     .innerJoin(projects, eq(projects.id, repositories.projectId))
-    .where(filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId))
+    .where(and(
+      filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId),
+      filter.repositoryId === undefined ? undefined : eq(repositories.id, filter.repositoryId),
+    ))
     .orderBy(desc(runs.createdAt), desc(runs.id))
   return rows.map(toSummary)
 }
