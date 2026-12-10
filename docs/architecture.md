@@ -144,6 +144,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 | 2026-12-10 / prefix-free run URLs | Serve runs at `/runs`, `/{projectSlug}/runs`, `/{projectSlug}/{repoSlug}/runs` and below, with no redirects: a slug that does not match the run's own project and repository shows Not found. |
 | 2026-12-10 / repository run summary | `GET /api/projects` carries `runCount` and a small `lastRun` on each repository so the projects page needs one request; project totals are summed in the UI. |
 | 2026-12-10 / run step summaries | Run summaries carry each step's role and outcome only, and the UI groups them into display stages with a shared function, so there is no stage API or step store. |
+| 2026-12-10 / runs table sorting | The runs table uses TanStack Table (headless, `@tanstack/vue-table`) for client-side sorting of status, duration, cost and created, and moves sort and paging to the server only when run counts require it. |
 
 ## Contract review record
 

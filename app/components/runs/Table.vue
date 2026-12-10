@@ -1,14 +1,70 @@
 <script setup lang="ts">
 import { GitPullRequestArrow } from '@lucide/vue'
+import {
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from '@tanstack/vue-table'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 import { formatCostUsd, formatDuration } from '~/utils/runs'
 
-defineProps<{
+const props = defineProps<{
   runs: RunSummary[]
   hideProject?: boolean
   hideRepository?: boolean
 }>()
+
+// Only status, duration, cost and created sort; the other columns render straight from the row.
+// Runs without a value (not reported, no duration) always sort last, in either direction.
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: {
+    basic: sortFn_basic,
+    text: sortFn_text,
+  },
+})
+const columns = [
+  {
+    id: 'status',
+    accessorFn: (run: RunSummary) => run.status ?? undefined,
+    sortFn: 'text',
+    sortUndefined: 'last',
+  },
+  {
+    id: 'duration',
+    accessorFn: (run: RunSummary) => run.durationSeconds ?? undefined,
+    sortFn: 'basic',
+    sortUndefined: 'last',
+  },
+  {
+    id: 'cost',
+    accessorFn: (run: RunSummary) => run.costUsd,
+    sortFn: 'basic',
+  },
+  {
+    id: 'created',
+    accessorFn: (run: RunSummary) => Date.parse(run.createdAt),
+    sortFn: 'basic',
+  },
+] as const
+const table = useTable({
+  features,
+  columns,
+  data: computed(() => props.runs),
+})
+const sortState = (id: string) => table.getColumn(id)?.getIsSorted() ?? false
+const ariaSort = (id: string) => {
+  const sorted = sortState(id)
+  if (sorted === 'asc') {
+    return 'ascending'
+  }
+  return sorted === 'desc' ? 'descending' : undefined
+}
 
 // Shared through payload state so server and client render the same relative times, then
 // refreshed once mounted so a revisited page does not show times from the first visit.
@@ -47,32 +103,56 @@ onMounted(() => {
           <UiTableHead scope="col">
             Workflow
           </UiTableHead>
-          <UiTableHead scope="col">
-            Status
+          <UiTableHead
+            scope="col"
+            :aria-sort="ariaSort('status')"
+          >
+            <RunsSortHeader
+              label="Status"
+              :sorted="sortState('status')"
+              @toggle="table.getColumn('status')?.toggleSorting()"
+            />
           </UiTableHead>
           <UiTableHead
             scope="col"
             class="pl-6 text-right"
+            :aria-sort="ariaSort('duration')"
           >
-            Duration
+            <RunsSortHeader
+              label="Duration"
+              align-right
+              :sorted="sortState('duration')"
+              @toggle="table.getColumn('duration')?.toggleSorting()"
+            />
           </UiTableHead>
           <UiTableHead
             scope="col"
             class="pl-6 text-right"
+            :aria-sort="ariaSort('cost')"
           >
-            Cost
+            <RunsSortHeader
+              label="Cost"
+              align-right
+              :sorted="sortState('cost')"
+              @toggle="table.getColumn('cost')?.toggleSorting()"
+            />
           </UiTableHead>
           <UiTableHead
             scope="col"
             class="pl-8"
+            :aria-sort="ariaSort('created')"
           >
-            Created
+            <RunsSortHeader
+              label="Created"
+              :sorted="sortState('created')"
+              @toggle="table.getColumn('created')?.toggleSorting()"
+            />
           </UiTableHead>
         </UiTableRow>
       </UiTableHeader>
       <UiTableBody>
         <UiTableRow
-          v-for="run in runs"
+          v-for="{ original: run } in table.getRowModel().rows"
           :key="run.id"
         >
           <UiTableCell>
