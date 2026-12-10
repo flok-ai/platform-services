@@ -20,8 +20,7 @@ defineProps<{
     <UiDropdownMenuTrigger as-child>
       <UiButton
         variant="ghost"
-        size="sm"
-        class="h-7 gap-1 px-2 font-normal"
+        class="h-7 gap-0.5 font-normal has-[>svg]:pr-0 has-[>svg]:pl-1"
         :aria-label="`${description}, current: ${label}`"
       >
         {{ label }}

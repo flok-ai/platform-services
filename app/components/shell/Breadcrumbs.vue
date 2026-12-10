@@ -6,6 +6,7 @@ type Crumb = {
   label: string
   to?: string
   technical?: boolean
+  title?: string
   switcher?: 'project' | 'repository'
 }
 
@@ -44,7 +45,8 @@ const crumbs = computed<Crumb[]>(() => {
 
   const base = projectLevel && typeof repoSlug === 'string' ? `/${projectSlug}/${repoSlug}` : ''
   const run: Crumb = {
-    label: runId,
+    label: `${runId.split('-')[0]}…`,
+    title: runId,
     technical: true,
   }
   const runs: Crumb = {
@@ -68,12 +70,10 @@ const crumbs = computed<Crumb[]>(() => {
       ...run,
       to: `${base}/runs/${encodeURIComponent(runId)}`,
     },
-    { label: 'Step' },
     {
       label: step?.role ?? stepId,
       technical: !step,
     },
-    { label: title },
   ]
 })
 </script>
@@ -83,7 +83,7 @@ const crumbs = computed<Crumb[]>(() => {
     v-if="crumbs.length"
     class="min-w-0"
   >
-    <UiBreadcrumbList>
+    <UiBreadcrumbList class="gap-1.5 sm:gap-2">
       <template
         v-for="(crumb, index) in crumbs"
         :key="index"
@@ -91,9 +91,9 @@ const crumbs = computed<Crumb[]>(() => {
         <li
           v-if="index > 0"
           aria-hidden="true"
-          class="shrink-0"
+          class="shrink-0 text-muted-foreground/50"
         >
-          <ChevronRight class="size-3.5" />
+          <ChevronRight class="size-3" />
         </li>
         <UiBreadcrumbItem
           class="min-w-0"
@@ -104,14 +104,22 @@ const crumbs = computed<Crumb[]>(() => {
           <NuxtLink
             v-else-if="crumb.to"
             :to="crumb.to"
-            class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            :title="crumb.title"
+            class="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
           >
             {{ crumb.label }}
           </NuxtLink>
-          <UiBreadcrumbPage v-else-if="index === crumbs.length - 1">
+          <UiBreadcrumbPage
+            v-else-if="index === crumbs.length - 1"
+            :title="crumb.title"
+            class="text-muted-foreground"
+          >
             {{ crumb.label }}
           </UiBreadcrumbPage>
-          <span v-else>{{ crumb.label }}</span>
+          <span
+            v-else
+            class="text-muted-foreground"
+          >{{ crumb.label }}</span>
         </UiBreadcrumbItem>
       </template>
     </UiBreadcrumbList>
