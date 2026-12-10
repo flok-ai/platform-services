@@ -24,12 +24,19 @@ test('groups repositories by project, ordered by name, and keeps empty projects'
     alpha,
     empty,
   ] = await db.insert(projects).values([
-    { name: 'Beta' },
+    {
+      name: 'Beta',
+      slug: 'beta',
+    },
     {
       name: 'Alpha',
+      slug: 'alpha',
       description: 'First',
     },
-    { name: 'Empty' },
+    {
+      name: 'Empty',
+      slug: 'empty',
+    },
   ]).returning()
   await db.insert(repositories).values([
     {
@@ -78,9 +85,18 @@ test('lists only the runs of repositories in the project, newest first, and dist
     other,
     bare,
   ] = await db.insert(projects).values([
-    { name: 'Runs mine' },
-    { name: 'Runs other' },
-    { name: 'Runs bare' },
+    {
+      name: 'Runs mine',
+      slug: 'runs-mine',
+    },
+    {
+      name: 'Runs other',
+      slug: 'runs-other',
+    },
+    {
+      name: 'Runs bare',
+      slug: 'runs-bare',
+    },
   ]).returning()
   const [mineRepo, otherRepo] = await db.insert(repositories).values([
     {
@@ -125,4 +141,30 @@ test('lists only the runs of repositories in the project, newest first, and dist
   expect(result?.every(run => run.projectId === mine!.id && run.projectName === 'Runs mine')).toBe(true)
   expect(await listProjectRuns(db, bare!.id)).toEqual([])
   expect(await listProjectRuns(db, randomUUID())).toBeUndefined()
+})
+
+test('backfills slugs for the seeded projects', async () => {
+  const seeded = await listProjects(connection.db)
+  expect(seeded.filter(project => ['Flok', 'AKS Architect'].includes(project.name)).map(project => project.slug).sort()).toEqual(['aks-architect', 'flok'])
+})
+
+test('rejects slugs that are reserved, malformed or already used', async () => {
+  const { db } = connection
+  const insert = (name: string, slug: string) => db.insert(projects).values({
+    name,
+    slug,
+  })
+  await expect(insert('Slug all', 'all')).rejects.toThrow()
+  for (const slug of [
+    'Upper',
+    'two--hyphens',
+    '-leading',
+    'trailing-',
+    'has space',
+    '',
+  ]) {
+    await expect(insert('Slug bad ' + slug, slug)).rejects.toThrow()
+  }
+  await insert('Slug first', 'slug-taken')
+  await expect(insert('Slug second', 'slug-taken')).rejects.toThrow()
 })

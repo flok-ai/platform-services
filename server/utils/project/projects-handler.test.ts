@@ -18,6 +18,7 @@ vi.mock('#server/db/use-db.ts', () => ({ useDB: () => ({}) }))
 const project = {
   id: '40000000-0000-4000-8000-000000000001',
   name: 'Flok',
+  slug: 'flok',
   description: null,
   repositories: [
     {

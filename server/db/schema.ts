@@ -19,10 +19,12 @@ const failureCauses = sql.raw(Object.values(STEP_FAILURE_CAUSES).map(cause => `'
 export const projects = pgTable('projects', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull().unique(),
+  // URL path segment: lowercase words joined by hyphens. 'all' is reserved for the all-projects view.
+  slug: text('slug').notNull().unique(),
   description: text('description'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, table => [check('projects_slug_check', sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND ${table.slug} <> 'all'`)])
 
 /** A registered GitHub repository and its current project. */
 export const repositories = pgTable('repositories', {

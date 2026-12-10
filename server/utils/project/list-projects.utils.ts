@@ -17,6 +17,7 @@ export async function listProjects(db: Database): Promise<Project[]> {
     project: {
       id: projects.id,
       name: projects.name,
+      slug: projects.slug,
       description: projects.description,
     },
     repository: {

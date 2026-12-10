@@ -35,6 +35,7 @@ paths:
               example:
                 - id: 40000000-0000-4000-8000-000000000001
                   name: Flok
+                  slug: flok
                   description: Agentic software delivery platform
                   repositories:
                     - id: 30000000-0000-4000-8000-000000000001
@@ -979,6 +980,9 @@ components:
           $ref: "#/components/schemas/Uuid"
         name:
           type: string
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         description:
           nullable: true
           type: string
@@ -1003,6 +1007,7 @@ components:
       required:
         - id
         - name
+        - slug
         - description
         - repositories
       additionalProperties: false
