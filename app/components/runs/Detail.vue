@@ -45,7 +45,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           </div>
         </div>
       </div>
-      <dl class="flex flex-wrap gap-x-16 gap-y-4 rounded-lg border bg-card px-6 py-5 text-sm">
+      <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
         <RunsField label="Status">
           <RunsStatusDot
             :status="run.status"

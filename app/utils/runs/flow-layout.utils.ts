@@ -4,8 +4,8 @@
  */
 import dagre from '@dagrejs/dagre'
 
-export const FLOW_NODE_WIDTH = 220
-export const FLOW_NODE_HEIGHT = 56
+export const FLOW_NODE_WIDTH = 200
+export const FLOW_NODE_HEIGHT = 36
 
 /**
  * Position steps top to bottom with dagre, connecting each step to the next in the order given.
@@ -20,7 +20,7 @@ export function layoutFlow(stepIds: string[]) {
   graph.setGraph({
     rankdir: 'TB',
     nodesep: 40,
-    ranksep: 36,
+    ranksep: 48,
   })
   graph.setDefaultEdgeLabel(() => ({}))
   for (const id of stepIds) {
