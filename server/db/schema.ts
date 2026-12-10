@@ -32,10 +32,16 @@ export const repositories = pgTable('repositories', {
   projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
   githubRepoId: bigint('github_repo_id', { mode: 'bigint' }).notNull().unique(),
   fullName: text('full_name').notNull(),
+  // URL path segment from the owner and name at registration ('flok-ai/infrastructure' is 'flok-ai-infrastructure'). Fixed after creation, so a GitHub rename does not change URLs. 'all' is reserved.
+  slug: text('slug').notNull().unique(),
   description: text('description'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, table => [uniqueIndex('repositories_full_name_lower_unique').on(sql`lower(${table.fullName})`), index('repositories_project_id_idx').on(table.projectId)])
+}, table => [
+  uniqueIndex('repositories_full_name_lower_unique').on(sql`lower(${table.fullName})`),
+  index('repositories_project_id_idx').on(table.projectId),
+  check('repositories_slug_check', sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND ${table.slug} <> 'all'`),
+])
 
 /** A workflow run. */
 export const runs = pgTable('runs', {

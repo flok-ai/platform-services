@@ -43,17 +43,20 @@ test('groups repositories by project, ordered by name, and keeps empty projects'
       projectId: alpha!.id,
       githubRepoId: 1n,
       fullName: 'org/zeta',
+      slug: 'org-zeta',
     },
     {
       projectId: alpha!.id,
       githubRepoId: 2n,
       fullName: 'org/Alpha',
+      slug: 'org-alpha',
       description: 'Lead repo',
     },
     {
       projectId: beta!.id,
       githubRepoId: 3n,
       fullName: 'org/gamma',
+      slug: 'org-gamma',
     },
   ])
 
@@ -103,11 +106,13 @@ test('lists only the runs of repositories in the project, newest first, and dist
       projectId: mine!.id,
       githubRepoId: 11n,
       fullName: 'org/runs-mine',
+      slug: 'org-runs-mine',
     },
     {
       projectId: other!.id,
       githubRepoId: 12n,
       fullName: 'org/runs-other',
+      slug: 'org-runs-other',
     },
   ]).returning()
   const [
@@ -167,4 +172,43 @@ test('rejects slugs that are reserved, malformed or already used', async () => {
   }
   await insert('Slug first', 'slug-taken')
   await expect(insert('Slug second', 'slug-taken')).rejects.toThrow()
+})
+
+test('backfills slugs for the seeded repositories', async () => {
+  const seeded = await connection.db.select({ slug: repositories.slug }).from(repositories)
+  const slugs = seeded.map(repository => repository.slug)
+  expect(slugs).toEqual(expect.arrayContaining([
+    'flok-ai-infrastructure',
+    'julie-ng-flok-eval-target',
+    'julie-ng-aks-architect-ai',
+  ]))
+})
+
+test('rejects repository slugs that are reserved, malformed or already used', async () => {
+  const { db } = connection
+  const [project] = await db.insert(projects).values({
+    name: 'Repository slug checks',
+    slug: 'repository-slug-checks',
+  }).returning()
+  let githubRepoId = 100n
+  const insert = (slug: string) => db.insert(repositories).values({
+    projectId: project!.id,
+    githubRepoId: githubRepoId++,
+    fullName: 'org/slug-' + githubRepoId,
+    slug,
+  })
+  await expect(insert('all')).rejects.toThrow()
+  for (const slug of [
+    'Upper',
+    'two--hyphens',
+    '-leading',
+    'trailing-',
+    'has.dot',
+    'has_underscore',
+    '',
+  ]) {
+    await expect(insert(slug)).rejects.toThrow()
+  }
+  await insert('repo-slug-taken')
+  await expect(insert('repo-slug-taken')).rejects.toThrow()
 })
