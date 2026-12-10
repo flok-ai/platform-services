@@ -14,20 +14,15 @@ if (import.meta.server) {
 const route = useRoute()
 const projectsStore = useProjectsStore()
 const runsStore = useRunsStore()
-const {
-  slug, project, notFound,
-} = useProjectScope()
+const { slug, notFound } = useProjectScope()
 const runId = computed(() => String(route.params.runId).toLowerCase())
 const run = computed(() => runsStore.getRunById(runId.value))
 const isLoading = computed(() => runsStore.isRunLoading(runId.value))
 const error = computed(() => runsStore.getRunError(runId.value))
-const redirectToCanonical = useCanonicalProjectUrl(run)
 
 await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
 await callOnce(`runs:detail:${runId.value}`, () => runsStore.fetchRunById(runId.value), { mode: 'navigation' })
-await redirectToCanonical()
 watch(runId, id => runsStore.fetchRunById(id))
-watch([run, project], redirectToCanonical)
 </script>
 
 <template>
