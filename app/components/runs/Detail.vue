@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatDuration, formatCostUsd } from '~/utils/runs'
+import { formatDuration, formatCostUsd, turnCapsByStep } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
-defineProps<{ run: RunDetail }>()
+const props = defineProps<{ run: RunDetail }>()
 const now = useStableNow('run-detail:now')
+
+const selectedStepId = ref<string | null>(null)
+const selectedStep = computed(() => props.run.steps.find(step => step.id === selectedStepId.value))
+const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.stepTurnCaps))
 </script>
 
 <template>
@@ -66,24 +70,26 @@ const now = useStableNow('run-detail:now')
       </dl>
     </div>
 
-    <div class="space-y-3">
-      <h2 class="text-lg font-semibold">
-        Steps
-      </h2>
-      <RunsStepList
-        v-if="run.steps.length"
-        :project-slug="run.projectSlug"
-        :repository-slug="run.repositorySlug"
-        :run-id="run.id"
-        :steps="run.steps"
-        :turn-caps="run.stepTurnCaps"
-      />
-      <p
-        v-else
-        class="text-sm text-muted-foreground"
-      >
-        No steps recorded yet.
-      </p>
-    </div>
+    <RunsFlow
+      v-if="run.steps.length"
+      :steps="run.steps"
+      @select="selectedStepId = $event"
+    />
+    <p
+      v-else
+      class="text-sm text-muted-foreground"
+    >
+      No steps recorded yet.
+    </p>
+
+    <RunsStepPanel
+      v-if="selectedStep"
+      :run-id="run.id"
+      :project-slug="run.projectSlug"
+      :repository-slug="run.repositorySlug"
+      :step="selectedStep"
+      :turn-cap="turnCapByStep.get(selectedStep.id)"
+      @close="selectedStepId = null"
+    />
   </div>
 </template>

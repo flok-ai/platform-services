@@ -31,16 +31,22 @@ async function signOut() {
       </template>
     </ShellSidebar>
 
-    <UiSidebarInset class="min-w-0">
-      <header class="mb-2 flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
-        <UiSidebarTrigger />
-        <UiSeparator
-          orientation="vertical"
-          class="data-[orientation=vertical]:h-4"
-        />
-        <ShellBreadcrumbs />
-      </header>
-      <slot />
+    <UiSidebarInset class="min-w-0 flex-row">
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="mb-2 flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
+          <UiSidebarTrigger />
+          <UiSeparator
+            orientation="vertical"
+            class="data-[orientation=vertical]:h-4"
+          />
+          <ShellBreadcrumbs />
+        </header>
+        <slot />
+      </div>
+      <div
+        id="side-panel"
+        class="contents"
+      />
     </UiSidebarInset>
   </UiSidebarProvider>
 </template>
