@@ -39,18 +39,6 @@ onMounted(() => {
             Repository
           </UiTableHead>
           <UiTableHead scope="col">
-            Status
-          </UiTableHead>
-          <UiTableHead
-            scope="col"
-            class="text-right"
-          >
-            Duration
-          </UiTableHead>
-          <UiTableHead
-            scope="col"
-            class="pl-6"
-          >
             Issue
           </UiTableHead>
           <UiTableHead scope="col">
@@ -59,9 +47,18 @@ onMounted(() => {
           <UiTableHead scope="col">
             Workflow
           </UiTableHead>
+          <UiTableHead scope="col">
+            Status
+          </UiTableHead>
           <UiTableHead
             scope="col"
-            class="text-right"
+            class="pl-6 text-right"
+          >
+            Duration
+          </UiTableHead>
+          <UiTableHead
+            scope="col"
+            class="pl-6 text-right"
           >
             Cost
           </UiTableHead>
@@ -94,21 +91,6 @@ onMounted(() => {
             {{ run.repository }}
           </UiTableCell>
           <UiTableCell>
-            <RunsStatusDot
-              :status="run.status"
-              :class="run.status !== null ? 'font-medium' : ''"
-            />
-          </UiTableCell>
-          <UiTableCell class="text-right tabular-nums">
-            <template v-if="run.durationSeconds !== null">
-              {{ formatDuration(run.durationSeconds) }}
-            </template>
-            <span
-              v-else
-              class="text-muted-foreground/50"
-            >-</span>
-          </UiTableCell>
-          <UiTableCell class="pl-6">
             <a
               v-if="run.issueNumber !== null"
               :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
@@ -146,7 +128,22 @@ onMounted(() => {
               :pr-url="run.prUrl"
             />
           </UiTableCell>
-          <UiTableCell class="text-right tabular-nums">
+          <UiTableCell>
+            <RunsStatusDot
+              :status="run.status"
+              :class="run.status !== null ? 'font-medium' : ''"
+            />
+          </UiTableCell>
+          <UiTableCell class="pl-6 text-right tabular-nums">
+            <template v-if="run.durationSeconds !== null">
+              {{ formatDuration(run.durationSeconds) }}
+            </template>
+            <span
+              v-else
+              class="text-muted-foreground/50"
+            >-</span>
+          </UiTableCell>
+          <UiTableCell class="pl-6 text-right tabular-nums">
             {{ formatCostUsd(run.costUsd) }}
           </UiTableCell>
           <UiTableCell class="pl-8">
