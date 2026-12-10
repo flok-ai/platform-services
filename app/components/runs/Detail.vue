@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatDuration, formatCostUsd, orderTurnCaps } from '~/utils/runs'
+import { formatDuration, formatCostUsd } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
-const props = defineProps<{ run: RunDetail }>()
-const orderedTurnCaps = computed(() => orderTurnCaps(props.run.stepTurnCaps))
+defineProps<{ run: RunDetail }>()
 const now = useStableNow('run-detail:now')
 </script>
 
@@ -43,6 +42,17 @@ const now = useStableNow('run-detail:now')
           :pr-url="run.prUrl"
         />
       </div>
+      <dl class="flex flex-wrap gap-x-10 gap-y-4 pt-2 text-sm">
+        <RunsField label="Run ID">
+          <span class="font-mono wrap-anywhere">{{ run.id }}</span>
+        </RunsField>
+        <RunsField label="Created">
+          <time :datetime="run.createdAt">{{ formatDateTime(run.createdAt) }}</time>
+        </RunsField>
+        <RunsField label="Workflows version">
+          <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
+        </RunsField>
+      </dl>
     </div>
 
     <div class="space-y-3">
@@ -55,6 +65,7 @@ const now = useStableNow('run-detail:now')
         :repository-slug="run.repositorySlug"
         :run-id="run.id"
         :steps="run.steps"
+        :turn-caps="run.stepTurnCaps"
       />
       <p
         v-else
@@ -63,58 +74,5 @@ const now = useStableNow('run-detail:now')
         No steps recorded yet.
       </p>
     </div>
-
-    <UiAccordion
-      type="single"
-      collapsible
-    >
-      <UiAccordionItem
-        value="details"
-        class="rounded-lg border bg-card last:border-b"
-      >
-        <UiAccordionTrigger class="px-4 py-3 font-normal text-muted-foreground hover:no-underline">
-          Run details
-        </UiAccordionTrigger>
-        <UiAccordionContent class="border-t px-4 pt-4 pb-4">
-          <dl class="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2">
-            <dt class="text-muted-foreground">
-              Run ID
-            </dt>
-            <dd class="font-mono wrap-anywhere">
-              {{ run.id }}
-            </dd>
-            <dt class="text-muted-foreground">
-              Created
-            </dt>
-            <dd>
-              <time :datetime="run.createdAt">{{ formatDateTime(run.createdAt) }}</time>
-            </dd>
-            <dt class="text-muted-foreground">
-              Workflows version
-            </dt>
-            <dd class="font-mono wrap-anywhere">
-              {{ run.workflowsVersion ?? '-' }}
-            </dd>
-            <dt class="text-muted-foreground">
-              Turn caps
-            </dt>
-            <dd v-if="orderedTurnCaps.length">
-              <ul class="flex flex-wrap gap-x-4 gap-y-1">
-                <li
-                  v-for="[step, cap] in orderedTurnCaps"
-                  :key="step"
-                  class="wrap-anywhere"
-                >
-                  {{ step }} {{ cap }}
-                </li>
-              </ul>
-            </dd>
-            <dd v-else>
-              {{ run.stepTurnCaps === null ? '-' : 'None configured' }}
-            </dd>
-          </dl>
-        </UiAccordionContent>
-      </UiAccordionItem>
-    </UiAccordion>
   </div>
 </template>

@@ -14,6 +14,7 @@ const props = defineProps<{
   projectSlug: string
   repositorySlug: string
   steps: RunDetail['steps']
+  turnCaps: RunDetail['stepTurnCaps']
 }>()
 
 const tokenFormat = new Intl.NumberFormat('en-US')
@@ -39,6 +40,20 @@ const outcomeLabels = {
   [RUN_STATUSES.FAILED]: 'Failed',
   none: 'Not reported',
 }
+
+// The run stores caps by workflow step name, but a step only reports its role. A second coder step
+// is the conditional fix step, so it takes the 'coder-fix' cap.
+// TODO(#115): this is a heuristic, not a lookup. It assumes the fix step is the second coder step
+// and breaks if the workflow adds steps or repeats a role. The reliable fix is for GET /api/runs/{id}
+// to expose the workflow step name on each step (the stored nodeId is internal and not exposed), so
+// the cap can be read by name. Replace this computed with that lookup when the API has it.
+const turnCapByStep = computed(() => {
+  let coderSteps = 0
+  return new Map(props.steps.map((step) => {
+    const name = step.role === 'coder' && coderSteps++ > 0 ? 'coder-fix' : step.role
+    return [step.id, props.turnCaps?.[name]]
+  }))
+})
 
 const openByDefault = computed(() => props.steps
   .filter(step => step.status === RUN_STATUSES.FAILED)
@@ -125,9 +140,6 @@ function tokens(count: number | null) {
               Execution
             </h3>
             <dl class="flex flex-col gap-4">
-              <RunsField label="Duration">
-                <span class="tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
-              </RunsField>
               <RunsField label="Started">
                 <time
                   v-if="step.startedAt"
@@ -137,6 +149,15 @@ function tokens(count: number | null) {
                 <template v-else>
                   -
                 </template>
+              </RunsField>
+              <RunsField label="Duration">
+                <span class="tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
+              </RunsField>
+              <RunsField
+                v-if="turnCapByStep.get(step.id) !== undefined"
+                label="Turn cap"
+              >
+                <span class="tabular-nums">{{ turnCapByStep.get(step.id) }}</span>
               </RunsField>
               <RunsField label="Agent image">
                 <span class="font-mono wrap-anywhere">{{ step.agentImage ?? '-' }}</span>
