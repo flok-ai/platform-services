@@ -65,6 +65,10 @@ const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
           <div class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground/80 lg:grid lg:w-auto lg:shrink-0 lg:grid-cols-[4rem_5.75rem_5.75rem_4rem_5.75rem_6.75rem] lg:gap-x-2">
             <span class="text-right tabular-nums">{{ plural(repository.runCount) }}</span>
             <template v-if="repository.lastRun">
+              <span
+                aria-hidden="true"
+                class="text-muted-foreground/50 lg:hidden"
+              >·</span>
               <span class="lg:pl-8">Last run</span>
               <RunsStatusDot
                 :status="repository.lastRun.status"
