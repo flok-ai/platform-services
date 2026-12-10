@@ -41,6 +41,12 @@ export const useProjectsStore = defineStore('projects', () => {
   const getProjectById = computed(() => (id: string) => allProjects.value?.find(project => project.id === id))
 
   /**
+   * Get a project by URL slug from the cached list (doesn't fetch)
+   * @returns The project, or undefined if the list is not loaded or has no such project
+   */
+  const getProjectBySlug = computed(() => (slug: string) => allProjects.value?.find(project => project.slug === slug))
+
+  /**
    * Check if the project list is being fetched
    * @returns True while a request for the list is running, including a refresh of cached data
    */
@@ -101,6 +107,7 @@ export const useProjectsStore = defineStore('projects', () => {
     _projectsByKey,
     allProjects,
     getProjectById,
+    getProjectBySlug,
     isLoading,
     hasError,
     configure,
