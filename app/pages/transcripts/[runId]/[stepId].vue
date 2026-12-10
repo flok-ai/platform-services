@@ -10,6 +10,7 @@ useHead({ title: 'Step transcript | Flok' })
 
 const route = useRoute()
 const runsStore = useRunsStore()
+const apiFetch = useApiFetch()
 const runId = computed(() => String(route.params.runId))
 const stepId = computed(() => String(route.params.stepId))
 const transcript = shallowRef<{ data: unknown }>()
@@ -30,7 +31,7 @@ if (import.meta.client) {
     status.value = 'loading'
 
     try {
-      const data = await $fetch<unknown>(
+      const data = await apiFetch<unknown>(
         `/api/runs/${encodeURIComponent(run)}/steps/${encodeURIComponent(step)}/transcript`,
         {
           signal: request.signal,

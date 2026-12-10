@@ -7,7 +7,7 @@ import { createKeyedFetchCache } from '~/utils/cache/create-keyed-fetch-cache.ut
  * Caches the list with freshness tracking and shared in-flight requests.
  */
 export const useProjectsStore = defineStore('projects', () => {
-  const requestFetch = useRequestFetch()
+  const apiFetch = useApiFetch()
   const { user } = useUserSession()
 
   // -------- STATE --------
@@ -20,7 +20,7 @@ export const useProjectsStore = defineStore('projects', () => {
   // Cache (internal, read through the getters): { [key]: { data, fetchedAt, loading, error } }
   // Key 'all' holds the project list. Returned from the store so it hydrates after SSR.
   const _cache = createKeyedFetchCache<Project[]>({
-    fetcher: url => requestFetch<Project[]>(url, { retry: 0 }),
+    fetcher: url => apiFetch<Project[]>(url, { retry: 0 }),
     ttlMs: CACHE_TTL,
     log: message => _log(message),
   })

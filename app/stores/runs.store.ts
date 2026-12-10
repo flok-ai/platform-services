@@ -7,7 +7,7 @@ import { createKeyedFetchCache } from '~/utils/cache/create-keyed-fetch-cache.ut
  * and `GET /api/runs/{runId}`. Caches each read with freshness tracking and shared in-flight requests.
  */
 export const useRunsStore = defineStore('runs', () => {
-  const requestFetch = useRequestFetch()
+  const apiFetch = useApiFetch()
   const { user } = useUserSession()
 
   // -------- STATE --------
@@ -21,7 +21,7 @@ export const useRunsStore = defineStore('runs', () => {
   // { [key]: { data, fetchedAt, loading, error } } with key 'all' or `project:<projectId>`.
   // Returned from the store so it hydrates after SSR.
   const _runListCache = createKeyedFetchCache<RunSummary[]>({
-    fetcher: url => requestFetch<RunSummary[]>(url, { retry: 0 }),
+    fetcher: url => apiFetch<RunSummary[]>(url, { retry: 0 }),
     ttlMs: CACHE_TTL,
     log: message => _log(message),
   })
@@ -30,7 +30,7 @@ export const useRunsStore = defineStore('runs', () => {
   // Cache (internal, read through the getters) of single runs with their steps:
   // { [runId]: { data, fetchedAt, loading, error } }
   const _runCache = createKeyedFetchCache<RunDetail>({
-    fetcher: url => requestFetch<RunDetail>(url, { retry: 0 }),
+    fetcher: url => apiFetch<RunDetail>(url, { retry: 0 }),
     ttlMs: CACHE_TTL,
     log: message => _log(message),
   })

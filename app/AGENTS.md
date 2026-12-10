@@ -41,7 +41,7 @@ Rule of thumb: data read in one place and not reused, such as a transcript panel
 ## Pinia, forms, and API boundaries
 
 - Pinia stores own one domain's state, API calls, validation, loading, and errors. Import stores explicitly and coordinate domains in pages/composables, not between stores.
-- Use setup stores in `app/stores/name.store.ts`. Use `$fetch` inside actions and capture `useRequestFetch()` during store setup for authenticated reads that need SSR cookies. Keep Nuxt async-data refs out of Pinia state.
+- Use setup stores in `app/stores/name.store.ts`. Capture `useApiFetch()` during store setup and use it inside actions. It wraps `useRequestFetch()` for SSR cookies and redirects to sign-in when the API returns 401. Use it for any signed-in API read, not a bare `$fetch`. Keep Nuxt async-data refs out of Pinia state.
 - Keep cache state and pending requests scoped to the store instance. Key reads, loading, and errors by resource ID or list query. Return usable cached data before requesting it again. Define when entries get refreshed or invalidated and keep rollback snapshots for optimistic writes.
 - Preserve reactivity with store references, computed getters, or `storeToRefs`. Seed edit forms from the current record into a local draft. When a form is reused for another ID, initialize the draft for the new record.
 - Validate outgoing changes in the store using the shared Zod schema. Components display validation errors and the server validates incoming requests. Reuse shared status values and types where available.
