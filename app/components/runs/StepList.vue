@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight, FileJson } from '@lucide/vue'
-import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
 import { RUN_STATUSES } from '#shared/enums/run-status'
+import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
 import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCostUsd, formatDuration } from '~/utils/runs'
@@ -17,6 +17,7 @@ const props = defineProps<{
 }>()
 
 const tokenFormat = new Intl.NumberFormat('en-US')
+
 const causeLabels = {
   [STEP_FAILURE_CAUSES.PRECONDITION_FAILED]: 'Precondition failed',
   [STEP_FAILURE_CAUSES.TIMED_OUT]: 'Timed out',
@@ -33,7 +34,6 @@ const outcomeTints = {
   [RUN_STATUSES.FAILED]: 'border-transparent bg-red-100 text-red-800',
   none: 'border-transparent bg-slate-100 text-slate-600',
 }
-
 const outcomeLabels = {
   [RUN_STATUSES.SUCCEEDED]: 'Completed',
   [RUN_STATUSES.FAILED]: 'Failed',
@@ -76,9 +76,6 @@ function tokens(count: number | null) {
           <span class="w-24 text-base font-medium capitalize">
             {{ step.role }}
           </span>
-          <span class="hidden min-w-0 font-normal text-muted-foreground/70 wrap-anywhere md:inline">
-            {{ step.model ?? '-' }}
-          </span>
           <span class="ml-auto flex items-center gap-3 font-normal tabular-nums">
             <span class="w-16 text-right text-muted-foreground/70">
               {{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}
@@ -94,41 +91,44 @@ function tokens(count: number | null) {
         </template>
       </UiAccordionTrigger>
       <UiAccordionContent class="border-t px-4 pt-6 pb-6 pl-11">
-        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-3">
+        <div class="grid gap-x-12 gap-y-6 lg:grid-cols-3">
           <section>
-            <h3 class="mb-3 font-medium">
+            <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
               Overview
             </h3>
-            <dl class="grid grid-cols-[auto_1fr] content-start items-baseline gap-x-4 gap-y-3 lg:grid-cols-[6rem_1fr]">
-              <dt class="text-muted-foreground/70">
-                Outcome
-              </dt>
-              <dd class="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:justify-start">
-                <UiBadge
-                  class="px-2.5 text-xs font-medium"
-                  :class="outcomeTints[step.status ?? 'none']"
-                >
-                  {{ outcomeLabels[step.status ?? 'none'] }}
-                </UiBadge>
-                <span
-                  v-if="step.cause"
-                  class="text-muted-foreground"
-                >
-                  {{ causeLabels[step.cause] }}<template v-if="step.exitCode !== null">
-                    · exit {{ step.exitCode }}
-                  </template>
+            <dl class="flex flex-col gap-4">
+              <RunsField label="Step ID">
+                <span class="font-mono wrap-anywhere">{{ step.id }}</span>
+              </RunsField>
+              <RunsField label="Outcome">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <UiBadge
+                    class="px-2.5 text-xs font-medium"
+                    :class="outcomeTints[step.status ?? 'none']"
+                  >
+                    {{ outcomeLabels[step.status ?? 'none'] }}
+                  </UiBadge>
+                  <span
+                    v-if="step.cause"
+                    class="text-muted-foreground"
+                  >
+                    {{ causeLabels[step.cause] }}<template v-if="step.exitCode !== null">
+                      · exit {{ step.exitCode }}
+                    </template>
+                  </span>
                 </span>
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Duration
-              </dt>
-              <dd class="text-right tabular-nums lg:text-left">
-                {{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Started
-              </dt>
-              <dd class="text-right lg:text-left">
+              </RunsField>
+            </dl>
+          </section>
+          <section>
+            <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
+              Execution
+            </h3>
+            <dl class="flex flex-col gap-4">
+              <RunsField label="Duration">
+                <span class="tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
+              </RunsField>
+              <RunsField label="Started">
                 <time
                   v-if="step.startedAt"
                   :datetime="step.startedAt"
@@ -137,68 +137,46 @@ function tokens(count: number | null) {
                 <template v-else>
                   -
                 </template>
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Agent image
-              </dt>
-              <dd class="text-right font-mono wrap-anywhere lg:text-left">
-                {{ step.agentImage ?? '-' }}
+              </RunsField>
+              <RunsField label="Agent image">
+                <span class="font-mono wrap-anywhere">{{ step.agentImage ?? '-' }}</span>
                 <span
                   v-if="step.agentImageId"
-                  class="mt-1.5 block text-xs text-muted-foreground"
+                  class="mt-1 block font-mono text-xs text-muted-foreground"
                   :title="step.agentImageId"
                 >{{ shortDigest(step.agentImageId) ?? '-' }}</span>
-              </dd>
+              </RunsField>
             </dl>
           </section>
           <section>
-            <h3 class="mb-3 font-medium">
-              Tokens
+            <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
+              Usage
             </h3>
-            <dl class="grid h-fit w-full grid-cols-[auto_1fr] content-start gap-x-8 gap-y-3 tabular-nums lg:w-fit lg:gap-y-1.5 lg:grid-cols-[auto_auto]">
-              <dt class="text-muted-foreground/70">
-                Input
-              </dt>
-              <dd class="text-right">
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-4 tabular-nums">
+              <RunsField
+                label="Total cost"
+                class="col-span-2"
+              >
+                <span class="font-medium">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
+              </RunsField>
+              <RunsField
+                label="Model"
+                class="col-span-2"
+              >
+                <span class="wrap-anywhere">{{ step.model ?? '-' }}</span>
+              </RunsField>
+              <RunsField label="Input">
                 {{ tokens(step.inputTokens) }}
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Output
-              </dt>
-              <dd class="text-right">
+              </RunsField>
+              <RunsField label="Output">
                 {{ tokens(step.outputTokens) }}
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Cache read
-              </dt>
-              <dd class="text-right">
+              </RunsField>
+              <RunsField label="Cache read">
                 {{ tokens(step.cacheReadInputTokens) }}
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Cache write
-              </dt>
-              <dd class="text-right">
+              </RunsField>
+              <RunsField label="Cache write">
                 {{ tokens(step.cacheWriteInputTokens) }}
-              </dd>
-            </dl>
-          </section>
-          <section>
-            <h3 class="mb-3 font-medium">
-              Cost
-            </h3>
-            <dl class="grid h-fit w-full grid-cols-[auto_1fr] items-baseline gap-x-8 gap-y-3 lg:w-fit lg:grid-cols-[auto_auto]">
-              <dt class="text-muted-foreground/70">
-                Model
-              </dt>
-              <dd class="text-right wrap-anywhere">
-                {{ step.model ?? '-' }}
-              </dd>
-              <dt class="text-muted-foreground/70">
-                Total cost
-              </dt>
-              <dd class="text-right font-medium tabular-nums">
-                {{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}
-              </dd>
+              </RunsField>
             </dl>
           </section>
         </div>
