@@ -80,6 +80,12 @@ const project = {
       fullName: 'flok-ai/platform-services',
       slug: 'flok-ai-platform-services',
       description: null,
+      runCount: 3,
+      lastRun: {
+        id: '10000000-0000-4000-8000-000000000001',
+        status: 'Succeeded',
+        createdAt: '2026-10-27T09:00:00.000Z',
+      },
     },
   ],
 }

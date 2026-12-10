@@ -85,6 +85,69 @@ test('groups repositories by project, ordered by name, and keeps empty projects'
   expect(result.find(project => project.id === empty!.id)!.repositories).toEqual([])
 })
 
+test('reports the run count and newest run per repository, and none without runs', async () => {
+  const { db } = connection
+  const [project] = await db.insert(projects).values({
+    name: 'Summary',
+    slug: 'summary',
+  }).returning()
+  const [busy, idle] = await db.insert(repositories).values([
+    {
+      projectId: project!.id,
+      githubRepoId: 31n,
+      fullName: 'org/summary-busy',
+      slug: 'org-summary-busy',
+    },
+    {
+      projectId: project!.id,
+      githubRepoId: 32n,
+      fullName: 'org/summary-idle',
+      slug: 'org-summary-idle',
+    },
+  ]).returning()
+  const [oldId, newestId] = [randomUUID(), randomUUID()]
+  await db.insert(runs).values([
+    {
+      id: oldId,
+      repositoryId: busy!.id,
+      status: 'Succeeded',
+      createdAt: new Date('2026-12-01T00:00:00Z'),
+    },
+    {
+      id: newestId,
+      repositoryId: busy!.id,
+      status: null,
+      createdAt: new Date('2026-12-02T00:00:00Z'),
+    },
+  ])
+
+  const listed = (await listProjects(db)).find(entry => entry.id === project!.id)!
+  expect(projectListSchema.parse([listed])).toEqual([listed])
+  expect(listed.repositories.map(({
+    fullName, runCount, lastRun,
+  }) => ({
+    fullName,
+    runCount,
+    lastRun,
+  }))).toEqual([
+    {
+      fullName: 'org/summary-busy',
+      runCount: 2,
+      lastRun: {
+        id: newestId,
+        status: null,
+        createdAt: '2026-12-02T00:00:00.000Z',
+      },
+    },
+    {
+      fullName: 'org/summary-idle',
+      runCount: 0,
+      lastRun: null,
+    },
+  ])
+  expect(idle!.id).toBe(listed.repositories[1]!.id)
+})
+
 test('lists only the runs of repositories in the project, newest first, and distinguishes a missing project', async () => {
   const { db } = connection
   const [

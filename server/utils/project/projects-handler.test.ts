@@ -29,6 +29,8 @@ const project = {
       fullName: 'flok-ai/platform-services',
       slug: 'flok-ai-platform-services',
       description: null,
+      runCount: 0,
+      lastRun: null,
     },
   ],
 }

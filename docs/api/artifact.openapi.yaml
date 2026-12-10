@@ -42,6 +42,11 @@ paths:
                       fullName: flok-ai/platform-services
                       slug: flok-ai-platform-services
                       description: null
+                      runCount: 3
+                      lastRun:
+                        id: 10000000-0000-4000-8000-000000000001
+                        status: Succeeded
+                        createdAt: 2026-10-27T09:00:00.000Z
         "401":
           description: Missing, malformed, expired or invalid credentials, or an unauthorized principal kind
           content:
@@ -1130,11 +1135,37 @@ components:
               description:
                 nullable: true
                 type: string
+              runCount:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              lastRun:
+                nullable: true
+                type: object
+                properties:
+                  id:
+                    $ref: "#/components/schemas/Uuid"
+                  status:
+                    nullable: true
+                    type: string
+                    enum:
+                      - Succeeded
+                      - Failed
+                      - Error
+                  createdAt:
+                    $ref: "#/components/schemas/UtcInstant"
+                required:
+                  - id
+                  - status
+                  - createdAt
+                additionalProperties: false
             required:
               - id
               - fullName
               - slug
               - description
+              - runCount
+              - lastRun
             additionalProperties: false
       required:
         - id

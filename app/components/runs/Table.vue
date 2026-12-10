@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { RUN_STATUSES } from '#shared/enums/run-status'
-import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCost, formatDuration } from '~/utils/runs'
 
@@ -19,11 +17,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-const statusVariants = {
-  [RUN_STATUSES.SUCCEEDED]: 'secondary',
-  [RUN_STATUSES.FAILED]: 'destructive',
-  [RUN_STATUSES.ERROR]: 'destructive',
-} as const satisfies Record<RunStatus, string>
 </script>
 
 <template>
@@ -87,9 +80,7 @@ const statusVariants = {
             </NuxtLink>
           </UiTableCell>
           <UiTableCell>
-            <UiBadge :variant="run.status === null ? 'outline' : statusVariants[run.status]">
-              {{ run.status ?? 'Not reported' }}
-            </UiBadge>
+            <RunsStatusBadge :status="run.status" />
           </UiTableCell>
           <UiTableCell v-if="!hideRepository">
             {{ run.repository }}

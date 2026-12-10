@@ -2,6 +2,18 @@
 import type { Project } from '#shared/utils/zod-schemas/project-read.schema'
 
 defineProps<{ projects: Project[] }>()
+
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+// The project total is the sum of its repositories' counts, so no extra data is read.
+const totalRuns = (project: Project) => project.repositories.reduce((sum, repository) => sum + repository.runCount, 0)
 </script>
 
 <template>
@@ -30,6 +42,9 @@ defineProps<{ projects: Project[] }>()
         >
           {{ project.description }}
         </p>
+        <p class="text-sm text-muted-foreground">
+          {{ totalRuns(project) }} {{ totalRuns(project) === 1 ? 'run' : 'runs' }}
+        </p>
       </header>
       <ul
         v-if="project.repositories.length"
@@ -38,20 +53,36 @@ defineProps<{ projects: Project[] }>()
         <li
           v-for="repository in project.repositories"
           :key="repository.id"
-          class="px-4 py-3"
+          class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3"
         >
-          <NuxtLink
-            :to="`/${project.slug}/${repository.slug}/runs`"
-            class="font-mono text-sm underline"
-          >
-            {{ repository.fullName }}
-          </NuxtLink>
-          <p
-            v-if="repository.description"
-            class="text-sm text-muted-foreground"
-          >
-            {{ repository.description }}
-          </p>
+          <div class="min-w-0">
+            <NuxtLink
+              :to="`/${project.slug}/${repository.slug}/runs`"
+              class="font-mono text-sm underline"
+            >
+              {{ repository.fullName }}
+            </NuxtLink>
+            <p
+              v-if="repository.description"
+              class="text-sm text-muted-foreground"
+            >
+              {{ repository.description }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <template v-if="repository.lastRun">
+              <RunsStatusBadge :status="repository.lastRun.status" />
+              <NuxtLink
+                :to="`/${project.slug}/${repository.slug}/runs/${repository.lastRun.id}`"
+                :aria-label="`Last run ${repository.lastRun.id}`"
+                class="underline"
+              >
+                <time :datetime="repository.lastRun.createdAt">{{ dateFormat.format(new Date(repository.lastRun.createdAt)) }}</time>
+              </NuxtLink>
+            </template>
+            <span v-else>No runs</span>
+            <span class="tabular-nums">· {{ repository.runCount }} {{ repository.runCount === 1 ? 'run' : 'runs' }}</span>
+          </div>
         </li>
       </ul>
       <p
