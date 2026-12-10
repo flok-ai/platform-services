@@ -4,6 +4,8 @@ Applies to `app/**`, in addition to the root instructions. See the [UI implement
 
 Read the [Vue components skill](../.agents/skills/vue-components/SKILL.md) when working in `app/components/` and the [Pinia stores skill](../.agents/skills/pinia-stores/SKILL.md) when working in `app/stores/`.
 
+For stores, read [stores/AGENTS.md](./stores/AGENTS.md).
+
 For frontend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 
 ## Components
