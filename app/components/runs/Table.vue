@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { GitPullRequestArrow } from '@lucide/vue'
 import type { RunSummary } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
-import { formatCost, formatDuration } from '~/utils/runs'
+import { formatCostUsd, formatDuration } from '~/utils/runs'
 
 defineProps<{
   runs: RunSummary[]
@@ -40,22 +41,34 @@ onMounted(() => {
           <UiTableHead scope="col">
             Status
           </UiTableHead>
-          <UiTableHead scope="col">
-            Workflow
+          <UiTableHead
+            scope="col"
+            class="text-right"
+          >
+            Duration
           </UiTableHead>
-          <UiTableHead scope="col">
+          <UiTableHead
+            scope="col"
+            class="pl-6"
+          >
             Issue
           </UiTableHead>
           <UiTableHead scope="col">
             PR
           </UiTableHead>
+          <UiTableHead scope="col">
+            Workflow
+          </UiTableHead>
           <UiTableHead
             scope="col"
             class="text-right"
           >
-            Cost (USD)
+            Cost
           </UiTableHead>
-          <UiTableHead scope="col">
+          <UiTableHead
+            scope="col"
+            class="pl-8"
+          >
             Created
           </UiTableHead>
         </UiTableRow>
@@ -81,50 +94,62 @@ onMounted(() => {
             {{ run.repository }}
           </UiTableCell>
           <UiTableCell>
-            <span class="inline-flex items-baseline gap-2">
-              <RunsStatusDot :status="run.status" />
-              <span
-                v-if="run.durationSeconds !== null"
-                class="text-sm text-muted-foreground/70 tabular-nums"
-              >{{ formatDuration(run.durationSeconds) }}</span>
-            </span>
-          </UiTableCell>
-          <UiTableCell>
-            <RunsStageProgressCircles
-              :steps="run.steps"
-              :pr-url="run.prUrl"
+            <RunsStatusDot
+              :status="run.status"
+              :class="run.status !== null ? 'font-medium' : ''"
             />
           </UiTableCell>
-          <UiTableCell>
+          <UiTableCell class="text-right tabular-nums">
+            <template v-if="run.durationSeconds !== null">
+              {{ formatDuration(run.durationSeconds) }}
+            </template>
+            <span
+              v-else
+              class="text-muted-foreground/50"
+            >-</span>
+          </UiTableCell>
+          <UiTableCell class="pl-6">
             <a
               v-if="run.issueNumber !== null"
               :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
               :aria-label="`GitHub issue ${run.issueNumber} in ${run.repository}`"
-              class="underline"
+              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
-              #{{ run.issueNumber }}
+              <span><span class="mr-0.5">#</span>{{ run.issueNumber }}</span>
             </a>
-            <template v-else>
-              —
-            </template>
+            <span
+              v-else
+              class="text-muted-foreground/50"
+            >-</span>
           </UiTableCell>
           <UiTableCell>
             <a
               v-if="run.prUrl"
               :href="run.prUrl"
               :aria-label="`GitHub pull request ${run.prUrl.split('/').at(-1)}`"
-              class="underline"
+              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
-              #{{ run.prUrl.split('/').at(-1) }}
+              <GitPullRequestArrow
+                class="size-3.5"
+                aria-hidden="true"
+              />
+              {{ run.prUrl.split('/').at(-1) }}
             </a>
-            <template v-else>
-              —
-            </template>
-          </UiTableCell>
-          <UiTableCell class="text-right tabular-nums">
-            {{ formatCost(run.costUsd) }}
+            <span
+              v-else
+              class="text-muted-foreground/50"
+            >-</span>
           </UiTableCell>
           <UiTableCell>
+            <RunsStageProgressIndicators
+              :steps="run.steps"
+              :pr-url="run.prUrl"
+            />
+          </UiTableCell>
+          <UiTableCell class="text-right tabular-nums">
+            {{ formatCostUsd(run.costUsd) }}
+          </UiTableCell>
+          <UiTableCell class="pl-8">
             <time
               :datetime="run.createdAt"
               :title="run.createdAt"

@@ -21,7 +21,7 @@ const dotColors = {
     <span
       aria-hidden="true"
       class="size-2 shrink-0 rounded-full"
-      :class="status === null ? 'bg-gray-400' : dotColors[status]"
+      :class="status === null ? 'bg-gray-300' : dotColors[status]"
     />
     <NuxtLink
       v-if="to"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Project } from '#shared/utils/zod-schemas/project-read.schema'
-import { formatCost, formatDuration } from '~/utils/runs'
+import { formatCostUsd, formatDuration } from '~/utils/runs'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
 defineProps<{ projects: Project[] }>()
@@ -12,7 +12,6 @@ onMounted(() => {
   now.value = Date.now()
 })
 const plural = (count: number) => `${count} ${count === 1 ? 'run' : 'runs'}`
-const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
 </script>
 
 <template>
@@ -80,7 +79,7 @@ const usd = (costUsd: number) => `${formatCost(costUsd).replace('$', '')} USD`
                 :link-label="`Last run ${repository.lastRun.id}: ${repository.lastRun.status ?? 'Not reported'}`"
               />
               <span class="text-right tabular-nums">{{ repository.lastRun.durationSeconds === null ? '—' : formatDuration(repository.lastRun.durationSeconds) }}</span>
-              <span class="text-right tabular-nums">{{ usd(repository.lastRun.costUsd) }}</span>
+              <span class="text-right tabular-nums">{{ formatCostUsd(repository.lastRun.costUsd) }}</span>
               <time
                 class="text-right"
                 :datetime="repository.lastRun.createdAt"
