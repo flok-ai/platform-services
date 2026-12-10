@@ -169,11 +169,12 @@ onMounted(() => {
           </UiTableHead>
           <UiTableHead
             scope="col"
-            class="pl-8"
+            class="pl-8 text-right"
             :aria-sort="ariaSort('created')"
           >
             <RunsSortHeader
               label="Created"
+              align-right
               :sorted="sortState('created')"
               @toggle="table.getColumn('created')?.toggleSorting()"
             />
@@ -256,7 +257,7 @@ onMounted(() => {
           <UiTableCell class="pl-6 text-right tabular-nums">
             {{ formatCostUsd(run.costUsd) }}
           </UiTableCell>
-          <UiTableCell class="pl-8">
+          <UiTableCell class="pl-8 text-right">
             <time
               :datetime="run.createdAt"
               :title="run.createdAt"
@@ -267,9 +268,9 @@ onMounted(() => {
     </UiTable>
     <div
       v-if="table.getPageCount() > 1"
-      class="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground"
+      class="flex flex-col items-center gap-2 border-t px-4 py-2 text-sm text-muted-foreground sm:flex-row sm:justify-between"
     >
-      <span class="tabular-nums">
+      <span class="text-muted-foreground/70 tabular-nums">
         {{ formatPageRange(pagination.first, pagination.last, pagination.total) }}
       </span>
       <div class="flex items-center gap-2">

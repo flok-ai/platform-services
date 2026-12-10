@@ -23,13 +23,13 @@ const range = ref<{
 
 <template>
   <section class="flex flex-col gap-4 px-4 pb-6 sm:px-6">
-    <div class="flex flex-wrap items-baseline gap-x-3">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
       <h1 class="text-xl font-semibold">
         {{ heading }}
       </h1>
       <p
         v-if="range && runs?.length && !notFound"
-        class="text-sm text-muted-foreground tabular-nums"
+        class="ml-auto text-sm text-muted-foreground/70 tabular-nums"
       >
         {{ formatPageRange(range.first, range.last, range.total) }}
       </p>
