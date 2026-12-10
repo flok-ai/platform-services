@@ -5,7 +5,8 @@ import { useRunsStore } from '~/stores/runs.store'
  * Load and describe the run list the current URL selects, for `RunsView`.
  *
  * Fetches the project list, which resolves slugs to IDs, and then the runs for the scope. A scope
- * change in the URL fetches the new scope. Cached data is reused by the store.
+ * change in the URL fetches the new scope. Cached data is reused by the store. Call it once at the
+ * top of a page's `<script setup>`, and await it before any other composable that needs the Nuxt instance.
  * @returns `props` to bind to `RunsView`, and `retry` for its `retry` event.
  */
 export async function useRunsView() {
@@ -69,14 +70,20 @@ export async function useRunsView() {
     repository: 'No runs for this repository.',
   })[level.value])
 
-  await callOnce('projects:list', projectsStore.fetchProjects, { mode: 'navigation' })
-  await callOnce(`runs:scope:${projectSlug.value ?? ''}/${repoSlug.value ?? ''}`, fetchRuns, { mode: 'navigation' })
+  // Register the watcher and make the one awaited call last: this is a plain function, not a
+  // <script setup> block, so Vue does not restore the Nuxt instance after an await. During server
+  // rendering a second composable call after an await would throw. The projects must load first
+  // because they resolve the slugs, so one callOnce runs both reads in order.
   watch([
     projectSlug,
     repoSlug,
     project,
     repository,
   ], () => fetchRuns())
+  await callOnce(`runs:scope:${projectSlug.value ?? ''}/${repoSlug.value ?? ''}`, async () => {
+    await projectsStore.fetchProjects()
+    await fetchRuns()
+  }, { mode: 'navigation' })
 
   return {
     props: computed(() => ({
