@@ -40,9 +40,12 @@ defineProps<{ projects: Project[] }>()
           :key="repository.id"
           class="px-4 py-3"
         >
-          <span class="font-mono text-sm">
+          <NuxtLink
+            :to="`/${project.slug}/${repository.slug}/runs`"
+            class="font-mono text-sm underline"
+          >
             {{ repository.fullName }}
-          </span>
+          </NuxtLink>
           <p
             v-if="repository.description"
             class="text-sm text-muted-foreground"
