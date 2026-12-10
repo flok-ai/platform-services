@@ -6,12 +6,13 @@ import { useProjectsStore } from '~/stores/projects.store'
 
 // Self-fetching: renders once in the breadcrumb and owns its project list read.
 // The store shares the request with any page that needs the same list.
-const route = useRoute()
 const projectsStore = useProjectsStore()
 const { allProjects } = storeToRefs(projectsStore)
 await callOnce('projects:list:switcher', projectsStore.fetchProjects, { mode: 'navigation' })
 
-const slug = computed(() => String(route.params.projectSlug).toLowerCase())
+const {
+  slug, isAll, project, notFound,
+} = useProjectScope()
 const items = computed(() => [
   {
     slug: ALL_PROJECTS_SLUG,
@@ -19,7 +20,8 @@ const items = computed(() => [
   },
   ...(allProjects.value ?? []),
 ])
-const label = computed(() => items.value.find(item => item.slug === slug.value)?.name ?? slug.value)
+// An unknown slug is never echoed: the URL is invalid, so the label says so.
+const label = computed(() => isAll.value ? 'All projects' : project.value?.name ?? (notFound.value ? 'Not found' : 'Project'))
 </script>
 
 <template>
