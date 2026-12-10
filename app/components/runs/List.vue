@@ -8,6 +8,7 @@ defineProps<{
   emptyText: string
   subject: string
   hideProject?: boolean
+  projectSlug: string
 }>()
 defineEmits<{ retry: [] }>()
 </script>
@@ -43,6 +44,7 @@ defineEmits<{ retry: [] }>()
       v-if="runs?.length"
       :runs="runs"
       :hide-project="hideProject"
+      :project-slug="projectSlug"
     />
     <p
       v-else-if="runs && !hasError"

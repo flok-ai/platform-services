@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ALL_PROJECTS_SLUG } from '#shared/utils/zod-schemas/project-read.schema'
-import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '~/stores/projects.store'
 import { useRunsStore } from '~/stores/runs.store'
 
@@ -11,15 +9,11 @@ definePageMeta({
 useHead({ title: 'Runs | Flok' })
 useResponseHeader('Cache-Control').value = 'no-store'
 
-const route = useRoute()
 const projectsStore = useProjectsStore()
 const runsStore = useRunsStore()
-const { allProjects } = storeToRefs(projectsStore)
-const slug = computed(() => String(route.params.projectSlug).toLowerCase())
-const isAll = computed(() => slug.value === ALL_PROJECTS_SLUG)
-const project = computed(() => projectsStore.getProjectBySlug(slug.value))
-// The slug is unknown once the project list has loaded without it.
-const notFound = computed(() => !isAll.value && allProjects.value !== null && !project.value)
+const {
+  slug, isAll, project, notFound,
+} = useProjectScope()
 
 const runs = computed(() => isAll.value
   ? runsStore.allRuns
@@ -46,7 +40,7 @@ watch([slug, project], () => fetchRuns())
 <template>
   <section class="flex flex-col gap-4 px-4 pb-6 sm:px-6">
     <h1 class="text-xl font-semibold">
-      {{ project ? `${project.name} runs` : 'All runs' }}
+      {{ notFound ? 'Not found' : project ? `${project.name} runs` : 'All runs' }}
     </h1>
     <p
       v-if="notFound"
@@ -63,6 +57,7 @@ watch([slug, project], () => fetchRuns())
       subject="runs"
       :empty-text="isAll ? 'No runs recorded yet.' : 'No runs for this project.'"
       :hide-project="!isAll"
+      :project-slug="slug"
       @retry="fetchRuns(true)"
     />
   </section>

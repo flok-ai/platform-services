@@ -4,14 +4,17 @@ import { useRunsStore } from '~/stores/runs.store'
 definePageMeta({
   layout: 'platform',
   breadcrumb: 'Transcript',
-  path: '/runs/:runId/steps/:stepId/transcript',
 })
 useHead({ title: 'Step transcript | Flok' })
 
 const route = useRoute()
 const runsStore = useRunsStore()
 const apiFetch = useApiFetch()
+const { notFound, project } = useProjectScope()
 const runId = computed(() => String(route.params.runId))
+const run = computed(() => runsStore.getRunById(runId.value.toLowerCase()))
+const redirectToCanonical = useCanonicalProjectUrl(run)
+watch([run, project], redirectToCanonical)
 const stepId = computed(() => String(route.params.stepId))
 const transcript = shallowRef<{ data: unknown }>()
 const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
@@ -55,41 +58,49 @@ if (import.meta.client) {
 
 <template>
   <section class="space-y-4 px-4 pb-6 sm:px-6">
-    <div>
-      <h1 class="text-xl font-semibold">
-        Step transcript
-      </h1>
-      <p class="font-mono text-sm break-all text-muted-foreground">
-        {{ stepId }}
-      </p>
-    </div>
-    <p
-      v-if="status === 'loading'"
-      role="status"
+    <h1
+      v-if="notFound"
+      class="text-xl font-semibold"
     >
-      Loading transcript…
-    </p>
-    <p
-      v-else-if="status === 'unavailable'"
-      role="status"
-    >
-      Transcript unavailable for this step.
-    </p>
-    <div v-else-if="status === 'failed'">
-      <p role="alert">
-        Could not load the transcript.
-      </p>
-      <UiButton
-        class="mt-2"
-        variant="outline"
-        @click="attempt++"
+      Not found
+    </h1>
+    <template v-else>
+      <div>
+        <h1 class="text-xl font-semibold">
+          Step transcript
+        </h1>
+        <p class="font-mono text-sm break-all text-muted-foreground">
+          {{ stepId }}
+        </p>
+      </div>
+      <p
+        v-if="status === 'loading'"
+        role="status"
       >
-        Retry
-      </UiButton>
-    </div>
-    <RunsStepTranscript
-      v-else-if="transcript"
-      :exported="transcript.data"
-    />
+        Loading transcript…
+      </p>
+      <p
+        v-else-if="status === 'unavailable'"
+        role="status"
+      >
+        Transcript unavailable for this step.
+      </p>
+      <div v-else-if="status === 'failed'">
+        <p role="alert">
+          Could not load the transcript.
+        </p>
+        <UiButton
+          class="mt-2"
+          variant="outline"
+          @click="attempt++"
+        >
+          Retry
+        </UiButton>
+      </div>
+      <RunsStepTranscript
+        v-else-if="transcript"
+        :exported="transcript.data"
+      />
+    </template>
   </section>
 </template>

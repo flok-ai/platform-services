@@ -20,38 +20,43 @@ const crumbs = computed<Crumb[]>(() => {
   const {
     projectSlug, runId, stepId,
   } = route.params
-  if (typeof projectSlug === 'string') {
-    return [
-      {
-        label: 'Project',
-        switcher: true,
-      },
-      { label: title },
-    ]
-  }
-  if (typeof runId !== 'string') {
+  if (typeof projectSlug !== 'string') {
     return [{ label: title }]
   }
 
+  const slug = projectSlug.toLowerCase()
+  const project: Crumb = {
+    label: 'Project',
+    switcher: true,
+  }
   const runs: Crumb = {
     label: 'Runs',
-    to: '/projects/all/runs',
+    to: `/projects/${slug}/runs`,
   }
+  if (typeof runId !== 'string') {
+    return [project, { label: title }]
+  }
+
   const run: Crumb = {
     label: runId,
     technical: true,
   }
   if (typeof stepId !== 'string') {
-    return [runs, run]
+    return [
+      project,
+      runs,
+      run,
+    ]
   }
 
   const step = runsStore.getRunById(runId.toLowerCase())?.steps
     .find(step => step.id === stepId.toLowerCase())
   return [
+    project,
     runs,
     {
       ...run,
-      to: `/runs/${encodeURIComponent(runId)}`,
+      to: `/projects/${slug}/runs/${encodeURIComponent(runId)}`,
     },
     { label: 'Step' },
     {

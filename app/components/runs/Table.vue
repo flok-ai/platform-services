@@ -7,6 +7,7 @@ import { formatCost, formatDuration } from '~/utils/runs'
 defineProps<{
   runs: RunSummary[]
   hideProject?: boolean
+  projectSlug: string
 }>()
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -75,7 +76,7 @@ const statusVariants = {
         >
           <UiTableCell>
             <NuxtLink
-              :to="`/runs/${run.id}`"
+              :to="`/projects/${projectSlug}/runs/${run.id}`"
               :aria-label="`View run ${run.id}`"
               class="font-mono underline"
             >

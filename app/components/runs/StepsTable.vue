@@ -9,6 +9,7 @@ import { formatCost, formatDuration } from '~/utils/runs'
 
 defineProps<{
   runId: string
+  projectSlug: string
   steps: RunDetail['steps']
 }>()
 
@@ -153,7 +154,7 @@ function shortDigest(agentImageId: string): string | undefined {
           </UiTableCell>
           <UiTableCell>
             <NuxtLink
-              :to="`/runs/${runId}/steps/${step.id}/transcript`"
+              :to="`/projects/${projectSlug}/runs/${runId}/steps/${step.id}/transcript`"
               :aria-label="`View transcript for ${step.role}`"
               class="text-primary underline underline-offset-2"
             >
