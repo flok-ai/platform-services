@@ -102,12 +102,13 @@ defineExpose({
             v-if="group.text !== undefined || group.durationSeconds !== undefined"
             class="flex items-start justify-between gap-4"
           >
-            <p class="min-w-0 text-sm wrap-anywhere whitespace-pre-wrap">
-              {{ group.text }}
-            </p>
+            <RunsMarkdown
+              v-if="group.text !== undefined"
+              :source="group.text"
+            />
             <span
               v-if="group.durationSeconds !== undefined"
-              class="shrink-0 text-xs leading-5 text-muted-foreground/70 tabular-nums"
+              class="ml-auto shrink-0 text-xs leading-5 text-muted-foreground/70 tabular-nums"
               title="Time from this message to the last tool result"
             >{{ formatDuration(group.durationSeconds) }}</span>
           </div>

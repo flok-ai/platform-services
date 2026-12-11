@@ -75,4 +75,8 @@ export default withNuxt({
     'jsdoc/require-param': 'error',
     'jsdoc/require-returns': 'error',
   },
+}, {
+  // The markdown component inserts renderMarkdown's output, which escapes raw HTML and unsafe links.
+  files: ['app/components/runs/Markdown.vue'],
+  rules: { 'vue/no-v-html': 'off' },
 })

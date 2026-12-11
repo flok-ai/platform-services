@@ -62,6 +62,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-11 / transcript markdown | Render agent messages with markdown-it, with raw HTML escaped and links checked, because the agents write markdown and a Vue-native renderer would pull in the unified stack for plain chat text. |
 | 2026-12-11 / transcript download | Replace the Raw JSON sheet with a Download JSON button that saves the export the page already loaded, because a direct Blob URL would need a new endpoint that hands browsers SAS URLs, which the transcript read path avoids. |
 | 2026-12-09 / projects list | Add session-only `GET /api/projects` returning projects with nested repositories, so the UI can group repositories without a separate repository route or client-side joins. `/api/repositories` and machine access are deferred. |
 | 2026-12-10 / repository runs and slugs in reads | Add `GET /api/repositories/{repositoryId}/runs` and return repository slugs with the project list and `projectSlug` and `repositorySlug` on run summaries, so the UI builds `/{projectSlug}/{repoSlug}/runs` links without lookups. API paths keep UUIDs. |
