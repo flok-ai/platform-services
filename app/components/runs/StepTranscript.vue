@@ -75,15 +75,18 @@ watch(json, async (source, _, onCleanup) => {
       <li
         v-for="(message, index) in messages"
         :key="index"
-        class="min-w-0 space-y-5 rounded-md border p-4"
+        :class="message.role === 'assistant' ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 rounded-md border p-4'"
       >
-        <h2 class="text-sm font-semibold capitalize">
+        <h2
+          v-if="message.role !== 'assistant'"
+          class="text-sm font-semibold capitalize"
+        >
           {{ message.role }}
         </h2>
         <div
           v-for="(group, groupIndex) in groupTranscriptBlocks(message.blocks)"
           :key="groupIndex"
-          class="space-y-2"
+          :class="message.role === 'assistant' ? 'space-y-3 rounded-md border p-4' : 'space-y-3'"
         >
           <p
             v-if="group.text !== undefined"
@@ -100,9 +103,9 @@ watch(json, async (source, _, onCleanup) => {
               :key="blockIndex"
               :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
             >
-              <UiTraceCollapsibleTrigger>
+              <UiTraceCollapsibleTrigger class="text-muted-foreground/70">
                 <UiTraceLine
-                  class="text-xs"
+                  class="text-xs text-muted-foreground/70"
                   :status="block.failed ? 'error' : undefined"
                 >
                   <UiTraceIcon>

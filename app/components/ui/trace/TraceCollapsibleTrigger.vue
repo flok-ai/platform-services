@@ -24,7 +24,7 @@ const delegatedProps = reactiveOmit(props, 'class')
   >
     <slot />
     <TraceIcon class="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">
-      <ChevronRightIcon />
+      <ChevronRightIcon :stroke-width="1.5" />
     </TraceIcon>
   </CollapsibleTrigger>
 </template>
