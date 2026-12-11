@@ -26,11 +26,11 @@ test('pairs each text with the tool calls that follow it', () => {
   ])).toEqual([
     {
       text: 'First',
-      tools: [tool('a'), tool('b')],
+      actions: [tool('a'), tool('b')],
     },
     {
       text: 'Second',
-      tools: [tool('c')],
+      actions: [tool('c')],
     },
   ])
 })
@@ -43,12 +43,17 @@ test('starts with a group without text when tool calls come first or text stands
       text: 'Done',
     },
   ])).toEqual([
-    { tools: [tool('a')] },
+    { actions: [tool('a')] },
     {
       text: 'Done',
-      tools: [],
+      actions: [],
     },
   ])
+})
+
+test('keeps thinking among the actions of a group', () => {
+  const thinking = { kind: 'thinking' as const }
+  expect(groupTranscriptBlocks([thinking, tool('a')])).toEqual([{ actions: [thinking, tool('a')] }])
 })
 
 test('returns nothing for no blocks', () => {

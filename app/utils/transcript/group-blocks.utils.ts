@@ -7,16 +7,19 @@ import type { TranscriptBlock } from './transcript-block.utils.ts'
 /** A tool call block with its result when one was found. */
 export type ToolBlock = Extract<TranscriptBlock, { kind: 'tool' }>
 
-/** One step of a message: optional text, then the tool calls that followed it. */
+/** A step the agent took: a tool call, or a note that the model was thinking. */
+export type ActionBlock = Extract<TranscriptBlock, { kind: 'tool' | 'thinking' }>
+
+/** One step of a message: optional text, then the tool calls and thinking that followed it. */
 export type TranscriptBlockGroup = {
   text?: string
-  tools: ToolBlock[]
+  actions: ActionBlock[]
   // Whole seconds from the start of the text to the last tool result, when the export has timestamps.
   durationSeconds?: number
 }
 
 /**
- * Pair each text block with the tool calls after it, because an agent states what it is about to do
+ * Pair each text block with the tool calls and thinking after it, because an agent states what it is about to do
  * and then does it. Tool calls with no text before them form a group without text. Order is preserved.
  * @param blocks - The display blocks of one message, in export order.
  * @returns One group per text block, plus a leading group when the message starts with tool calls.
@@ -44,18 +47,18 @@ export function groupTranscriptBlocks(blocks: readonly TranscriptBlock[]): Trans
     if (block.kind === 'text') {
       groups.push({
         text: block.text,
-        tools: [],
+        actions: [],
       })
       spans.push({})
       extend(groups.length - 1, block.createdAt)
       continue
     }
     if (!groups.length) {
-      groups.push({ tools: [] })
+      groups.push({ actions: [] })
       spans.push({})
     }
-    groups.at(-1)!.tools.push(block)
-    extend(groups.length - 1, block.createdAt, block.completedAt)
+    groups.at(-1)!.actions.push(block)
+    extend(groups.length - 1, block.createdAt, block.kind === 'tool' ? block.completedAt : undefined)
   }
 
   return groups.map((group, index) => {

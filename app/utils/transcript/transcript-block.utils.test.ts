@@ -109,3 +109,19 @@ test('times a tool call from its message to its result', () => {
     durationSeconds: undefined,
   })
 })
+
+test('notes thinking without its signature or text', () => {
+  const thinking = {
+    type: 'thinking',
+    thinking: '',
+    signature: 'opaque',
+  }
+  expect(transcriptBlock(thinking, new Set(), new Map(), 5)).toEqual({
+    kind: 'thinking',
+    createdAt: 5,
+  })
+  expect(transcriptBlock({
+    type: 'redactedThinking',
+    data: 'x',
+  }, new Set(), new Map())).toEqual({ kind: 'thinking' })
+})

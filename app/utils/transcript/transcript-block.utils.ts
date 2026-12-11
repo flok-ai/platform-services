@@ -7,12 +7,16 @@ import { formatTranscriptValue } from './format-transcript-value.utils.ts'
 import { toolOutput } from './tool-output.utils.ts'
 import { toolSummary, type ToolChange } from './tool-summary.utils.ts'
 
-/** A message block rendered as conversation text or as a tool call with its available result. */
+/** A message block rendered as conversation text, a note that the model was thinking, or a tool call with its available result. */
 export type TranscriptBlock
   = | {
     kind: 'text'
     text: string
     // Unix seconds when the message was created, when the export records it.
+    createdAt?: number
+  }
+  | {
+    kind: 'thinking'
     createdAt?: number
   }
   | {
@@ -53,6 +57,13 @@ export function transcriptBlock(
     return {
       kind: 'text',
       text: block.text,
+      createdAt,
+    }
+  }
+  // Reasoning is empty or an opaque signature in the exports we have seen, so only note that it happened.
+  if (block.type === 'thinking' || block.type === 'redactedThinking') {
+    return {
+      kind: 'thinking',
       createdAt,
     }
   }
