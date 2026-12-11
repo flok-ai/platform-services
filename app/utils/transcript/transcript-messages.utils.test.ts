@@ -140,3 +140,60 @@ test('omits the opening user prompt but keeps later user messages', () => {
     },
   ])
 })
+
+test('omits messages marked not user-visible and merges consecutive speakers', () => {
+  const text = (value: string) => [
+    {
+      type: 'text',
+      text: value,
+    },
+  ]
+  expect(transcriptMessages({
+    conversation: [
+      {
+        role: 'user',
+        content: text('Prompt'),
+      },
+      {
+        role: 'user',
+        content: text('Context'),
+        metadata: { userVisible: false },
+      },
+      {
+        role: 'assistant',
+        content: text('First'),
+      },
+      {
+        role: 'assistant',
+        content: text('Second'),
+      },
+      {
+        role: 'user',
+        content: text('Reply'),
+      },
+    ],
+  })).toEqual([
+    {
+      role: 'assistant',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'First',
+        },
+        {
+          kind: 'text',
+          text: 'Second',
+        },
+      ],
+    },
+    {
+      role: 'user',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'Reply',
+        },
+      ],
+    },
+  ])
+})

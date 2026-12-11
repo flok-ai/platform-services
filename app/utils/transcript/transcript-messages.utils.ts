@@ -8,7 +8,8 @@ import { transcriptBlock } from './transcript-block.utils.ts'
 /**
  * Build display messages in export order. Pair tool calls and responses by ID even when
  * a response appears before its call. Keep unpaired responses visible and omit empty messages.
- * Omit the opening user message: it is the agent's prompt, which is long and not meant for readers.
+ * Omit the opening user message, which is the agent's prompt, and messages Goose marks as not user-visible.
+ * Merge consecutive messages from the same speaker.
  * @param exported - The decoded Goose session export. Reads `conversation` or the older `messages` field.
  * @returns Display messages with speaker roles and blocks, or an empty list if no conversation is available.
  */
@@ -24,6 +25,8 @@ export function transcriptMessages(exported: unknown) {
     const content = message?.content
     return {
       role: typeof message?.role === 'string' ? message.role : 'Message',
+      // Goose marks injected context, such as the turn context, as not meant for the user.
+      hidden: asObject(message?.metadata)?.userVisible === false,
       content: Array.isArray(content) ? content.map(asObject).filter(block => block !== undefined) : [],
     }
   })
@@ -45,7 +48,12 @@ export function transcriptMessages(exported: unknown) {
     }
   }
 
-  const visible = messages.flatMap(({ role, content }) => {
+  const visible = messages.flatMap(({
+    role, content, hidden,
+  }) => {
+    if (hidden) {
+      return []
+    }
     const blocks = content.map(block => transcriptBlock(block, calls, results)).filter(block => block !== undefined)
     return blocks.length
       ? [
@@ -57,5 +65,19 @@ export function transcriptMessages(exported: unknown) {
       : []
   })
 
-  return visible[0]?.role === 'user' ? visible.slice(1) : visible
+  const conversation = visible[0]?.role === 'user' ? visible.slice(1) : visible
+
+  // Consecutive turns from one speaker, such as an agent running several tools, read as one message.
+  return conversation.reduce<typeof conversation>((merged, message) => {
+    const previous = merged.at(-1)
+    if (previous?.role === message.role) {
+      previous.blocks.push(...message.blocks)
+    } else {
+      merged.push({
+        role: message.role,
+        blocks: [...message.blocks],
+      })
+    }
+    return merged
+  }, [])
 }

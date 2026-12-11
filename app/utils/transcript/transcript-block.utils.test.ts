@@ -33,6 +33,7 @@ test('matches a tool call by ID and displays a failed MCP result', () => {
   expect(transcriptBlock(call, calls, results)).toEqual({
     kind: 'tool',
     name: 'Check',
+    title: 'Check',
     input: '{\n  "path": "example.ts"\n}',
     output: 'Failed',
     failed: true,

@@ -97,11 +97,14 @@ watch(json, async (source, _, onCleanup) => {
                   <UiTraceIcon>
                     <TerminalIcon />
                   </UiTraceIcon>
-                  <UiTraceTitle class="font-mono">
-                    {{ block.name }}
+                  <UiTraceTitle class="shrink-0">
+                    {{ block.title }}
                   </UiTraceTitle>
-                  <UiTraceDescription>
-                    {{ block.failed ? 'Failed' : block.output === undefined ? 'No result' : 'Result' }}
+                  <UiTraceDescription
+                    v-if="block.detail"
+                    class="min-w-0 shrink truncate font-mono text-xs"
+                  >
+                    {{ block.detail }}
                   </UiTraceDescription>
                 </UiTraceLine>
               </UiTraceCollapsibleTrigger>
@@ -110,7 +113,10 @@ watch(json, async (source, _, onCleanup) => {
                   <h3 class="mb-1 text-xs font-semibold">
                     Arguments
                   </h3>
-                  <UiCodeBlock size="sm">
+                  <UiCodeBlock
+                    size="sm"
+                    class="border-0 bg-slate-200/50 dark:bg-slate-900"
+                  >
                     <UiCodeBlockContent wrap>
                       {{ block.input }}
                     </UiCodeBlockContent>
@@ -120,7 +126,10 @@ watch(json, async (source, _, onCleanup) => {
                   <h3 class="mb-1 text-xs font-semibold">
                     Output
                   </h3>
-                  <UiCodeBlock size="sm">
+                  <UiCodeBlock
+                    size="sm"
+                    class="border-0 bg-slate-200/50 dark:bg-slate-900"
+                  >
                     <UiCodeBlockContent
                       wrap
                       class="max-h-96"

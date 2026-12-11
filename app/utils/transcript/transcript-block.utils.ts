@@ -5,6 +5,7 @@
 import { asObject } from './as-object.utils.ts'
 import { formatTranscriptValue } from './format-transcript-value.utils.ts'
 import { toolOutput } from './tool-output.utils.ts'
+import { toolSummary } from './tool-summary.utils.ts'
 
 /** A message block rendered as conversation text or as a tool call with its available result. */
 export type TranscriptBlock
@@ -15,6 +16,8 @@ export type TranscriptBlock
   | {
     kind: 'tool'
     name: string
+    title: string
+    detail?: string
     input: string
     output: string | undefined
     failed: boolean
@@ -44,10 +47,15 @@ export function transcriptBlock(
     const request = asObject(call?.value)
     const response = typeof block.id === 'string' ? results.get(block.id) : undefined
     const result = asObject(response?.toolResult)
+    const name = typeof request?.name === 'string' ? request.name : 'Tool call'
+    const summary = toolSummary(name, request?.arguments)
     return {
       kind: 'tool',
-      name: typeof request?.name === 'string' ? request.name : 'Tool call',
-      input: formatTranscriptValue(request?.arguments),
+      name,
+      title: summary.title,
+      detail: summary.detail,
+      // A shell command reads better as itself than as an escaped JSON string.
+      input: summary.command ?? formatTranscriptValue(request?.arguments),
       output: call?.status === 'error' ? formatTranscriptValue(call.error) : response && toolOutput(result),
       failed: call?.status === 'error' || result?.status === 'error' || asObject(result?.value)?.isError === true,
     }
@@ -60,6 +68,7 @@ export function transcriptBlock(
     return {
       kind: 'tool',
       name: 'Unpaired tool result',
+      title: 'Unpaired tool result',
       input: '',
       output: toolOutput(result),
       failed: result?.status === 'error' || asObject(result?.value)?.isError === true,
