@@ -211,7 +211,7 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
           <div
             class="flex size-full justify-center rounded-lg bg-white/40 pt-2 dark:bg-white/5"
           >
-            <span class="flex h-5 items-center gap-1.5 text-sm font-medium text-muted-foreground">
+            <span class="flex h-5 items-center gap-1.5 text-sm text-muted-foreground/70">
               <Icon
                 :icon="githubIcon"
                 aria-hidden="true"

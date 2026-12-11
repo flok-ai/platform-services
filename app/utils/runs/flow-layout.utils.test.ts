@@ -69,13 +69,13 @@ test('gives a step one connection point per object it touches, so edges do not s
   expect(first!.top).toBeLessThan(second!.top)
 })
 
-test('gives each object a connection point per edge and makes it taller for more edges', () => {
+test('gives each object a connection point per edge and every object the same height', () => {
   const { systems } = layoutFlow(steps)
   const byId = (id: string) => systems.find(system => system.id === id)!
   expect(byId('system:issues').handles.map(handle => handle.id)).toEqual(['a'])
   expect(byId('system:code').handles.map(handle => handle.id)).toEqual(['b'])
   expect(byId('system:pull-request').handles.map(handle => handle.id)).toEqual(['b', 'c'])
-  expect(byId('system:pull-request').height).toBeGreaterThan(byId('system:issues').height)
+  expect(byId('system:pull-request').height).toBe(byId('system:issues').height)
 })
 
 test('keeps objects from overlapping when one step uses several', () => {

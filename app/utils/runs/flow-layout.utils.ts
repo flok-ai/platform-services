@@ -7,11 +7,10 @@ import dagre from '@dagrejs/dagre'
 export const FLOW_NODE_WIDTH = 200
 export const FLOW_NODE_HEIGHT = 52
 export const SYSTEM_NODE_WIDTH = 168
-const SYSTEM_NODE_MIN_HEIGHT = 32
-const SYSTEM_HANDLE_SPACING = 16
+export const SYSTEM_NODE_HEIGHT = 40
 
 const GROUP_PADDING = 16
-const GROUP_HEADER_HEIGHT = 64
+const GROUP_HEADER_HEIGHT = 48
 const GROUP_GAP = 160
 const SYSTEM_STACK_GAP = 16
 
@@ -85,7 +84,7 @@ export function layoutFlow(steps: {
   graph.setGraph({
     rankdir: 'TB',
     nodesep: 40,
-    ranksep: 72,
+    ranksep: 24,
   })
   graph.setDefaultEdgeLabel(() => ({}))
   for (const { id } of steps) {
@@ -145,8 +144,8 @@ export function layoutFlow(steps: {
     ])
   }
 
-  // An object grows taller with the edges it serves, so each edge has its own connection point on
-  // its right side. Absolute positions come first; they become relative to the group below.
+  // Every object has the same height; its edges each get their own connection point down its right
+  // side. Absolute positions come first; they become relative to the group below.
   let nextFreeY = 0
   const absolute: {
     id: SystemId
@@ -163,7 +162,7 @@ export function layoutFlow(steps: {
     if (systemLinksOfObject.length === 0) {
       continue
     }
-    const height = Math.max(SYSTEM_NODE_MIN_HEIGHT, SYSTEM_HANDLE_SPACING * (systemLinksOfObject.length + 1))
+    const height = SYSTEM_NODE_HEIGHT
     const ys = systemLinksOfObject.map(link => link.y)
     const middle = ys.reduce((sum, y) => sum + y, 0) / ys.length
     const y = Math.max(middle - height / 2, nextFreeY)
