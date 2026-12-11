@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { FolderGit2, House, ListChecks } from '@lucide/vue'
+import { FolderGit2, House } from '@lucide/vue'
+import { Icon } from '@iconify/vue/offline'
+import workflowIcon from '@iconify-icons/octicon/workflow-16'
 import { useSidebar } from '~/components/ui/sidebar'
 
 const route = useRoute()
@@ -13,7 +15,7 @@ const links = [
   {
     label: 'Runs',
     to: '/runs',
-    icon: ListChecks,
+    iconData: workflowIcon,
     // Runs also live under /{projectSlug}/...
     active: () => route.path === '/runs' || route.params.projectSlug !== undefined,
   },
@@ -54,8 +56,14 @@ const links = [
                 :to="link.to"
                 @click="setOpenMobile(false)"
               >
+                <Icon
+                  v-if="link.iconData"
+                  :icon="link.iconData"
+                  aria-hidden="true"
+                />
                 <component
                   :is="link.icon"
+                  v-else
                   aria-hidden="true"
                 />
                 <span class="group-data-[collapsible=icon]:sr-only">{{ link.label }}</span>
