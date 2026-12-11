@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { Handle, Position, VueFlow, useVueFlow } from '@vue-flow/core'
+import { ConnectionMode, Handle, MarkerType, Position, VueFlow, useVueFlow } from '@vue-flow/core'
+import githubIcon from '@iconify-icons/lucide/github'
+import branchIcon from '@iconify-icons/octicon/git-branch-24'
+import pullRequestIcon from '@iconify-icons/octicon/git-pull-request-24'
+import issueIcon from '@iconify-icons/octicon/issue-opened-24'
+import { Icon } from '@iconify/vue/offline'
 import { useResizeObserver } from '@vueuse/core'
 import '@vue-flow/core/dist/style.css'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH, layoutFlow } from '~/utils/runs/flow-layout.utils'
 import { formatDuration } from '~/utils/runs'
 
-// The run's steps as a top-to-bottom flow chart. Clicking a step emits its ID so the page can
-// show the details in a drawer.
-const props = defineProps<{ steps: RunDetail['steps'] }>()
+// The run's steps as a top-to-bottom flow chart, with the systems the steps read and write in a
+// column on the left. Clicking a step emits its ID so the page can show its details.
+const props = defineProps<{
+  steps: RunDetail['steps']
+  issueNumber: number | null
+  prUrl: string | null
+}>()
 const emit = defineEmits<{ select: [stepId: string] }>()
 
 // The chart is shown at its natural size (zoom 1) and centered in the well. It is re-centered, never
@@ -26,32 +35,106 @@ useResizeObserver(container, ([entry]) => {
   }
 })
 
-const layout = computed(() => layoutFlow(props.steps.map(step => step.id)))
-
-const chartWidth = computed(() => Math.max(FLOW_NODE_WIDTH, ...[...layout.value.positions.values()].map(({ x }) => x + FLOW_NODE_WIDTH)))
+const layout = computed(() => layoutFlow(props.steps))
 
 function center() {
   void setViewport({
-    x: (wellSize.value.width - chartWidth.value) / 2,
+    x: (wellSize.value.width - layout.value.width) / 2,
     y: (wellSize.value.height - layout.value.height) / 2,
     zoom: 1,
   })
 }
 watch(wellSize, center)
 
-const nodes = computed(() => props.steps.map(step => ({
-  id: step.id,
-  type: 'step',
-  position: layout.value.positions.get(step.id)!,
-  data: step,
-})))
+const nodes = computed(() => [
+  // A group node must come before the nodes inside it.
+  ...(layout.value.group
+    ? [
+      {
+        id: layout.value.group.id,
+        type: 'group',
+        position: layout.value.group.position,
+        data: layout.value.group,
+        style: {
+          width: `${layout.value.group.width}px`,
+          height: `${layout.value.group.height}px`,
+        },
+        selectable: false,
+      },
+    ]
+    : []),
+  ...layout.value.systems.map(system => ({
+    id: system.id,
+    type: 'system',
+    parentNode: system.parent,
+    extent: 'parent' as const,
+    position: system.position,
+    data: system,
+    selectable: false,
+  })),
+  ...props.steps.map(step => ({
+    id: step.id,
+    type: 'step',
+    position: layout.value.positions.get(step.id)!,
+    data: step,
+  })),
+])
 
-const edges = computed(() => layout.value.edges.map(({ source, target }) => ({
-  id: `${source}-${target}`,
-  source,
-  target,
-  type: 'smoothstep',
-})))
+const systemIcons: Record<string, typeof githubIcon> = {
+  'system:issues': issueIcon,
+  'system:code': branchIcon,
+  'system:pull-request': pullRequestIcon,
+}
+
+// What each GitHub object shows for this run. The branch is a placeholder until runs record it.
+const systemValues = computed<Record<string, string>>(() => ({
+  'system:issues': props.issueNumber === null ? '-' : `Issue #${props.issueNumber}`,
+  'system:code': 'agent/branch-name',
+  'system:pull-request': props.prUrl ? `Pull request #${props.prUrl.split('/').at(-1)}` : '-',
+}))
+
+// Edge labels add noise, so only the edge under the pointer shows its label.
+const hoveredEdgeId = ref<string | null>(null)
+
+const arrow = {
+  type: MarkerType.ArrowClosed,
+  color: '#94a3b8',
+}
+const edges = computed(() => [
+  ...layout.value.edges.map(({ source, target }) => ({
+    id: `${source}-${target}`,
+    source,
+    target,
+    sourceHandle: 'bottom',
+    targetHandle: 'top',
+    type: 'smoothstep',
+  })),
+  ...layout.value.systemEdges.map(edge => ({
+    type: 'smoothstep',
+    id: edge.id,
+    source: edge.source,
+    target: edge.target,
+    // Each edge has its own connection point at both ends.
+    sourceHandle: edge.source.startsWith('system:') ? edge.systemHandle : edge.stepHandle,
+    targetHandle: edge.target.startsWith('system:') ? edge.systemHandle : edge.stepHandle,
+    label: edge.id === hoveredEdgeId.value ? edge.label : undefined,
+    labelStyle: {
+      fontSize: '11px',
+      fill: '#64748b',
+    },
+    labelBgStyle: { fill: '#e2e8f0' },
+    style: {
+      strokeDasharray: '4 4',
+      stroke: '#94a3b8',
+    },
+    markerEnd: arrow,
+    markerStart: edge.bidirectional ? arrow : undefined,
+  })),
+])
+
+// Only steps with a connecting edge get a dot on that side: no dot above the first step or below the last.
+const hasIncoming = computed(() => new Set(layout.value.edges.map(edge => edge.target)))
+const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.source)))
 </script>
 
 <template>
@@ -66,8 +149,9 @@ const edges = computed(() => layout.value.edges.map(({ source, target }) => ({
       <VueFlow
         :nodes="nodes"
         :edges="edges"
-        :nodes-draggable="false"
+        :nodes-draggable="true"
         :nodes-connectable="false"
+        :connection-mode="ConnectionMode.Loose"
         :zoom-on-scroll="false"
         :zoom-on-double-click="false"
         :zoom-on-pinch="false"
@@ -75,32 +159,87 @@ const edges = computed(() => layout.value.edges.map(({ source, target }) => ({
         :min-zoom="1"
         :max-zoom="1"
         @init="center"
+        @edge-mouse-enter="hoveredEdgeId = $event.edge.id"
+        @edge-mouse-leave="hoveredEdgeId = null"
       >
         <template #node-step="{ data }">
           <button
             type="button"
-            class="flex items-center gap-2 rounded-md border bg-card px-3 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+            class="flex items-start gap-2 rounded-md border bg-card px-3 py-2.5 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
             :style="{ width: `${FLOW_NODE_WIDTH}px`, height: `${FLOW_NODE_HEIGHT}px` }"
             @click="emit('select', data.id)"
           >
-            <RunsStatusDot
-              :status="data.status"
-              hide-label
-            />
-            <span class="flex-1 text-xs font-medium capitalize">{{ data.role }}</span>
-            <span class="text-xs text-muted-foreground/70 tabular-nums">
+            <span class="flex h-4 items-center">
+              <RunsStatusDot
+                :status="data.status"
+                hide-label
+              />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-xs font-medium capitalize">{{ data.role }}</span>
+              <span class="block truncate text-xs text-muted-foreground/70">{{ data.model?.split('/').at(-1) ?? '-' }}</span>
+            </span>
+            <span class="text-xs leading-4 text-muted-foreground/70 tabular-nums">
               {{ data.durationSeconds === null ? '-' : formatDuration(data.durationSeconds) }}
             </span>
           </button>
           <Handle
+            v-if="hasIncoming.has(data.id)"
+            id="top"
             class="size-2! rounded-full! border! border-slate-300! bg-white!"
             type="target"
             :position="Position.Top"
           />
           <Handle
+            v-if="hasOutgoing.has(data.id)"
+            id="bottom"
             class="size-2! rounded-full! border! border-slate-300! bg-white!"
             type="source"
             :position="Position.Bottom"
+          />
+          <Handle
+            v-for="handle in layout.stepHandles.get(data.id)"
+            :id="handle.id"
+            :key="handle.id"
+            class="size-2! rounded-full! border! border-slate-300! bg-white!"
+            type="target"
+            :position="Position.Left"
+            :style="{ top: `${handle.top * 100}%` }"
+          />
+        </template>
+        <template #node-group="{ data }">
+          <div
+            class="flex size-full justify-center rounded-lg bg-white/40 pt-2 dark:bg-white/5"
+          >
+            <span class="flex h-5 items-center gap-1.5 text-sm font-medium text-muted-foreground">
+              <Icon
+                :icon="githubIcon"
+                aria-hidden="true"
+              />
+              {{ data.label }}
+            </span>
+          </div>
+        </template>
+        <template #node-system="{ data }">
+          <div
+            class="flex items-center gap-[3px] rounded-md border bg-card px-3"
+            :style="{ width: `${data.width}px`, height: `${data.height}px` }"
+          >
+            <Icon
+              :icon="systemIcons[data.id]!"
+              class="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span class="truncate text-xs">{{ systemValues[data.id] }}</span>
+          </div>
+          <Handle
+            v-for="handle in data.handles"
+            :id="handle.id"
+            :key="handle.id"
+            class="size-2! rounded-full! border! border-slate-300! bg-white!"
+            type="source"
+            :position="Position.Right"
+            :style="{ top: `${handle.top * 100}%` }"
           />
         </template>
       </VueFlow>

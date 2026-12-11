@@ -73,6 +73,8 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
     <RunsFlow
       v-if="run.steps.length"
       :steps="run.steps"
+      :issue-number="run.issueNumber"
+      :pr-url="run.prUrl"
       @select="selectedStepId = $event"
     />
     <p
