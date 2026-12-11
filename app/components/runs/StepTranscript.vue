@@ -7,7 +7,7 @@ import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
 import { formatDuration } from '~/utils/runs'
-import { fileLanguage, groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
+import { fileLanguage, groupTranscriptBlocks, transcriptMessages, type ToolBlock } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 // Line classes for highlighted code. Diff lines keep the card's side padding plus 1em, so the
@@ -22,8 +22,21 @@ const toolIcons: Record<string, typeof terminalIcon> = {
   tree: directoryIcon,
 }
 const props = defineProps<{ exported: unknown }>()
+
+// A tool call starts open when its output is short. Open all and Close all override that for every
+// call, and a call the reader toggles afterwards keeps the reader's choice.
+const overrides = ref<Record<string, boolean>>({})
+const forced = ref<boolean | null>(null)
+function isOpen(key: string, block: ToolBlock) {
+  return overrides.value[key] ?? forced.value ?? ((block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12)
+}
+function setAll(open: boolean) {
+  forced.value = open
+  overrides.value = {}
+}
 const showJson = ref(false)
 const messages = computed(() => transcriptMessages(props.exported))
+const hasTools = computed(() => messages.value.some(message => message.blocks.some(block => block.kind === 'tool')))
 const json = computed(() => showJson.value ? JSON.stringify(props.exported, null, 2) ?? '' : '')
 const highlightedLines = shallowRef<Awaited<ReturnType<typeof highlightJson>>>()
 
@@ -54,33 +67,59 @@ watch(json, async (source, _, onCleanup) => {
 
 <template>
   <div class="space-y-4">
-    <UiSheet v-model:open="showJson">
-      <DialogTrigger as-child>
-        <UiButton variant="outline">
-          Raw JSON
+    <div class="flex items-center justify-between gap-2">
+      <UiSheet v-model:open="showJson">
+        <DialogTrigger as-child>
+          <UiButton variant="outline">
+            Raw JSON
+          </UiButton>
+        </DialogTrigger>
+        <UiSheetContent class="w-full sm:max-w-5xl">
+          <UiSheetHeader>
+            <UiSheetTitle>Raw JSON</UiSheetTitle>
+            <UiSheetDescription>Complete Goose session export</UiSheetDescription>
+          </UiSheetHeader>
+          <pre
+            tabindex="0"
+            aria-label="Transcript JSON"
+            class="mx-4 mb-4 min-h-0 overflow-auto rounded-md border bg-muted/50 p-4 text-xs leading-relaxed"
+          ><code><template
+            v-if="highlightedLines"
+          ><template
+            v-for="(line, lineIndex) in highlightedLines"
+            :key="lineIndex"
+          >{{ lineIndex ? '\n' : '' }}<span
+            v-for="(token, tokenIndex) in line"
+            :key="tokenIndex"
+            :style="token.htmlStyle"
+          >{{ token.content }}</span></template></template><template v-else>{{ json }}</template></code></pre>
+        </UiSheetContent>
+      </UiSheet>
+      <div
+        v-if="hasTools"
+        role="group"
+        aria-label="Tool calls"
+        class="flex items-center gap-1.5"
+      >
+        <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
+        <UiButton
+          variant="outline"
+          size="xs"
+          class="text-muted-foreground"
+          @click="setAll(true)"
+        >
+          Open all
         </UiButton>
-      </DialogTrigger>
-      <UiSheetContent class="w-full sm:max-w-5xl">
-        <UiSheetHeader>
-          <UiSheetTitle>Raw JSON</UiSheetTitle>
-          <UiSheetDescription>Complete Goose session export</UiSheetDescription>
-        </UiSheetHeader>
-        <pre
-          tabindex="0"
-          aria-label="Transcript JSON"
-          class="mx-4 mb-4 min-h-0 overflow-auto rounded-md border bg-muted/50 p-4 text-xs leading-relaxed"
-        ><code><template
-          v-if="highlightedLines"
-        ><template
-          v-for="(line, lineIndex) in highlightedLines"
-          :key="lineIndex"
-        >{{ lineIndex ? '\n' : '' }}<span
-          v-for="(token, tokenIndex) in line"
-          :key="tokenIndex"
-          :style="token.htmlStyle"
-        >{{ token.content }}</span></template></template><template v-else>{{ json }}</template></code></pre>
-      </UiSheetContent>
-    </UiSheet>
+        <UiButton
+          variant="outline"
+          size="xs"
+          class="text-muted-foreground"
+          @click="setAll(false)"
+        >
+          Close all
+        </UiButton>
+      </div>
+    </div>
 
     <p v-if="!messages.length">
       No conversation messages in this export.
@@ -137,7 +176,8 @@ watch(json, async (source, _, onCleanup) => {
               </UiTraceLine>
               <UiTraceCollapsible
                 v-else
-                :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
+                :open="isOpen(`${index}:${groupIndex}:${blockIndex}`, block)"
+                @update:open="overrides[`${index}:${groupIndex}:${blockIndex}`] = $event"
               >
                 <div class="flex items-center gap-2">
                   <UiTraceCollapsibleTrigger class="text-muted-foreground/70">
