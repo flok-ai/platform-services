@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ConnectionMode, Handle, MarkerType, Position, VueFlow, useVueFlow } from '@vue-flow/core'
-import githubIcon from '@iconify-icons/lucide/github'
+import githubIcon from '@iconify-icons/octicon/mark-github'
 import branchIcon from '@iconify-icons/octicon/git-branch-24'
 import pullRequestIcon from '@iconify-icons/octicon/git-pull-request-24'
 import issueIcon from '@iconify-icons/octicon/issue-opened-24'
@@ -16,6 +16,8 @@ import { formatDuration, stepCauseLabel } from '~/utils/runs'
 // column on the left. Clicking a step emits its ID so the page can show its details.
 const props = defineProps<{
   steps: RunDetail['steps']
+  // Shown as the GitHub group label, e.g. org-name/repo-name.
+  repository: string
   issueNumber: number | null
   prUrl: string | null
   // The step whose panel is open, highlighted in the chart.
@@ -225,16 +227,16 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
             :style="{ top: `${handle.top * FLOW_NODE_HEIGHT}px` }"
           />
         </template>
-        <template #node-group="{ data }">
+        <template #node-group>
           <div
-            class="flex size-full justify-center rounded-lg bg-white/40 pt-2 dark:bg-white/5"
+            class="flex size-full justify-center rounded-lg bg-white/40 pt-3 dark:bg-white/5"
           >
-            <span class="flex h-5 items-center gap-1.5 text-sm text-muted-foreground/70">
+            <span class="flex h-5 items-center gap-1.5 text-xs text-muted-foreground/70">
               <Icon
                 :icon="githubIcon"
                 aria-hidden="true"
               />
-              {{ data.label }}
+              {{ repository }}
             </span>
           </div>
         </template>
