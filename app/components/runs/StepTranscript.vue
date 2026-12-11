@@ -104,15 +104,9 @@ watch(json, async (source, _, onCleanup) => {
                   <UiTraceIcon>
                     <TerminalIcon />
                   </UiTraceIcon>
-                  <UiTraceTitle class="shrink-0">
+                  <UiTraceTitle>
                     {{ block.title }}
                   </UiTraceTitle>
-                  <UiTraceDescription
-                    v-if="block.detail"
-                    class="min-w-0 shrink truncate font-mono text-xs"
-                  >
-                    {{ block.detail }}
-                  </UiTraceDescription>
                 </UiTraceLine>
               </UiTraceCollapsibleTrigger>
               <UiTraceCollapsibleContent class="space-y-3">
