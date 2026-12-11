@@ -5,8 +5,13 @@ import fileIcon from '@iconify-icons/octicon/file-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
-import { groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
+import { fileLanguage, groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
+
+// Line classes for highlighted code. Diff lines keep the card's side padding plus 1em, so the
+// colored bar does not touch the text; the shell command sits beside its prompt with none.
+const indentedLine = 'bg-transparent group-data-[size=sm]/code-block:pl-[calc(--spacing(2.5)+1em)]'
+const flatLine = 'mx-0 px-0 group-data-[size=sm]/code-block:mx-0 group-data-[size=sm]/code-block:px-0'
 
 // Tools without an entry here use the terminal icon.
 const toolIcons: Record<string, typeof terminalIcon> = {
@@ -136,7 +141,19 @@ watch(json, async (source, _, onCleanup) => {
                     wrap
                     class="max-h-96"
                   >
-                    <span class="font-medium">$ {{ block.command }}</span>
+                    <div class="flex gap-2">
+                      <span
+                        class="text-muted-foreground select-none"
+                        aria-hidden="true"
+                      >$</span>
+                      <div class="min-w-0 flex-1">
+                        <RunsCodeLines
+                          :code="block.command"
+                          language="bash"
+                          :line-class="flatLine"
+                        />
+                      </div>
+                    </div>
                     <span
                       v-if="block.output !== undefined"
                       class="mt-3"
@@ -168,27 +185,25 @@ watch(json, async (source, _, onCleanup) => {
                         class="max-h-96 bg-slate-100 dark:bg-slate-900/50"
                       >
                         <template v-if="block.change.removed !== undefined">
-                          <UiCodeBlockLine
-                            v-for="(line, lineIndex) in block.change.removed.split('\n')"
-                            :key="'removed-' + lineIndex"
+                          <RunsCodeLines
+                            :code="block.change.removed"
+                            :language="fileLanguage(block.change.path)"
                             variant="removed"
-                            class="bg-transparent shadow-[inset_4px_0_0_var(--color-red-300)] group-data-[size=sm]/code-block:pl-[calc(--spacing(2.5)+1em)]"
-                          >
-                            {{ line }}
-                          </UiCodeBlockLine>
-                          <UiCodeBlockLine
-                            v-for="(line, lineIndex) in block.change.added.split('\n')"
-                            :key="'added-' + lineIndex"
+                            :line-class="`${indentedLine} shadow-[inset_4px_0_0_var(--color-red-300)]`"
+                          />
+                          <RunsCodeLines
+                            :code="block.change.added"
+                            :language="fileLanguage(block.change.path)"
                             variant="added"
-                            class="bg-transparent shadow-[inset_4px_0_0_var(--color-green-300)] group-data-[size=sm]/code-block:pl-[calc(--spacing(2.5)+1em)]"
-                          >
-                            {{ line }}
-                          </UiCodeBlockLine>
+                            :line-class="`${indentedLine} shadow-[inset_4px_0_0_var(--color-green-300)]`"
+                          />
                         </template>
-                        <span
+                        <RunsCodeLines
                           v-else
-                          class="pl-[1em]"
-                        >{{ block.change.added }}</span>
+                          :code="block.change.added"
+                          :language="fileLanguage(block.change.path)"
+                          :line-class="indentedLine"
+                        />
                       </UiCodeBlockContent>
                     </UiCodeBlock>
                   </div>
