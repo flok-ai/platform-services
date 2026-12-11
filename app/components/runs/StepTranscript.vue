@@ -93,7 +93,7 @@ watch(json, async (source, _, onCleanup) => {
           </p>
           <UiTrace
             v-if="group.tools.length"
-            class="ml-1 gap-1.5 border-l pl-3"
+            class="gap-3"
           >
             <UiTraceCollapsible
               v-for="(block, blockIndex) in group.tools"
