@@ -29,7 +29,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
             v-if="run.issueNumber !== null"
             as-child
             size="sm"
-            class="bg-blue-600 font-normal text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
           >
             <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">Issue #{{ run.issueNumber }}</a>
           </UiButton>
@@ -37,7 +37,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
             v-if="run.prUrl"
             as-child
             size="sm"
-            class="bg-blue-600 font-normal text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
           >
             <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
           </UiButton>

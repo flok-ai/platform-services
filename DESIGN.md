@@ -23,7 +23,7 @@ Flok Platform Services gives signed-in users a clear view of automated runs and 
 
 ## Colors
 
-Follow the system theme. Use cool off-white and navy in light mode, and navy with slate surfaces in dark mode. Reserve the teal accent for actions and the orange accent for the wordmark. Use role tints as small accents alongside readable role labels.
+Follow the system theme. Use cool off-white and navy in light mode, and navy with slate surfaces in dark mode. Reserve the teal accent for actions and the orange accent for the wordmark. Use role tints as small accents alongside readable role labels. For now, primary buttons such as the run Issue and PR links use Tailwind sky (`sky-600`, `sky-500` in dark mode) instead of the teal, which reads as success next to status colors.
 
 ```yaml
 colors:
