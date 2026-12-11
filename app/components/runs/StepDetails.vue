@@ -57,16 +57,7 @@ function tokens(count: number | null) {
   <div class="text-sm">
     <div class="flex flex-col gap-6 [&_section]:border-t [&_section]:pt-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
       <section>
-        <dl class="grid grid-cols-2 gap-x-6 gap-y-4">
-          <RunsField
-            label="Step ID"
-            class="col-span-2"
-          >
-            <span
-              class="font-mono"
-              :title="step.id"
-            >{{ step.id.split('-')[0] }}…</span>
-          </RunsField>
+        <dl class="grid grid-cols-[65fr_35fr] gap-x-6 gap-y-4">
           <RunsField label="Started">
             <time
               v-if="step.startedAt"

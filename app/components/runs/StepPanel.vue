@@ -23,10 +23,15 @@ defineEmits<{ close: [] }>()
       class="sticky top-0 h-svh w-96 shrink-0 overflow-y-auto border-l bg-card xl:w-md"
       aria-label="Step details"
     >
-      <div class="flex items-center justify-between gap-3 border-b px-6 py-4">
-        <h2 class="text-base font-semibold capitalize">
-          {{ step.role }} Step
-        </h2>
+      <div class="flex items-start justify-between gap-3 border-b px-6 py-4">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold capitalize">
+            {{ step.role }} Step
+          </h2>
+          <p class="mt-0.5 font-mono text-xs wrap-anywhere text-muted-foreground/50">
+            {{ step.id }}
+          </p>
+        </div>
         <UiButton
           variant="ghost"
           size="icon-sm"
