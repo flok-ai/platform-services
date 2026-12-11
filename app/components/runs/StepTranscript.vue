@@ -118,41 +118,63 @@ watch(json, async (source, _, onCleanup) => {
                 </UiTraceLine>
               </UiTraceCollapsibleTrigger>
               <UiTraceCollapsibleContent class="space-y-3">
-                <div v-if="block.input">
-                  <h3 class="mb-1 text-xs font-semibold">
-                    Arguments
-                  </h3>
-                  <UiCodeBlock
-                    size="sm"
-                    class="border-0 bg-slate-200/50 dark:bg-slate-900"
-                  >
-                    <UiCodeBlockContent wrap>
-                      {{ block.input }}
-                    </UiCodeBlockContent>
-                  </UiCodeBlock>
-                </div>
-                <div v-if="block.output !== undefined">
-                  <h3 class="mb-1 text-xs font-semibold">
-                    Output
-                  </h3>
-                  <UiCodeBlock
-                    size="sm"
-                    class="border-0 bg-slate-200/50 dark:bg-slate-900"
-                  >
-                    <UiCodeBlockContent
-                      wrap
-                      class="max-h-96"
-                    >
-                      {{ block.output || 'No output' }}
-                    </UiCodeBlockContent>
-                  </UiCodeBlock>
-                </div>
-                <p
-                  v-else
-                  class="text-xs"
+                <UiCodeBlock
+                  v-if="block.command !== undefined"
+                  size="sm"
+                  class="border-0 bg-slate-200/50 dark:bg-slate-900"
                 >
-                  No matching result in this export.
-                </p>
+                  <UiCodeBlockContent
+                    wrap
+                    class="max-h-96"
+                  >
+                    <span class="font-medium">$ {{ block.command }}</span>
+                    <span
+                      v-if="block.output !== undefined"
+                      class="mt-3"
+                    >{{ block.output || 'No output' }}</span>
+                    <span
+                      v-else
+                      class="mt-3 text-muted-foreground"
+                    >No matching result in this export.</span>
+                  </UiCodeBlockContent>
+                </UiCodeBlock>
+                <template v-else>
+                  <div v-if="block.input">
+                    <h3 class="mb-1 text-xs font-semibold">
+                      Arguments
+                    </h3>
+                    <UiCodeBlock
+                      size="sm"
+                      class="border-0 bg-slate-200/50 dark:bg-slate-900"
+                    >
+                      <UiCodeBlockContent wrap>
+                        {{ block.input }}
+                      </UiCodeBlockContent>
+                    </UiCodeBlock>
+                  </div>
+                  <div v-if="block.output !== undefined">
+                    <h3 class="mb-1 text-xs font-semibold">
+                      Output
+                    </h3>
+                    <UiCodeBlock
+                      size="sm"
+                      class="border-0 bg-slate-200/50 dark:bg-slate-900"
+                    >
+                      <UiCodeBlockContent
+                        wrap
+                        class="max-h-96"
+                      >
+                        {{ block.output || 'No output' }}
+                      </UiCodeBlockContent>
+                    </UiCodeBlock>
+                  </div>
+                  <p
+                    v-else
+                    class="text-xs"
+                  >
+                    No matching result in this export.
+                  </p>
+                </template>
               </UiTraceCollapsibleContent>
             </UiTraceCollapsible>
           </UiTrace>

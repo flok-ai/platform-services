@@ -64,3 +64,21 @@ test('preserves text and formats unfamiliar content as JSON', () => {
     text: '{\n  "type": "resource"\n}',
   })
 })
+
+test('keeps the shell command of a shell call', () => {
+  const call = {
+    type: 'toolRequest',
+    id: 'sh',
+    toolCall: {
+      value: {
+        name: 'shell',
+        arguments: { command: 'cd /app && ls' },
+      },
+    },
+  }
+  expect(transcriptBlock(call, new Set(['sh']), new Map())).toMatchObject({
+    kind: 'tool',
+    title: 'Ran bash',
+    command: 'cd /app && ls',
+  })
+})

@@ -17,6 +17,8 @@ export type TranscriptBlock
     kind: 'tool'
     name: string
     title: string
+    // The shell command, when this is a shell call. Its output reads as a terminal session.
+    command?: string
     input: string
     output: string | undefined
     failed: boolean
@@ -52,6 +54,7 @@ export function transcriptBlock(
       kind: 'tool',
       name,
       title: summary.title,
+      command: summary.command,
       // A shell command reads better as itself than as an escaped JSON string.
       input: summary.command ?? formatTranscriptValue(request?.arguments),
       output: call?.status === 'error' ? formatTranscriptValue(call.error) : response && toolOutput(result),
