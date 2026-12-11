@@ -9,7 +9,8 @@ import { useResizeObserver } from '@vueuse/core'
 import '@vue-flow/core/dist/style.css'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH, layoutFlow } from '~/utils/runs/flow-layout.utils'
-import { formatDuration } from '~/utils/runs'
+import { RUN_STATUSES } from '#shared/enums/run-status'
+import { formatDuration, stepCauseLabel } from '~/utils/runs'
 
 // The run's steps as a top-to-bottom flow chart, with the systems the steps read and write in a
 // column on the left. Clicking a step emits its ID so the page can show its details.
@@ -37,7 +38,11 @@ useResizeObserver(container, ([entry]) => {
   }
 })
 
-const layout = computed(() => layoutFlow(props.steps))
+const layout = computed(() => layoutFlow(props.steps.map(step => ({
+  id: step.id,
+  role: step.role,
+  hasError: step.status === RUN_STATUSES.FAILED || step.cause !== null,
+}))))
 
 function center() {
   void setViewport({
@@ -167,24 +172,33 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
         <template #node-step="{ data }">
           <button
             type="button"
-            class="flex items-start gap-2 rounded-md border bg-card px-4 py-3 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+            class="flex flex-col items-stretch rounded-md border bg-card px-4 py-3 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
             :class="data.id === selectedStepId ? 'border-slate-500 ring-1 ring-slate-500 dark:border-slate-300 dark:ring-slate-300' : ''"
             :aria-current="data.id === selectedStepId ? 'true' : undefined"
-            :style="{ width: `${FLOW_NODE_WIDTH}px`, height: `${FLOW_NODE_HEIGHT}px` }"
+            :style="{ width: `${FLOW_NODE_WIDTH}px`, height: `${layout.heights.get(data.id)}px` }"
             @click="emit('select', data.id)"
           >
-            <span class="flex h-4 items-center">
-              <RunsStatusDot
-                :status="data.status"
-                hide-label
-              />
+            <span class="flex items-start gap-2">
+              <span class="flex h-4 items-center">
+                <RunsStatusDot
+                  :status="data.status"
+                  hide-label
+                />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-medium capitalize">{{ data.role }}</span>
+                <span class="block truncate text-xs text-muted-foreground/70">{{ data.model?.split('/').at(-1) ?? '-' }}</span>
+              </span>
+              <span class="text-xs leading-4 text-muted-foreground/70 tabular-nums">
+                {{ data.durationSeconds === null ? '-' : formatDuration(data.durationSeconds) }}
+              </span>
             </span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-xs font-medium capitalize">{{ data.role }}</span>
-              <span class="block truncate text-xs text-muted-foreground/70">{{ data.model?.split('/').at(-1) ?? '-' }}</span>
-            </span>
-            <span class="text-xs leading-4 text-muted-foreground/70 tabular-nums">
-              {{ data.durationSeconds === null ? '-' : formatDuration(data.durationSeconds) }}
+            <span
+              v-if="layout.heights.get(data.id)! > FLOW_NODE_HEIGHT"
+              class="mt-2 block truncate rounded-sm border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-800"
+              role="alert"
+            >
+              <span class="font-medium">Error</span><template v-if="data.cause">: {{ stepCauseLabel(data.cause) }}</template>
             </span>
           </button>
           <Handle
@@ -208,7 +222,7 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
             class="size-2! rounded-full! border! border-slate-300! bg-white!"
             type="target"
             :position="Position.Left"
-            :style="{ top: `${handle.top * 100}%` }"
+            :style="{ top: `${handle.top * FLOW_NODE_HEIGHT}px` }"
           />
         </template>
         <template #node-group="{ data }">

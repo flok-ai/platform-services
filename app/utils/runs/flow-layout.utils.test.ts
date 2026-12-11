@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { FLOW_NODE_WIDTH, layoutFlow } from './flow-layout.utils'
+import { FLOW_NODE_ERROR_HEIGHT, FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH, layoutFlow } from './flow-layout.utils'
 
 const steps = [
   {
@@ -82,6 +82,23 @@ test('keeps objects from overlapping when one step uses several', () => {
   const { systems } = layoutFlow([steps[1]!])
   expect(systems).toHaveLength(2)
   expect(systems[1]!.position.y).toBeGreaterThanOrEqual(systems[0]!.position.y + systems[0]!.height)
+})
+
+test('makes a step with an error taller and keeps the others apart', () => {
+  const { positions, heights } = layoutFlow([
+    {
+      id: 'a',
+      role: 'planner',
+      hasError: true,
+    },
+    {
+      id: 'b',
+      role: 'coder',
+    },
+  ])
+  expect(heights.get('a')).toBe(FLOW_NODE_HEIGHT + FLOW_NODE_ERROR_HEIGHT)
+  expect(heights.get('b')).toBe(FLOW_NODE_HEIGHT)
+  expect(positions.get('b')!.y).toBeGreaterThanOrEqual(positions.get('a')!.y + heights.get('a')!)
 })
 
 test('adds no group for an unknown role', () => {

@@ -6,6 +6,8 @@ import dagre from '@dagrejs/dagre'
 
 export const FLOW_NODE_WIDTH = 232
 export const FLOW_NODE_HEIGHT = 60
+// Extra height of a step that carries an error message.
+export const FLOW_NODE_ERROR_HEIGHT = 36
 export const SYSTEM_NODE_WIDTH = 168
 export const SYSTEM_NODE_HEIGHT = 40
 
@@ -71,7 +73,8 @@ const systemLinks: Record<string, {
  * object it touches, spread down its left edge, so edges to different objects never share one. An
  * object sits level with the middle of the connection points it serves, and is nudged down when two
  * would overlap.
- * @param steps - Steps in the order the API returns them.
+ * @param steps - Steps in the order the API returns them. A step with an error is taller, to fit its
+ * error message below its usual content.
  * @returns Top-left positions per step ID and the edges between consecutive steps; the GitHub group
  * with its objects (positioned relative to the group), their edges to steps and the steps'
  * connection points; and the size of the chart.
@@ -79,6 +82,7 @@ const systemLinks: Record<string, {
 export function layoutFlow(steps: {
   id: string
   role: string
+  hasError?: boolean
 }[]) {
   const graph = new dagre.graphlib.Graph()
   graph.setGraph({
@@ -87,10 +91,11 @@ export function layoutFlow(steps: {
     ranksep: 24,
   })
   graph.setDefaultEdgeLabel(() => ({}))
+  const heights = new Map(steps.map(step => [step.id, FLOW_NODE_HEIGHT + (step.hasError ? FLOW_NODE_ERROR_HEIGHT : 0)]))
   for (const { id } of steps) {
     graph.setNode(id, {
       width: FLOW_NODE_WIDTH,
-      height: FLOW_NODE_HEIGHT,
+      height: heights.get(id)!,
     })
   }
   const edges = steps.slice(1).map((step, index) => ({
@@ -112,7 +117,7 @@ export function layoutFlow(steps: {
       id,
       {
         x: stepsX + node.x - FLOW_NODE_WIDTH / 2,
-        y: node.y - FLOW_NODE_HEIGHT / 2,
+        y: node.y - heights.get(id)! / 2,
       },
     ]
   }))
@@ -225,9 +230,10 @@ export function layoutFlow(steps: {
     bidirectional: link.direction === 'both',
   }))
 
-  const stepBottoms = [...positions.values()].map(({ y }) => y + FLOW_NODE_HEIGHT)
+  const stepBottoms = [...positions].map(([id, { y }]) => y + heights.get(id)!)
   return {
     positions,
+    heights,
     edges,
     group,
     systems,

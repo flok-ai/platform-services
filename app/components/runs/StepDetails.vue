@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { FileJson } from '@lucide/vue'
 import { RUN_STATUSES } from '#shared/enums/run-status'
-import { STEP_FAILURE_CAUSES } from '#shared/enums/step-failure-cause'
-import type { StepFailureCause } from '#shared/utils/zod-schemas/step-report.schema'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatCostUsd, formatDuration } from '~/utils/runs'
+import { formatCostUsd, formatDuration, stepCauseLabel } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 
 // Everything known about one step: overview, execution and usage, plus the transcript link.
@@ -18,16 +16,6 @@ defineProps<{
 }>()
 
 const tokenFormat = new Intl.NumberFormat('en-US')
-
-const causeLabels = {
-  [STEP_FAILURE_CAUSES.PRECONDITION_FAILED]: 'Precondition failed',
-  [STEP_FAILURE_CAUSES.TIMED_OUT]: 'Timed out',
-  [STEP_FAILURE_CAUSES.CREDITS_EXHAUSTED]: 'Credits exhausted',
-  [STEP_FAILURE_CAUSES.AUTH_FAILED]: 'Authentication failed',
-  [STEP_FAILURE_CAUSES.TURN_LIMIT_REACHED]: 'Turn limit reached',
-  [STEP_FAILURE_CAUSES.CONTEXT_EXCEEDED]: 'Context limit exceeded',
-  [STEP_FAILURE_CAUSES.UNCLASSIFIED]: 'Unclassified',
-} satisfies Record<StepFailureCause, string>
 
 // Soft badges: the outcome is tinted all the way through, background and text.
 const outcomeTints = {
@@ -83,7 +71,7 @@ function tokens(count: number | null) {
             v-if="step.cause"
             class="text-muted-foreground"
           >
-            {{ causeLabels[step.cause] }}<template v-if="step.exitCode !== null">
+            {{ stepCauseLabel(step.cause) }}<template v-if="step.exitCode !== null">
               · exit {{ step.exitCode }}
             </template>
           </p>
