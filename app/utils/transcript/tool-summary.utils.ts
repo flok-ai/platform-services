@@ -40,6 +40,9 @@ export function toolSummary(name: string, args: unknown): ToolSummary {
   if (name === 'write' && path) {
     return { title: `Wrote ${path.split('/').at(-1)}` }
   }
+  if (name === 'edit' && path) {
+    return { title: `Edited ${path.split('/').at(-1)}` }
+  }
   if (name === 'tree') {
     return { title: 'Listed files' }
   }

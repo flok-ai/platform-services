@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue/offline'
+import directoryIcon from '@iconify-icons/octicon/file-directory-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
@@ -7,7 +8,11 @@ import { groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 // Tools without an entry here use the terminal icon.
-const toolIcons: Record<string, typeof terminalIcon> = { write: pencilIcon }
+const toolIcons: Record<string, typeof terminalIcon> = {
+  write: pencilIcon,
+  edit: pencilIcon,
+  tree: directoryIcon,
+}
 const props = defineProps<{ exported: unknown }>()
 const showJson = ref(false)
 const messages = computed(() => transcriptMessages(props.exported))

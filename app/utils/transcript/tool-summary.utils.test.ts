@@ -25,6 +25,12 @@ test('describes write and tree calls and leaves other tools alone', () => {
   expect(toolSummary('tree', { path: '/workspace/repository' })).toEqual({
     title: 'Listed files',
   })
+  expect(toolSummary('edit', {
+    path: '/app/src/main.ts',
+    before: 'a',
+    after: 'b',
+  })).toEqual({ title: 'Edited main.ts' })
+  expect(toolSummary('edit', {})).toEqual({ title: 'edit' })
   expect(toolSummary('tree', {})).toEqual({ title: 'Listed files' })
   expect(toolSummary('Check', {})).toEqual({ title: 'Check' })
 })
