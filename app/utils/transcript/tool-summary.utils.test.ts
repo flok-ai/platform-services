@@ -4,7 +4,6 @@ import { toolSummary } from './tool-summary.utils.ts'
 test('names a shell call after its program and drops the leading cd', () => {
   expect(toolSummary('shell', { command: 'cd /workspace/repository && gh issue view 66\n  --comments' })).toEqual({
     title: 'Ran GitHub CLI',
-    detail: 'gh issue view 66 --comments',
     command: 'cd /workspace/repository && gh issue view 66\n  --comments',
   })
   expect(toolSummary('shell', { command: 'git status' }).title).toBe('Ran Git')
@@ -22,11 +21,9 @@ test('describes write and tree calls and leaves other tools alone', () => {
     content: 'x',
   })).toEqual({
     title: 'Wrote plan.md',
-    detail: '/workspace/plan.md',
   })
   expect(toolSummary('tree', { path: '/workspace/repository' })).toEqual({
     title: 'Listed files',
-    detail: '/workspace/repository',
   })
   expect(toolSummary('tree', {})).toEqual({ title: 'Listed files' })
   expect(toolSummary('Check', {})).toEqual({ title: 'Check' })

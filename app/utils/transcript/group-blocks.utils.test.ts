@@ -10,27 +10,43 @@ const tool = (name: string) => ({
   failed: false,
 })
 
-test('groups consecutive tool calls and keeps text between them in order', () => {
+test('pairs each text with the tool calls that follow it', () => {
   expect(groupTranscriptBlocks([
+    {
+      kind: 'text',
+      text: 'First',
+    },
     tool('a'),
     tool('b'),
     {
       kind: 'text',
-      text: 'Next',
+      text: 'Second',
     },
     tool('c'),
   ])).toEqual([
     {
-      kind: 'tools',
-      blocks: [tool('a'), tool('b')],
+      text: 'First',
+      tools: [tool('a'), tool('b')],
     },
+    {
+      text: 'Second',
+      tools: [tool('c')],
+    },
+  ])
+})
+
+test('starts with a group without text when tool calls come first or text stands alone', () => {
+  expect(groupTranscriptBlocks([
+    tool('a'),
     {
       kind: 'text',
-      text: 'Next',
+      text: 'Done',
     },
+  ])).toEqual([
+    { tools: [tool('a')] },
     {
-      kind: 'tools',
-      blocks: [tool('c')],
+      text: 'Done',
+      tools: [],
     },
   ])
 })

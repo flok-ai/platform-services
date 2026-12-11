@@ -75,32 +75,36 @@ watch(json, async (source, _, onCleanup) => {
       <li
         v-for="(message, index) in messages"
         :key="index"
-        class="min-w-0 space-y-4 rounded-md border p-4"
+        class="min-w-0 space-y-5 rounded-md border p-4"
       >
         <h2 class="text-sm font-semibold capitalize">
           {{ message.role }}
         </h2>
-        <template
+        <div
           v-for="(group, groupIndex) in groupTranscriptBlocks(message.blocks)"
           :key="groupIndex"
+          class="space-y-2"
         >
           <p
-            v-if="group.kind === 'text'"
+            v-if="group.text !== undefined"
             class="text-sm wrap-anywhere whitespace-pre-wrap"
           >
             {{ group.text }}
           </p>
           <UiTrace
-            v-else
-            class="gap-1.5"
+            v-if="group.tools.length"
+            class="ml-1 gap-1.5 border-l pl-3"
           >
             <UiTraceCollapsible
-              v-for="(block, blockIndex) in group.blocks"
+              v-for="(block, blockIndex) in group.tools"
               :key="blockIndex"
               :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
             >
               <UiTraceCollapsibleTrigger>
-                <UiTraceLine :status="block.failed ? 'error' : undefined">
+                <UiTraceLine
+                  class="text-xs"
+                  :status="block.failed ? 'error' : undefined"
+                >
                   <UiTraceIcon>
                     <TerminalIcon />
                   </UiTraceIcon>
@@ -148,7 +152,7 @@ watch(json, async (source, _, onCleanup) => {
               </UiTraceCollapsibleContent>
             </UiTraceCollapsible>
           </UiTrace>
-        </template>
+        </div>
       </li>
     </ol>
   </div>
