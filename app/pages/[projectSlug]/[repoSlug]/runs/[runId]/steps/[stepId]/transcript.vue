@@ -139,6 +139,7 @@ if (import.meta.client) {
                       variant="outline"
                       size="xs"
                       class="text-muted-foreground"
+                      :disabled="view.allOpen"
                       @click="view.setAll(true)"
                     >
                       <Icon
@@ -151,6 +152,7 @@ if (import.meta.client) {
                       variant="outline"
                       size="xs"
                       class="text-muted-foreground"
+                      :disabled="view.allClosed"
                       @click="view.setAll(false)"
                     >
                       <Icon

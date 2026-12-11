@@ -38,6 +38,21 @@ function setAll(open: boolean) {
 const messages = computed(() => transcriptMessages(props.exported))
 const hasTools = computed(() => messages.value.some(message => message.blocks.some(block => block.kind === 'tool')))
 
+// Every tool call as the template keys it, to tell whether they are all open or all closed.
+const toolCalls = computed(() => messages.value.flatMap((message, index) =>
+  groupTranscriptBlocks(message.blocks).flatMap((group, groupIndex) =>
+    group.actions.flatMap((block, blockIndex) =>
+      block.kind === 'tool'
+        ? [
+          {
+            key: `${index}:${groupIndex}:${blockIndex}`,
+            block,
+          },
+        ]
+        : []))))
+const allOpen = computed(() => toolCalls.value.every(({ key, block }) => isOpen(key, block)))
+const allClosed = computed(() => toolCalls.value.every(({ key, block }) => !isOpen(key, block)))
+
 // Save the export as a file instead of opening it in the browser. The object URL is released
 // as soon as the browser has started the download.
 function downloadJson() {
@@ -51,6 +66,8 @@ function downloadJson() {
 // The page header owns the buttons that drive these.
 defineExpose({
   hasTools,
+  allOpen,
+  allClosed,
   setAll,
   downloadJson,
 })
