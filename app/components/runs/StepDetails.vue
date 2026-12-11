@@ -2,7 +2,7 @@
 import { FileJson } from '@lucide/vue'
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatCostUsd, formatDuration, stepCauseLabel } from '~/utils/runs'
+import { formatCostUsd, formatDuration, stepCauseLabel, stepOutcomeLabel } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 
 // Everything known about one step: overview, execution and usage, plus the transcript link.
@@ -22,11 +22,6 @@ const outcomeTints = {
   [RUN_STATUSES.SUCCEEDED]: 'border-transparent bg-green-100 text-green-800',
   [RUN_STATUSES.FAILED]: 'border-transparent bg-red-100 text-red-800',
   none: 'border-transparent bg-slate-100 text-slate-600',
-}
-const outcomeLabels = {
-  [RUN_STATUSES.SUCCEEDED]: 'Completed',
-  [RUN_STATUSES.FAILED]: 'Failed',
-  none: 'Not reported',
 }
 
 const digestPreviewLength = 'sha256:'.length + 12
@@ -65,7 +60,7 @@ function tokens(count: number | null) {
             class="px-2.5 text-xs font-medium"
             :class="outcomeTints[step.status ?? 'none']"
           >
-            {{ outcomeLabels[step.status ?? 'none'] }}
+            {{ stepOutcomeLabel(step.status) }}
           </UiBadge>
           <p
             v-if="step.cause"

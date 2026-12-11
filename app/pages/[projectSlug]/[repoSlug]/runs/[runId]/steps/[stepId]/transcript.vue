@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRunsStore } from '~/stores/runs.store'
-import { formatCostUsd, formatDuration } from '~/utils/runs'
+import { formatCostUsd, formatDuration, stepOutcomeLabel } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 import { Icon } from '@iconify/vue/offline'
@@ -100,7 +100,7 @@ if (import.meta.client) {
                 <RunsField label="Status">
                   <RunsStatusDot
                     :status="step.status"
-                    class="font-semibold"
+                    :label="stepOutcomeLabel(step.status)"
                   />
                 </RunsField>
                 <RunsField label="Ran">
@@ -114,11 +114,11 @@ if (import.meta.client) {
                   </template>
                   <template v-if="step.durationSeconds !== null">
                     ·
-                    <span class="font-semibold tabular-nums">{{ formatDuration(step.durationSeconds) }}</span>
+                    <span class="tabular-nums">{{ formatDuration(step.durationSeconds) }}</span>
                   </template>
                 </RunsField>
                 <RunsField label="Total cost">
-                  <span class="font-semibold tabular-nums">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
+                  <span class="tabular-nums">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
                 </RunsField>
                 <RunsField label="Model">
                   <span class="wrap-anywhere">{{ step.model ?? '-' }}</span>
@@ -168,14 +168,15 @@ if (import.meta.client) {
                 <UiButton
                   variant="outline"
                   size="xs"
-                  class="text-muted-foreground"
+                  class="bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
+                  aria-label="Download JSON"
                   @click="view.downloadJson"
                 >
                   <Icon
                     :icon="downloadIcon"
                     aria-hidden="true"
                   />
-                  Download JSON
+                  JSON
                 </UiButton>
               </div>
             </div>

@@ -5,6 +5,8 @@ import type { RunStatus } from '#shared/utils/zod-schemas/run.schema'
 // Colored dot and status word, in the surrounding text color. Pass `to` to make the word an underlined link.
 defineProps<{
   status: RunStatus | null
+  // Word to show instead of the status itself, for views that name outcomes differently.
+  label?: string
   to?: string
   linkLabel?: string
   // Show only the dot; the status word stays available to screen readers.
@@ -31,11 +33,11 @@ const dotColors = {
       :aria-label="linkLabel"
       class="underline"
     >
-      {{ status ?? 'Not reported' }}
+      {{ label ?? status ?? 'Not reported' }}
     </NuxtLink>
     <span
       v-else
       :class="hideLabel ? 'sr-only' : ''"
-    >{{ status ?? 'Not reported' }}</span>
+    >{{ label ?? status ?? 'Not reported' }}</span>
   </span>
 </template>
