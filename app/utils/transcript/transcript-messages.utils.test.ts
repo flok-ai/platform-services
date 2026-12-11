@@ -96,3 +96,47 @@ test('accepts the older messages field and omits invalid or empty messages', () 
     },
   ])
 })
+
+test('omits the opening user prompt but keeps later user messages', () => {
+  const text = (value: string) => [
+    {
+      type: 'text',
+      text: value,
+    },
+  ]
+  expect(transcriptMessages({
+    conversation: [
+      {
+        role: 'user',
+        content: text('Long prompt'),
+      },
+      {
+        role: 'assistant',
+        content: text('Working'),
+      },
+      {
+        role: 'user',
+        content: text('Follow-up'),
+      },
+    ],
+  })).toEqual([
+    {
+      role: 'assistant',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'Working',
+        },
+      ],
+    },
+    {
+      role: 'user',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'Follow-up',
+        },
+      ],
+    },
+  ])
+})

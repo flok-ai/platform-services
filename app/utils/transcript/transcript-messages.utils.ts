@@ -8,6 +8,7 @@ import { transcriptBlock } from './transcript-block.utils.ts'
 /**
  * Build display messages in export order. Pair tool calls and responses by ID even when
  * a response appears before its call. Keep unpaired responses visible and omit empty messages.
+ * Omit the opening user message: it is the agent's prompt, which is long and not meant for readers.
  * @param exported - The decoded Goose session export. Reads `conversation` or the older `messages` field.
  * @returns Display messages with speaker roles and blocks, or an empty list if no conversation is available.
  */
@@ -44,7 +45,7 @@ export function transcriptMessages(exported: unknown) {
     }
   }
 
-  return messages.flatMap(({ role, content }) => {
+  const visible = messages.flatMap(({ role, content }) => {
     const blocks = content.map(block => transcriptBlock(block, calls, results)).filter(block => block !== undefined)
     return blocks.length
       ? [
@@ -55,4 +56,6 @@ export function transcriptMessages(exported: unknown) {
       ]
       : []
   })
+
+  return visible[0]?.role === 'user' ? visible.slice(1) : visible
 }
