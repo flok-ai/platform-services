@@ -2,10 +2,7 @@
 import { Icon } from '@iconify/vue/offline'
 import directoryIcon from '@iconify-icons/octicon/file-directory-24'
 import fileIcon from '@iconify-icons/octicon/file-24'
-import downloadIcon from '@iconify-icons/octicon/download-24'
 import lightBulbIcon from '@iconify-icons/octicon/light-bulb-24'
-import maximizeIcon from '@iconify-icons/octicon/maximize-24'
-import minimizeIcon from '@iconify-icons/octicon/minimize-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { formatDuration } from '~/utils/runs'
@@ -51,62 +48,16 @@ function downloadJson() {
   link.click()
   URL.revokeObjectURL(url)
 }
+// The page header owns the buttons that drive these.
+defineExpose({
+  hasTools,
+  setAll,
+  downloadJson,
+})
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="sticky top-0 z-10 -mx-4 flex items-center justify-end gap-2 bg-background px-4 py-2 sm:-mx-6 sm:px-6">
-      <template v-if="hasTools">
-        <div
-          role="group"
-          aria-label="Tool calls"
-          class="flex items-center gap-1.5"
-        >
-          <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
-          <UiButton
-            variant="outline"
-            size="xs"
-            class="text-muted-foreground"
-            @click="setAll(true)"
-          >
-            <Icon
-              :icon="maximizeIcon"
-              aria-hidden="true"
-            />
-            Expand all
-          </UiButton>
-          <UiButton
-            variant="outline"
-            size="xs"
-            class="text-muted-foreground"
-            @click="setAll(false)"
-          >
-            <Icon
-              :icon="minimizeIcon"
-              aria-hidden="true"
-            />
-            Collapse all
-          </UiButton>
-        </div>
-        <UiSeparator
-          orientation="vertical"
-          class="data-[orientation=vertical]:h-4"
-        />
-      </template>
-      <UiButton
-        variant="outline"
-        size="xs"
-        class="text-muted-foreground"
-        @click="downloadJson"
-      >
-        <Icon
-          :icon="downloadIcon"
-          aria-hidden="true"
-        />
-        Download JSON
-      </UiButton>
-    </div>
-
     <p v-if="!messages.length">
       No conversation messages in this export.
     </p>

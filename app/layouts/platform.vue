@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { user, clear } = useUserSession()
+const route = useRoute()
 const signingOut = ref(false)
 const signOutFailed = ref(false)
 
@@ -33,14 +34,20 @@ async function signOut() {
 
     <UiSidebarInset class="min-w-0 flex-row">
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="mb-2 flex min-h-14 shrink-0 items-center gap-3 px-4 py-2">
-          <UiSidebarTrigger />
-          <UiSeparator
-            orientation="vertical"
-            class="data-[orientation=vertical]:h-4"
+        <div :class="route.meta.stickyHeader ? 'sticky top-0 z-20 border-b bg-background' : ''">
+          <header :class="['flex min-h-14 shrink-0 items-center gap-3 px-4 py-2', route.meta.stickyHeader ? '' : 'mb-2']">
+            <UiSidebarTrigger />
+            <UiSeparator
+              orientation="vertical"
+              class="data-[orientation=vertical]:h-4"
+            />
+            <ShellBreadcrumbs />
+          </header>
+          <div
+            id="page-header"
+            class="contents"
           />
-          <ShellBreadcrumbs />
-        </header>
+        </div>
         <slot />
       </div>
       <div

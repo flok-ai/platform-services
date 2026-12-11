@@ -2,14 +2,24 @@
 import { useRunsStore } from '~/stores/runs.store'
 import { formatCostUsd, formatDuration } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
+import { formatRelativeTime } from '~/utils/format-relative-time.utils'
+import { Icon } from '@iconify/vue/offline'
+import downloadIcon from '@iconify-icons/octicon/download-24'
+import maximizeIcon from '@iconify-icons/octicon/maximize-24'
+import minimizeIcon from '@iconify-icons/octicon/minimize-24'
 
 definePageMeta({
   layout: 'platform',
   breadcrumb: 'Transcript',
+  // Keep the breadcrumb and this page's header in view while a long transcript scrolls.
+  stickyHeader: true,
 })
 useHead({ title: 'Step transcript | Flok' })
 
 const route = useRoute()
+const now = useStableNow('step-transcript:now')
+// The transcript view, once it has loaded; the header buttons drive it.
+const view = useTemplateRef('view')
 const runsStore = useRunsStore()
 const apiFetch = useApiFetch()
 const { projectSlug, repoSlug } = useRunScope()
@@ -62,7 +72,7 @@ if (import.meta.client) {
 </script>
 
 <template>
-  <section class="space-y-4 px-4 pb-6 sm:px-6">
+  <section class="space-y-4 px-4 pt-4 pb-6 sm:px-6">
     <h1
       v-if="notFound"
       class="text-xl font-semibold"
@@ -70,37 +80,108 @@ if (import.meta.client) {
       Not found
     </h1>
     <template v-else>
-      <div>
-        <h1 class="text-3xl font-semibold">
-          <span class="capitalize">{{ step?.role }}</span> step transcript
-        </h1>
-        <p class="mt-1 text-xs break-all text-muted-foreground/60">
-          ID <span class="font-mono">{{ stepId }}</span>
-        </p>
-      </div>
-      <dl
-        v-if="step"
-        class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm"
-      >
-        <RunsField label="Status">
-          <RunsStatusDot
-            :status="step.status"
-            class="font-semibold"
-          />
-        </RunsField>
-        <RunsField label="Started">
-          {{ step.startedAt === null ? '-' : formatDateTime(step.startedAt) }}
-        </RunsField>
-        <RunsField label="Duration">
-          <span class="font-semibold tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
-        </RunsField>
-        <RunsField label="Total cost">
-          <span class="font-semibold tabular-nums">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
-        </RunsField>
-        <RunsField label="Model">
-          <span class="wrap-anywhere">{{ step.model ?? '-' }}</span>
-        </RunsField>
-      </dl>
+      <ClientOnly>
+        <Teleport
+          defer
+          to="#page-header"
+        >
+          <div class="px-4 pt-1 pb-3 sm:px-6">
+            <h1 class="text-3xl font-semibold">
+              <span class="capitalize">{{ step?.role }}</span> step transcript
+            </h1>
+            <p class="mt-1 text-xs break-all text-muted-foreground/60">
+              ID <span class="font-mono">{{ stepId }}</span>
+            </p>
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+              <dl
+                v-if="step"
+                class="flex flex-wrap gap-x-12 gap-y-3 text-sm"
+              >
+                <RunsField label="Status">
+                  <RunsStatusDot
+                    :status="step.status"
+                    class="font-semibold"
+                  />
+                </RunsField>
+                <RunsField label="Ran">
+                  <time
+                    v-if="step.startedAt !== null"
+                    :datetime="step.startedAt"
+                    :title="formatDateTime(step.startedAt)"
+                  >{{ formatRelativeTime(step.startedAt, now) }}</time>
+                  <template v-else>
+                    -
+                  </template>
+                  <template v-if="step.durationSeconds !== null">
+                    ·
+                    <span class="font-semibold tabular-nums">{{ formatDuration(step.durationSeconds) }}</span>
+                  </template>
+                </RunsField>
+                <RunsField label="Total cost">
+                  <span class="font-semibold tabular-nums">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
+                </RunsField>
+                <RunsField label="Model">
+                  <span class="wrap-anywhere">{{ step.model ?? '-' }}</span>
+                </RunsField>
+              </dl>
+              <div
+                v-if="view"
+                class="ml-auto flex items-center gap-2"
+              >
+                <template v-if="view.hasTools">
+                  <div
+                    role="group"
+                    aria-label="Tool calls"
+                    class="flex items-center gap-1.5"
+                  >
+                    <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
+                    <UiButton
+                      variant="outline"
+                      size="xs"
+                      class="text-muted-foreground"
+                      @click="view.setAll(true)"
+                    >
+                      <Icon
+                        :icon="maximizeIcon"
+                        aria-hidden="true"
+                      />
+                      Expand all
+                    </UiButton>
+                    <UiButton
+                      variant="outline"
+                      size="xs"
+                      class="text-muted-foreground"
+                      @click="view.setAll(false)"
+                    >
+                      <Icon
+                        :icon="minimizeIcon"
+                        aria-hidden="true"
+                      />
+                      Collapse all
+                    </UiButton>
+                  </div>
+                  <UiSeparator
+                    orientation="vertical"
+                    class="data-[orientation=vertical]:h-4"
+                  />
+                </template>
+                <UiButton
+                  variant="outline"
+                  size="xs"
+                  class="text-muted-foreground"
+                  @click="view.downloadJson"
+                >
+                  <Icon
+                    :icon="downloadIcon"
+                    aria-hidden="true"
+                  />
+                  Download JSON
+                </UiButton>
+              </div>
+            </div>
+          </div>
+        </Teleport>
+      </ClientOnly>
       <p
         v-if="status === 'loading'"
         role="status"
@@ -127,6 +208,7 @@ if (import.meta.client) {
       </div>
       <RunsStepTranscript
         v-else-if="transcript"
+        ref="view"
         :exported="transcript.data"
         :download-name="`transcript-${stepId}.json`"
       />
