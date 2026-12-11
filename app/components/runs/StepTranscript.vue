@@ -2,13 +2,14 @@
 import { Icon } from '@iconify/vue/offline'
 import directoryIcon from '@iconify-icons/octicon/file-directory-24'
 import fileIcon from '@iconify-icons/octicon/file-24'
+import downloadIcon from '@iconify-icons/octicon/download-24'
 import lightBulbIcon from '@iconify-icons/octicon/light-bulb-24'
+import maximizeIcon from '@iconify-icons/octicon/maximize-24'
+import minimizeIcon from '@iconify-icons/octicon/minimize-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
-import { DialogTrigger } from 'reka-ui'
 import { formatDuration } from '~/utils/runs'
 import { fileLanguage, groupTranscriptBlocks, transcriptMessages, type ToolBlock } from '~/utils/transcript'
-import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 // Line classes for highlighted code. Diff lines keep the card's side padding plus 1em, so the
 // colored bar does not touch the text; the shell command sits beside its prompt with none.
@@ -21,9 +22,12 @@ const toolIcons: Record<string, typeof terminalIcon> = {
   edit: pencilIcon,
   tree: directoryIcon,
 }
-const props = defineProps<{ exported: unknown }>()
+const props = withDefaults(defineProps<{
+  exported: unknown
+  downloadName?: string
+}>(), { downloadName: 'transcript.json' })
 
-// A tool call starts open when its output is short. Open all and Close all override that for every
+// A tool call starts open when its output is short. Expand all and Collapse all override that for every
 // call, and a call the reader toggles afterwards keeps the reader's choice.
 const overrides = ref<Record<string, boolean>>({})
 const forced = ref<boolean | null>(null)
@@ -34,91 +38,73 @@ function setAll(open: boolean) {
   forced.value = open
   overrides.value = {}
 }
-const showJson = ref(false)
 const messages = computed(() => transcriptMessages(props.exported))
 const hasTools = computed(() => messages.value.some(message => message.blocks.some(block => block.kind === 'tool')))
-const json = computed(() => showJson.value ? JSON.stringify(props.exported, null, 2) ?? '' : '')
-const highlightedLines = shallowRef<Awaited<ReturnType<typeof highlightJson>>>()
 
-watch(json, async (source, _, onCleanup) => {
-  highlightedLines.value = undefined
-  if (!source) {
-    return
-  }
-
-  let active = true
-  onCleanup(() => {
-    active = false
-  })
-
-  try {
-    const { highlightJson } = await import('~/utils/transcript/highlight-json.utils')
-    if (active) {
-      const lines = await highlightJson(source)
-      if (active) {
-        highlightedLines.value = lines
-      }
-    }
-  } catch {
-    // The pretty-printed source remains available if highlighting fails.
-  }
-})
+// Save the export as a file instead of opening it in the browser. The object URL is released
+// as soon as the browser has started the download.
+function downloadJson() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(props.exported, null, 2)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = props.downloadName
+  link.click()
+  URL.revokeObjectURL(url)
+}
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between gap-2">
-      <UiSheet v-model:open="showJson">
-        <DialogTrigger as-child>
-          <UiButton variant="outline">
-            Raw JSON
+    <div class="sticky top-0 z-10 -mx-4 flex items-center justify-end gap-2 bg-background px-4 py-2 sm:-mx-6 sm:px-6">
+      <template v-if="hasTools">
+        <div
+          role="group"
+          aria-label="Tool calls"
+          class="flex items-center gap-1.5"
+        >
+          <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
+          <UiButton
+            variant="outline"
+            size="xs"
+            class="text-muted-foreground"
+            @click="setAll(true)"
+          >
+            <Icon
+              :icon="maximizeIcon"
+              aria-hidden="true"
+            />
+            Expand all
           </UiButton>
-        </DialogTrigger>
-        <UiSheetContent class="w-full sm:max-w-5xl">
-          <UiSheetHeader>
-            <UiSheetTitle>Raw JSON</UiSheetTitle>
-            <UiSheetDescription>Complete Goose session export</UiSheetDescription>
-          </UiSheetHeader>
-          <pre
-            tabindex="0"
-            aria-label="Transcript JSON"
-            class="mx-4 mb-4 min-h-0 overflow-auto rounded-md border bg-muted/50 p-4 text-xs leading-relaxed"
-          ><code><template
-            v-if="highlightedLines"
-          ><template
-            v-for="(line, lineIndex) in highlightedLines"
-            :key="lineIndex"
-          >{{ lineIndex ? '\n' : '' }}<span
-            v-for="(token, tokenIndex) in line"
-            :key="tokenIndex"
-            :style="token.htmlStyle"
-          >{{ token.content }}</span></template></template><template v-else>{{ json }}</template></code></pre>
-        </UiSheetContent>
-      </UiSheet>
-      <div
-        v-if="hasTools"
-        role="group"
-        aria-label="Tool calls"
-        class="flex items-center gap-1.5"
+          <UiButton
+            variant="outline"
+            size="xs"
+            class="text-muted-foreground"
+            @click="setAll(false)"
+          >
+            <Icon
+              :icon="minimizeIcon"
+              aria-hidden="true"
+            />
+            Collapse all
+          </UiButton>
+        </div>
+        <UiSeparator
+          orientation="vertical"
+          class="data-[orientation=vertical]:h-4"
+        />
+      </template>
+      <UiButton
+        variant="outline"
+        size="xs"
+        class="text-muted-foreground"
+        @click="downloadJson"
       >
-        <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
-        <UiButton
-          variant="outline"
-          size="xs"
-          class="text-muted-foreground"
-          @click="setAll(true)"
-        >
-          Open all
-        </UiButton>
-        <UiButton
-          variant="outline"
-          size="xs"
-          class="text-muted-foreground"
-          @click="setAll(false)"
-        >
-          Close all
-        </UiButton>
-      </div>
+        <Icon
+          :icon="downloadIcon"
+          aria-hidden="true"
+        />
+        Download JSON
+      </UiButton>
     </div>
 
     <p v-if="!messages.length">

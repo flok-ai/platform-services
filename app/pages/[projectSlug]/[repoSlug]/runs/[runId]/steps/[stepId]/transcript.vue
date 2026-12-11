@@ -101,6 +101,7 @@ if (import.meta.client) {
       <RunsStepTranscript
         v-else-if="transcript"
         :exported="transcript.data"
+        :download-name="`transcript-${stepId}.json`"
       />
     </template>
   </section>
