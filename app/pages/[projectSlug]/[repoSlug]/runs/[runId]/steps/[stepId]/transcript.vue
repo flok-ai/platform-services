@@ -14,8 +14,6 @@ definePageMeta({
   // Keep the breadcrumb and this page's header in view while a long transcript scrolls.
   stickyHeader: true,
 })
-useHead({ title: 'Step transcript | Flok' })
-
 const route = useRoute()
 const now = useStableNow('step-transcript:now')
 // The transcript view, once it has loaded; the header buttons drive it.
@@ -31,6 +29,12 @@ const notFound = computed(() => run.value !== undefined
 const stepId = computed(() => String(route.params.stepId))
 // Known once the run has loaded; the header falls back to a generic title until then.
 const step = computed(() => run.value?.steps.find(candidate => candidate.id === stepId.value))
+// The tab title names the step's role once the run has loaded, like the page heading.
+useHead({
+  title: () => step.value
+    ? `${step.value.role.charAt(0).toUpperCase()}${step.value.role.slice(1)} step transcript | Flok`
+    : 'Step transcript | Flok',
+})
 const transcript = shallowRef<{ data: unknown }>()
 const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
 const attempt = ref(0)
