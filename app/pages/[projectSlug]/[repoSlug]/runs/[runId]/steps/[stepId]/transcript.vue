@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRunsStore } from '~/stores/runs.store'
-import { formatCostUsd, formatDuration, stepOutcomeLabel } from '~/utils/runs'
+import { formatCostUsd, formatDuration } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 import { Icon } from '@iconify/vue/offline'
@@ -100,7 +100,6 @@ if (import.meta.client) {
                 <RunsField label="Status">
                   <RunsStatusDot
                     :status="step.status"
-                    :label="stepOutcomeLabel(step.status)"
                   />
                 </RunsField>
                 <RunsField label="Ran">

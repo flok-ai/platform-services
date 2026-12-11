@@ -2,7 +2,7 @@
 import { FileJson } from '@lucide/vue'
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatCostUsd, formatDuration, stepCauseLabel, stepOutcomeLabel } from '~/utils/runs'
+import { formatCostUsd, formatDuration, stepCauseLabel } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 
 // Everything known about one step: overview, execution and usage, plus the transcript link.
@@ -60,7 +60,7 @@ function tokens(count: number | null) {
             class="px-2.5 text-xs font-medium"
             :class="outcomeTints[step.status ?? 'none']"
           >
-            {{ stepOutcomeLabel(step.status) }}
+            {{ step.status ?? 'Not reported' }}
           </UiBadge>
           <p
             v-if="step.cause"
