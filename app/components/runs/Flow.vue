@@ -17,6 +17,8 @@ const props = defineProps<{
   steps: RunDetail['steps']
   issueNumber: number | null
   prUrl: string | null
+  // The step whose panel is open, highlighted in the chart.
+  selectedStepId?: string | null
 }>()
 const emit = defineEmits<{ select: [stepId: string] }>()
 
@@ -165,7 +167,9 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
         <template #node-step="{ data }">
           <button
             type="button"
-            class="flex items-start gap-2 rounded-md border bg-card px-3 py-2.5 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+            class="flex items-start gap-2 rounded-md border bg-card px-4 py-3 text-left shadow-xs hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+            :class="data.id === selectedStepId ? 'border-slate-500 ring-1 ring-slate-500 dark:border-slate-300 dark:ring-slate-300' : ''"
+            :aria-current="data.id === selectedStepId ? 'true' : undefined"
             :style="{ width: `${FLOW_NODE_WIDTH}px`, height: `${FLOW_NODE_HEIGHT}px` }"
             @click="emit('select', data.id)"
           >

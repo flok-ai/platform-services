@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { layoutFlow } from './flow-layout.utils'
+import { FLOW_NODE_WIDTH, layoutFlow } from './flow-layout.utils'
 
 const steps = [
   {
@@ -96,7 +96,7 @@ test('adds no group for an unknown role', () => {
   expect(group).toBeNull()
   expect(systems).toEqual([])
   expect(systemEdges).toEqual([])
-  expect(width).toBe(200)
+  expect(width).toBe(FLOW_NODE_WIDTH)
 })
 
 test('handles a run without steps', () => {

@@ -75,6 +75,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       :steps="run.steps"
       :issue-number="run.issueNumber"
       :pr-url="run.prUrl"
+      :selected-step-id="selectedStepId"
       @select="selectedStepId = $event"
     />
     <p

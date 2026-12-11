@@ -4,8 +4,8 @@
  */
 import dagre from '@dagrejs/dagre'
 
-export const FLOW_NODE_WIDTH = 200
-export const FLOW_NODE_HEIGHT = 52
+export const FLOW_NODE_WIDTH = 232
+export const FLOW_NODE_HEIGHT = 60
 export const SYSTEM_NODE_WIDTH = 168
 export const SYSTEM_NODE_HEIGHT = 40
 
