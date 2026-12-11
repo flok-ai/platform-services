@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue/offline'
 import directoryIcon from '@iconify-icons/octicon/file-directory-24'
+import fileIcon from '@iconify-icons/octicon/file-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
@@ -147,7 +148,51 @@ watch(json, async (source, _, onCleanup) => {
                   </UiCodeBlockContent>
                 </UiCodeBlock>
                 <template v-else>
-                  <div v-if="block.input">
+                  <div v-if="block.change">
+                    <UiCodeBlock size="sm">
+                      <UiCodeBlockHeader class="border-b pb-2.5">
+                        <Icon
+                          :icon="fileIcon"
+                          class="shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <UiCodeBlockTitle
+                          class="font-normal"
+                          :title="block.change.path"
+                        >
+                          {{ block.change.path }}
+                        </UiCodeBlockTitle>
+                      </UiCodeBlockHeader>
+                      <UiCodeBlockContent
+                        wrap
+                        class="max-h-96 bg-slate-100 dark:bg-slate-900/50"
+                      >
+                        <template v-if="block.change.removed !== undefined">
+                          <UiCodeBlockLine
+                            v-for="(line, lineIndex) in block.change.removed.split('\n')"
+                            :key="'removed-' + lineIndex"
+                            variant="removed"
+                            class="bg-transparent shadow-[inset_4px_0_0_var(--color-red-300)] group-data-[size=sm]/code-block:pl-[calc(--spacing(2.5)+1em)]"
+                          >
+                            {{ line }}
+                          </UiCodeBlockLine>
+                          <UiCodeBlockLine
+                            v-for="(line, lineIndex) in block.change.added.split('\n')"
+                            :key="'added-' + lineIndex"
+                            variant="added"
+                            class="bg-transparent shadow-[inset_4px_0_0_var(--color-green-300)] group-data-[size=sm]/code-block:pl-[calc(--spacing(2.5)+1em)]"
+                          >
+                            {{ line }}
+                          </UiCodeBlockLine>
+                        </template>
+                        <span
+                          v-else
+                          class="pl-[1em]"
+                        >{{ block.change.added }}</span>
+                      </UiCodeBlockContent>
+                    </UiCodeBlock>
+                  </div>
+                  <div v-else-if="block.input">
                     <h3 class="mb-1 text-xs font-semibold">
                       Arguments
                     </h3>

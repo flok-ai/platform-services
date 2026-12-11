@@ -5,7 +5,7 @@
 import { asObject } from './as-object.utils.ts'
 import { formatTranscriptValue } from './format-transcript-value.utils.ts'
 import { toolOutput } from './tool-output.utils.ts'
-import { toolSummary } from './tool-summary.utils.ts'
+import { toolSummary, type ToolChange } from './tool-summary.utils.ts'
 
 /** A message block rendered as conversation text or as a tool call with its available result. */
 export type TranscriptBlock
@@ -19,6 +19,8 @@ export type TranscriptBlock
     title: string
     // The shell command, when this is a shell call. Its output reads as a terminal session.
     command?: string
+    // The text a write or edit call changed, for display as a diff.
+    change?: ToolChange
     input: string
     output: string | undefined
     failed: boolean
@@ -55,6 +57,7 @@ export function transcriptBlock(
       name,
       title: summary.title,
       command: summary.command,
+      change: summary.change,
       // A shell command reads better as itself than as an escaped JSON string.
       input: summary.command ?? formatTranscriptValue(request?.arguments),
       output: call?.status === 'error' ? formatTranscriptValue(call.error) : response && toolOutput(result),

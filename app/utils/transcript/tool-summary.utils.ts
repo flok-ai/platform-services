@@ -4,10 +4,18 @@
  */
 import { asObject } from './as-object.utils.ts'
 
-/** A short title for a tool call, plus the shell command when there is one. */
+/** The text a file tool removed and added, shown as a diff. */
+export type ToolChange = {
+  path: string
+  removed?: string
+  added: string
+}
+
+/** A short title for a tool call, plus the shell command or file change when there is one. */
 export type ToolSummary = {
   title: string
   command?: string
+  change?: ToolChange
 }
 
 const PROGRAM_LABELS: Record<string, string> = {
@@ -19,7 +27,8 @@ const PROGRAM_LABELS: Record<string, string> = {
  * Describe a tool call for display. Shell calls are named after the program they run, because the raw tool name `shell` says nothing about what happened.
  * @param name - The tool name from the export.
  * @param args - The decoded tool arguments, which may be missing or malformed.
- * @returns A title, and the shell command for shell calls. Unfamiliar
+ * @returns A title, plus the shell command for shell calls and the removed and added text for
+ * write and edit calls. Unfamiliar
  * tools get their own name as the title.
  */
 export function toolSummary(name: string, args: unknown): ToolSummary {
@@ -37,11 +46,31 @@ export function toolSummary(name: string, args: unknown): ToolSummary {
     }
   }
   const path = typeof values?.path === 'string' ? values.path : undefined
+  const file = path?.split('/').at(-1)
   if (name === 'write' && path) {
-    return { title: `Wrote ${path.split('/').at(-1)}` }
+    const content = values?.content
+    return typeof content === 'string'
+      ? {
+        title: `Wrote ${file}`,
+        change: {
+          path,
+          added: content,
+        },
+      }
+      : { title: `Wrote ${file}` }
   }
   if (name === 'edit' && path) {
-    return { title: `Edited ${path.split('/').at(-1)}` }
+    const { before, after } = values ?? {}
+    return typeof before === 'string' && typeof after === 'string'
+      ? {
+        title: `Edited ${file}`,
+        change: {
+          path,
+          removed: before,
+          added: after,
+        },
+      }
+      : { title: `Edited ${file}` }
   }
   if (name === 'tree') {
     return { title: 'Listed files' }

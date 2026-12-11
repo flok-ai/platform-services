@@ -21,6 +21,10 @@ test('describes write and tree calls and leaves other tools alone', () => {
     content: 'x',
   })).toEqual({
     title: 'Wrote plan.md',
+    change: {
+      path: '/workspace/plan.md',
+      added: 'x',
+    },
   })
   expect(toolSummary('tree', { path: '/workspace/repository' })).toEqual({
     title: 'Listed files',
@@ -29,6 +33,17 @@ test('describes write and tree calls and leaves other tools alone', () => {
     path: '/app/src/main.ts',
     before: 'a',
     after: 'b',
+  })).toEqual({
+    title: 'Edited main.ts',
+    change: {
+      path: '/app/src/main.ts',
+      removed: 'a',
+      added: 'b',
+    },
+  })
+  expect(toolSummary('edit', {
+    path: '/app/src/main.ts',
+    before: 'a',
   })).toEqual({ title: 'Edited main.ts' })
   expect(toolSummary('edit', {})).toEqual({ title: 'edit' })
   expect(toolSummary('tree', {})).toEqual({ title: 'Listed files' })
