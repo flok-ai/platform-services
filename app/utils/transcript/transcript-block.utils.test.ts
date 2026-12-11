@@ -82,3 +82,30 @@ test('keeps the shell command of a shell call', () => {
     command: 'cd /app && ls',
   })
 })
+
+test('times a tool call from its message to its result', () => {
+  const call = {
+    type: 'toolRequest',
+    id: 'slow',
+    toolCall: {
+      value: {
+        name: 'shell',
+        arguments: { command: 'sleep 5' },
+      },
+    },
+  }
+  const response = {
+    type: 'toolResponse',
+    id: 'slow',
+    created: 1015,
+    toolResult: { value: [] },
+  }
+  expect(transcriptBlock(call, new Set(['slow']), new Map([['slow', response]]), 1000)).toMatchObject({
+    createdAt: 1000,
+    completedAt: 1015,
+    durationSeconds: 15,
+  })
+  expect(transcriptBlock(call, new Set(['slow']), new Map([['slow', response]]))).toMatchObject({
+    durationSeconds: undefined,
+  })
+})

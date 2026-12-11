@@ -5,6 +5,7 @@ import fileIcon from '@iconify-icons/octicon/file-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
+import { formatDuration } from '~/utils/runs'
 import { fileLanguage, groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
@@ -103,12 +104,19 @@ watch(json, async (source, _, onCleanup) => {
           :key="groupIndex"
           :class="message.role === 'assistant' ? 'space-y-3 rounded-md border p-4' : 'space-y-3'"
         >
-          <p
-            v-if="group.text !== undefined"
-            class="text-sm wrap-anywhere whitespace-pre-wrap"
+          <div
+            v-if="group.text !== undefined || group.durationSeconds !== undefined"
+            class="flex items-start justify-between gap-4"
           >
-            {{ group.text }}
-          </p>
+            <p class="min-w-0 text-sm wrap-anywhere whitespace-pre-wrap">
+              {{ group.text }}
+            </p>
+            <span
+              v-if="group.durationSeconds !== undefined"
+              class="shrink-0 text-xs leading-5 text-muted-foreground/70 tabular-nums"
+              title="Time from this message to the last tool result"
+            >{{ formatDuration(group.durationSeconds) }}</span>
+          </div>
           <UiTrace
             v-if="group.tools.length"
             class="gap-3"
@@ -118,19 +126,25 @@ watch(json, async (source, _, onCleanup) => {
               :key="blockIndex"
               :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
             >
-              <UiTraceCollapsibleTrigger class="text-muted-foreground/70">
-                <UiTraceLine
-                  class="text-xs text-muted-foreground/70"
-                  :status="block.failed ? 'error' : undefined"
-                >
-                  <UiTraceIcon class="opacity-50">
-                    <Icon :icon="toolIcons[block.name] ?? terminalIcon" />
-                  </UiTraceIcon>
-                  <UiTraceTitle>
-                    {{ block.title }}
-                  </UiTraceTitle>
-                </UiTraceLine>
-              </UiTraceCollapsibleTrigger>
+              <div class="flex items-center gap-2">
+                <UiTraceCollapsibleTrigger class="text-muted-foreground/70">
+                  <UiTraceLine
+                    class="text-xs text-muted-foreground/70"
+                    :status="block.failed ? 'error' : undefined"
+                  >
+                    <UiTraceIcon class="opacity-50">
+                      <Icon :icon="toolIcons[block.name] ?? terminalIcon" />
+                    </UiTraceIcon>
+                    <UiTraceTitle>
+                      {{ block.title }}
+                    </UiTraceTitle>
+                  </UiTraceLine>
+                </UiTraceCollapsibleTrigger>
+                <span
+                  v-if="block.durationSeconds"
+                  class="text-xs text-muted-foreground/60 tabular-nums"
+                >{{ formatDuration(block.durationSeconds) }}</span>
+              </div>
               <UiTraceCollapsibleContent class="space-y-3">
                 <UiCodeBlock
                   v-if="block.command !== undefined"

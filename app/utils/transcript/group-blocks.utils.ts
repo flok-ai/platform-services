@@ -11,6 +11,8 @@ export type ToolBlock = Extract<TranscriptBlock, { kind: 'tool' }>
 export type TranscriptBlockGroup = {
   text?: string
   tools: ToolBlock[]
+  // Whole seconds from the start of the text to the last tool result, when the export has timestamps.
+  durationSeconds?: number
 }
 
 /**
@@ -18,23 +20,51 @@ export type TranscriptBlockGroup = {
  * and then does it. Tool calls with no text before them form a group without text. Order is preserved.
  * @param blocks - The display blocks of one message, in export order.
  * @returns One group per text block, plus a leading group when the message starts with tool calls.
+ * A group with timestamps also reports how long it took, from its first message to its last tool result.
  */
 export function groupTranscriptBlocks(blocks: readonly TranscriptBlock[]): TranscriptBlockGroup[] {
   const groups: TranscriptBlockGroup[] = []
+  // The first and last known times of each group, in Unix seconds.
+  const spans: {
+    start?: number
+    end?: number
+  }[] = []
+  const extend = (index: number, ...times: (number | undefined)[]) => {
+    const span = spans[index]!
+    for (const time of times) {
+      if (time === undefined) {
+        continue
+      }
+      span.start = Math.min(span.start ?? time, time)
+      span.end = Math.max(span.end ?? time, time)
+    }
+  }
+
   for (const block of blocks) {
     if (block.kind === 'text') {
       groups.push({
         text: block.text,
         tools: [],
       })
+      spans.push({})
+      extend(groups.length - 1, block.createdAt)
       continue
     }
-    const last = groups.at(-1)
-    if (last) {
-      last.tools.push(block)
-    } else {
-      groups.push({ tools: [block] })
+    if (!groups.length) {
+      groups.push({ tools: [] })
+      spans.push({})
     }
+    groups.at(-1)!.tools.push(block)
+    extend(groups.length - 1, block.createdAt, block.completedAt)
   }
-  return groups
+
+  return groups.map((group, index) => {
+    const { start, end } = spans[index]!
+    return start !== undefined && end !== undefined && end > start
+      ? {
+        ...group,
+        durationSeconds: end - start,
+      }
+      : group
+  })
 }

@@ -12,9 +12,16 @@ export type TranscriptBlock
   = | {
     kind: 'text'
     text: string
+    // Unix seconds when the message was created, when the export records it.
+    createdAt?: number
   }
   | {
     kind: 'tool'
+    createdAt?: number
+    // Unix seconds when the matching result arrived.
+    completedAt?: number
+    // Whole seconds between the call and its result, when both are timestamped.
+    durationSeconds?: number
     name: string
     title: string
     // The shell command, when this is a shell call. Its output reads as a terminal session.
@@ -31,18 +38,22 @@ export type TranscriptBlock
  * from its original position. Render unfamiliar blocks as formatted JSON.
  * @param block - The decoded Goose content block.
  * @param calls - IDs of tool calls found anywhere in the export.
- * @param results - Tool response blocks keyed by their matching call IDs.
+ * @param results - Tool response blocks keyed by their matching call IDs. A response may carry a numeric
+ * `created` time.
+ * @param createdAt - Unix seconds when the message holding this block was created.
  * @returns A display block, or undefined when a tool response is rendered beside its call.
  */
 export function transcriptBlock(
   block: Record<string, unknown>,
   calls: ReadonlySet<string>,
   results: ReadonlyMap<string, Record<string, unknown>>,
+  createdAt?: number,
 ): TranscriptBlock | undefined {
   if (block.type === 'text' && typeof block.text === 'string') {
     return {
       kind: 'text',
       text: block.text,
+      createdAt,
     }
   }
   if (block.type === 'toolRequest') {
@@ -52,8 +63,12 @@ export function transcriptBlock(
     const result = asObject(response?.toolResult)
     const name = typeof request?.name === 'string' ? request.name : 'Tool call'
     const summary = toolSummary(name, request?.arguments)
+    const completedAt = typeof response?.created === 'number' ? response.created : undefined
     return {
       kind: 'tool',
+      createdAt,
+      completedAt,
+      durationSeconds: createdAt !== undefined && completedAt !== undefined ? Math.max(0, completedAt - createdAt) : undefined,
       name,
       title: summary.title,
       command: summary.command,
@@ -81,5 +96,6 @@ export function transcriptBlock(
   return {
     kind: 'text',
     text: formatTranscriptValue(block),
+    createdAt,
   }
 }

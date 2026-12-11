@@ -27,6 +27,8 @@ export function transcriptMessages(exported: unknown) {
       role: typeof message?.role === 'string' ? message.role : 'Message',
       // Goose marks injected context, such as the turn context, as not meant for the user.
       hidden: asObject(message?.metadata)?.userVisible === false,
+      // Goose stamps each message with the Unix time, in whole seconds, at which it was created.
+      created: typeof message?.created === 'number' ? message.created : undefined,
       content: Array.isArray(content) ? content.map(asObject).filter(block => block !== undefined) : [],
     }
   })
@@ -34,7 +36,7 @@ export function transcriptMessages(exported: unknown) {
   const calls = new Set<string>()
 
   // Index first so results can be paired regardless of arrival order.
-  for (const { content } of messages) {
+  for (const { content, created } of messages) {
     for (const block of content) {
       if (typeof block.id !== 'string') {
         continue
@@ -43,18 +45,22 @@ export function transcriptMessages(exported: unknown) {
         calls.add(block.id)
       }
       if (block.type === 'toolResponse') {
-        results.set(block.id, block)
+        // Keep the time with the response so a call can report how long it took.
+        results.set(block.id, {
+          ...block,
+          created,
+        })
       }
     }
   }
 
   const visible = messages.flatMap(({
-    role, content, hidden,
+    role, content, hidden, created,
   }) => {
     if (hidden) {
       return []
     }
-    const blocks = content.map(block => transcriptBlock(block, calls, results)).filter(block => block !== undefined)
+    const blocks = content.map(block => transcriptBlock(block, calls, results, created)).filter(block => block !== undefined)
     return blocks.length
       ? [
         {

@@ -197,3 +197,51 @@ test('omits messages marked not user-visible and merges consecutive speakers', (
     },
   ])
 })
+
+test('carries message times so tool calls report their duration', () => {
+  const conversation = [
+    {
+      role: 'user',
+      content: [
+        {
+          type: 'text',
+          text: 'Prompt',
+        },
+      ],
+      created: 10,
+    },
+    {
+      role: 'assistant',
+      created: 20,
+      content: [
+        {
+          type: 'toolRequest',
+          id: 't',
+          toolCall: {
+            value: {
+              name: 'shell',
+              arguments: { command: 'make' },
+            },
+          },
+        },
+      ],
+    },
+    {
+      role: 'user',
+      created: 43,
+      content: [
+        {
+          type: 'toolResponse',
+          id: 't',
+          toolResult: { value: [] },
+        },
+      ],
+    },
+  ]
+  expect(transcriptMessages({ conversation })).toMatchObject([
+    {
+      role: 'assistant',
+      blocks: [{ durationSeconds: 23 }],
+    },
+  ])
+})
