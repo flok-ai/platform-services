@@ -50,20 +50,17 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
             class="font-semibold"
           />
         </RunsField>
-        <RunsField label="Total duration">
-          <span class="font-semibold tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
-        </RunsField>
-        <RunsField label="Total cost">
-          <span class="font-semibold tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
-        </RunsField>
         <RunsField label="Started">
           <time
             :datetime="run.createdAt"
             :title="formatRelativeTime(run.createdAt, now)"
           >{{ formatDateTime(run.createdAt) }}</time>
         </RunsField>
-        <RunsField label="Workflows version">
-          <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
+        <RunsField label="Total duration">
+          <span class="font-semibold tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
+        </RunsField>
+        <RunsField label="Total cost">
+          <span class="font-semibold tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
         </RunsField>
       </dl>
     </div>
@@ -83,6 +80,12 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
     >
       No steps recorded yet.
     </p>
+
+    <dl class="text-sm">
+      <RunsField label="Workflows version">
+        <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
+      </RunsField>
+    </dl>
 
     <RunsStepPanel
       v-if="selectedStep"
