@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { TerminalIcon } from '@lucide/vue'
+import { Icon } from '@iconify/vue/offline'
+import terminalIcon from '@iconify-icons/octicon/terminal-24'
 import { DialogTrigger } from 'reka-ui'
 import { groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
@@ -108,8 +109,8 @@ watch(json, async (source, _, onCleanup) => {
                   class="text-xs text-muted-foreground/70"
                   :status="block.failed ? 'error' : undefined"
                 >
-                  <UiTraceIcon>
-                    <TerminalIcon />
+                  <UiTraceIcon class="opacity-50">
+                    <Icon :icon="terminalIcon" />
                   </UiTraceIcon>
                   <UiTraceTitle>
                     {{ block.title }}
