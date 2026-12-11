@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TerminalIcon } from '@lucide/vue'
 import { DialogTrigger } from 'reka-ui'
-import { transcriptMessages } from '~/utils/transcript'
+import { groupTranscriptBlocks, transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
 const props = defineProps<{ exported: unknown }>()
@@ -75,23 +75,30 @@ watch(json, async (source, _, onCleanup) => {
       <li
         v-for="(message, index) in messages"
         :key="index"
-        class="min-w-0 space-y-3 rounded-md border p-4"
+        class="min-w-0 space-y-4 rounded-md border p-4"
       >
         <h2 class="text-sm font-semibold capitalize">
           {{ message.role }}
         </h2>
         <template
-          v-for="(block, blockIndex) in message.blocks"
-          :key="blockIndex"
+          v-for="(group, groupIndex) in groupTranscriptBlocks(message.blocks)"
+          :key="groupIndex"
         >
           <p
-            v-if="block.kind === 'text'"
+            v-if="group.kind === 'text'"
             class="text-sm wrap-anywhere whitespace-pre-wrap"
           >
-            {{ block.text }}
+            {{ group.text }}
           </p>
-          <UiTrace v-else>
-            <UiTraceCollapsible :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12">
+          <UiTrace
+            v-else
+            class="gap-1.5"
+          >
+            <UiTraceCollapsible
+              v-for="(block, blockIndex) in group.blocks"
+              :key="blockIndex"
+              :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
+            >
               <UiTraceCollapsibleTrigger>
                 <UiTraceLine :status="block.failed ? 'error' : undefined">
                   <UiTraceIcon>

@@ -3,6 +3,7 @@
  * @module
  */
 export { asObject } from './as-object.utils.ts'
+export { groupTranscriptBlocks, type TranscriptBlockGroup } from './group-blocks.utils.ts'
 export { formatTranscriptValue } from './format-transcript-value.utils.ts'
 export { toolOutput } from './tool-output.utils.ts'
 export { transcriptBlock, type TranscriptBlock } from './transcript-block.utils.ts'
