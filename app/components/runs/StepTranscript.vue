@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ChevronRight } from '@lucide/vue'
-import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, DialogTrigger } from 'reka-ui'
+import { TerminalIcon } from '@lucide/vue'
+import { DialogTrigger } from 'reka-ui'
 import { transcriptMessages } from '~/utils/transcript'
 import type { highlightJson } from '~/utils/transcript/highlight-json.utils'
 
@@ -90,38 +90,54 @@ watch(json, async (source, _, onCleanup) => {
           >
             {{ block.text }}
           </p>
-          <CollapsibleRoot
-            v-else
-            :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12"
-            class="rounded-md border bg-muted/40"
-          >
-            <CollapsibleTrigger
-              class="group flex w-full items-center gap-2 rounded-md p-3 text-left text-sm focus-visible:outline-2"
-            >
-              <ChevronRight class="size-4 shrink-0 group-data-[state=open]:rotate-90" />
-              <span class="font-mono wrap-anywhere">{{ block.name }}</span>
-              <span class="ml-auto shrink-0 text-xs text-muted-foreground">
-                {{ block.failed ? 'Failed' : block.output === undefined ? 'No result' : 'Result' }}
-              </span>
-            </CollapsibleTrigger>
-            <CollapsibleContent class="space-y-3 border-t p-3 text-xs">
-              <div v-if="block.input">
-                <h3 class="mb-1 font-semibold">
-                  Arguments
-                </h3>
-                <pre class="wrap-anywhere whitespace-pre-wrap">{{ block.input }}</pre>
-              </div>
-              <div v-if="block.output !== undefined">
-                <h3 class="mb-1 font-semibold">
-                  Output
-                </h3>
-                <pre class="max-h-96 overflow-auto wrap-anywhere whitespace-pre-wrap">{{ block.output || 'No output' }}</pre>
-              </div>
-              <p v-else>
-                No matching result in this export.
-              </p>
-            </CollapsibleContent>
-          </CollapsibleRoot>
+          <UiTrace v-else>
+            <UiTraceCollapsible :default-open="(block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12">
+              <UiTraceCollapsibleTrigger>
+                <UiTraceLine :status="block.failed ? 'error' : undefined">
+                  <UiTraceIcon>
+                    <TerminalIcon />
+                  </UiTraceIcon>
+                  <UiTraceTitle class="font-mono">
+                    {{ block.name }}
+                  </UiTraceTitle>
+                  <UiTraceDescription>
+                    {{ block.failed ? 'Failed' : block.output === undefined ? 'No result' : 'Result' }}
+                  </UiTraceDescription>
+                </UiTraceLine>
+              </UiTraceCollapsibleTrigger>
+              <UiTraceCollapsibleContent class="space-y-3">
+                <div v-if="block.input">
+                  <h3 class="mb-1 text-xs font-semibold">
+                    Arguments
+                  </h3>
+                  <UiCodeBlock size="sm">
+                    <UiCodeBlockContent wrap>
+                      {{ block.input }}
+                    </UiCodeBlockContent>
+                  </UiCodeBlock>
+                </div>
+                <div v-if="block.output !== undefined">
+                  <h3 class="mb-1 text-xs font-semibold">
+                    Output
+                  </h3>
+                  <UiCodeBlock size="sm">
+                    <UiCodeBlockContent
+                      wrap
+                      class="max-h-96"
+                    >
+                      {{ block.output || 'No output' }}
+                    </UiCodeBlockContent>
+                  </UiCodeBlock>
+                </div>
+                <p
+                  v-else
+                  class="text-xs"
+                >
+                  No matching result in this export.
+                </p>
+              </UiTraceCollapsibleContent>
+            </UiTraceCollapsible>
+          </UiTrace>
         </template>
       </li>
     </ol>
