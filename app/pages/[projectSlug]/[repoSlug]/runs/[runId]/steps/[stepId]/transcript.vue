@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useRunsStore } from '~/stores/runs.store'
+import { formatCostUsd, formatDuration } from '~/utils/runs'
+import { formatDateTime } from '~/utils/format-date-time.utils'
 
 definePageMeta({
   layout: 'platform',
@@ -17,6 +19,8 @@ const run = computed(() => runsStore.getRunById(runId.value.toLowerCase()))
 const notFound = computed(() => run.value !== undefined
   && (run.value.projectSlug !== projectSlug.value || run.value.repositorySlug !== repoSlug.value))
 const stepId = computed(() => String(route.params.stepId))
+// Known once the run has loaded; the header falls back to a generic title until then.
+const step = computed(() => run.value?.steps.find(candidate => candidate.id === stepId.value))
 const transcript = shallowRef<{ data: unknown }>()
 const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
 const attempt = ref(0)
@@ -67,13 +71,36 @@ if (import.meta.client) {
     </h1>
     <template v-else>
       <div>
-        <h1 class="text-xl font-semibold">
-          Step transcript
+        <h1 class="text-3xl font-semibold">
+          <span class="capitalize">{{ step?.role }}</span> step transcript
         </h1>
-        <p class="font-mono text-sm break-all text-muted-foreground">
-          {{ stepId }}
+        <p class="mt-1 text-xs break-all text-muted-foreground/60">
+          ID <span class="font-mono">{{ stepId }}</span>
         </p>
       </div>
+      <dl
+        v-if="step"
+        class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm"
+      >
+        <RunsField label="Status">
+          <RunsStatusDot
+            :status="step.status"
+            class="font-semibold"
+          />
+        </RunsField>
+        <RunsField label="Started">
+          {{ step.startedAt === null ? '-' : formatDateTime(step.startedAt) }}
+        </RunsField>
+        <RunsField label="Duration">
+          <span class="font-semibold tabular-nums">{{ step.durationSeconds === null ? '-' : formatDuration(step.durationSeconds) }}</span>
+        </RunsField>
+        <RunsField label="Total cost">
+          <span class="font-semibold tabular-nums">{{ step.costUsd === null ? '-' : formatCostUsd(step.costUsd) }}</span>
+        </RunsField>
+        <RunsField label="Model">
+          <span class="wrap-anywhere">{{ step.model ?? '-' }}</span>
+        </RunsField>
+      </dl>
       <p
         v-if="status === 'loading'"
         role="status"
