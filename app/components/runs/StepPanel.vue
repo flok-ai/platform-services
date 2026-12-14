@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import { useLocalStorage, useWindowSize } from '@vueuse/core'
-import { Icon } from '@iconify/vue/offline'
-import downloadIcon from '@iconify-icons/octicon/download-24'
-import maximizeIcon from '@iconify-icons/octicon/maximize-24'
-import minimizeIcon from '@iconify-icons/octicon/minimize-24'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { clampPanelWidth, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, type StepPanelTab } from '~/utils/runs'
 
@@ -74,7 +70,6 @@ const {
   () => props.step.id,
   () => tab.value === 'transcript',
 )
-const view = useTemplateRef('view')
 </script>
 
 <template>
@@ -157,98 +152,14 @@ const view = useTemplateRef('view')
           value="transcript"
           class="min-h-0 flex-1 overflow-y-auto"
         >
-          <div
-            v-if="view"
-            class="sticky top-0 z-10 flex items-center gap-1.5 border-b bg-card px-6 py-2"
-          >
-            <div
-              v-if="view.hasTools"
-              role="group"
-              aria-label="Tool calls"
-              class="flex items-center gap-1.5"
-            >
-              <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
-              <UiButton
-                variant="outline"
-                size="xs"
-                class="text-muted-foreground"
-                :disabled="view.allOpen"
-                @click="view.setAll(true)"
-              >
-                <Icon
-                  :icon="maximizeIcon"
-                  aria-hidden="true"
-                />
-                Expand all
-              </UiButton>
-              <UiButton
-                variant="outline"
-                size="xs"
-                class="text-muted-foreground"
-                :disabled="view.allClosed"
-                @click="view.setAll(false)"
-              >
-                <Icon
-                  :icon="minimizeIcon"
-                  aria-hidden="true"
-                />
-                Collapse all
-              </UiButton>
-            </div>
-            <UiButton
-              variant="outline"
-              size="icon-xs"
-              class="ml-auto bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
-              aria-label="Download JSON"
-              title="Download JSON"
-              @click="view.downloadJson"
-            >
-              <Icon
-                :icon="downloadIcon"
-                aria-hidden="true"
-              />
-            </UiButton>
-          </div>
-          <div class="p-6">
-            <p
-              v-if="status === 'loading'"
-              role="status"
-              class="text-sm"
-            >
-              Loading transcript…
-            </p>
-            <p
-              v-else-if="status === 'unavailable'"
-              role="status"
-              class="text-sm"
-            >
-              Transcript unavailable for this step.
-            </p>
-            <div
-              v-else-if="status === 'failed'"
-              class="text-sm"
-            >
-              <p role="alert">
-                Could not load the transcript.
-              </p>
-              <UiButton
-                class="mt-2"
-                variant="outline"
-                size="sm"
-                @click="retry"
-              >
-                Retry
-              </UiButton>
-            </div>
-            <RunsStepTranscript
-              v-else-if="transcript"
-              ref="view"
-              :key="step.id"
-              :exported="transcript.data"
-              :workflows-version="workflowsVersion"
-              :download-name="`transcript-${step.id}.json`"
-            />
-          </div>
+          <RunsStepTranscriptTab
+            :key="step.id"
+            :step-id="step.id"
+            :status="status"
+            :transcript="transcript"
+            :workflows-version="workflowsVersion"
+            @retry="retry"
+          />
         </UiTabsContent>
       </UiTabs>
     </aside>

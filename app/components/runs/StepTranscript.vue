@@ -2,70 +2,30 @@
 import { Icon } from '@iconify/vue/offline'
 import lightBulbIcon from '@iconify-icons/octicon/light-bulb-24'
 import { formatDuration, workflowsVersionUrl } from '~/utils/runs'
-import { groupTranscriptBlocks, transcriptMessages, type ToolBlock } from '~/utils/transcript'
+import { groupTranscriptBlocks, toolCallKey, type ToolBlock, type TranscriptMessage } from '~/utils/transcript'
 
-const props = withDefaults(defineProps<{
-  exported: unknown
-  downloadName?: string
+// The conversation of one step: the agent's messages, each as groups of text and the actions that followed.
+// The parent owns which tool calls are open and tells this component through `isOpen` and `set-open`.
+const props = defineProps<{
+  messages: readonly TranscriptMessage[]
+  isOpen: (key: string, block: ToolBlock) => boolean
   workflowsVersion?: string | null
-}>(), { downloadName: 'transcript.json' })
+}>()
+defineEmits<{ 'set-open': [key: string, open: boolean] }>()
 
-// A tool call starts open when its output is short. Expand all and Collapse all override that for every
-// call, and a call the reader toggles afterwards keeps the reader's choice.
-const overrides = ref<Record<string, boolean>>({})
-const forced = ref<boolean | null>(null)
-function isOpen(key: string, block: ToolBlock) {
-  return overrides.value[key] ?? forced.value ?? ((block.output?.length ?? 0) <= 1000 && (block.output?.split('\n', 13).length ?? 0) <= 12)
-}
-function setAll(open: boolean) {
-  forced.value = open
-  overrides.value = {}
-}
-// The agent says nothing before its first action, so the blank opening shows which workflows version started.
-function startsWorkflow(messageIndex: number, groupIndex: number, text?: string) {
-  return messageIndex === 0 && groupIndex === 0 && !!props.workflowsVersion && !text?.trim()
-}
-const messages = computed(() => transcriptMessages(props.exported))
-const hasTools = computed(() => messages.value.some(message => message.blocks.some(block => block.kind === 'tool')))
-
-// Every tool call as the template keys it, to tell whether they are all open or all closed.
-const toolCalls = computed(() => messages.value.flatMap((message, index) =>
-  groupTranscriptBlocks(message.blocks).flatMap((group, groupIndex) =>
-    group.actions.flatMap((block, blockIndex) =>
-      block.kind === 'tool'
-        ? [
-          {
-            key: `${index}:${groupIndex}:${blockIndex}`,
-            block,
-          },
-        ]
-        : []))))
-const allOpen = computed(() => toolCalls.value.every(({ key, block }) => isOpen(key, block)))
-const allClosed = computed(() => toolCalls.value.every(({ key, block }) => !isOpen(key, block)))
-
-// Save the export as a file instead of opening it in the browser. The object URL is released
-// as soon as the browser has started the download.
-function downloadJson() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(props.exported, null, 2)], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = props.downloadName
-  link.click()
-  URL.revokeObjectURL(url)
-}
-// The page header owns the buttons that drive these.
-defineExpose({
-  hasTools,
-  allOpen,
-  allClosed,
-  setAll,
-  downloadJson,
-})
+// The agent says nothing before its first action, so a blank opening group shows which workflows version started.
+const turns = computed(() => props.messages.map((message, messageIndex) => ({
+  message,
+  groups: groupTranscriptBlocks(message.blocks).map((group, groupIndex) => ({
+    ...group,
+    starting: messageIndex === 0 && groupIndex === 0 && !!props.workflowsVersion && !group.text?.trim(),
+  })),
+})))
 </script>
 
 <template>
   <div class="space-y-4">
-    <p v-if="!messages.length">
+    <p v-if="!turns.length">
       No conversation messages in this export.
     </p>
     <ol
@@ -73,7 +33,7 @@ defineExpose({
       class="space-y-4"
     >
       <li
-        v-for="(message, index) in messages"
+        v-for="({ message, groups }, index) in turns"
         :key="index"
         :class="message.role === 'assistant' ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 rounded-md border p-4'"
       >
@@ -84,16 +44,16 @@ defineExpose({
           {{ message.role }}
         </h2>
         <div
-          v-for="(group, groupIndex) in groupTranscriptBlocks(message.blocks)"
+          v-for="(group, groupIndex) in groups"
           :key="groupIndex"
           :class="message.role === 'assistant' ? 'space-y-3 rounded-md border p-4' : 'space-y-3'"
         >
           <div
-            v-if="group.text !== undefined || group.durationSeconds !== undefined || startsWorkflow(index, groupIndex, group.text)"
+            v-if="group.text !== undefined || group.durationSeconds !== undefined || group.starting"
             class="flex items-start justify-between gap-4"
           >
             <p
-              v-if="startsWorkflow(index, groupIndex, group.text)"
+              v-if="group.starting"
               class="text-sm leading-relaxed"
             >
               Starting workflow version
@@ -134,8 +94,8 @@ defineExpose({
               <RunsToolCall
                 v-else
                 :block="block"
-                :open="isOpen(`${index}:${groupIndex}:${blockIndex}`, block)"
-                @update:open="overrides[`${index}:${groupIndex}:${blockIndex}`] = $event"
+                :open="isOpen(toolCallKey(index, groupIndex, blockIndex), block)"
+                @update:open="$emit('set-open', toolCallKey(index, groupIndex, blockIndex), $event)"
               />
             </template>
           </UiTrace>
