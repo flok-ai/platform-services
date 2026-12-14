@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import { useLocalStorage, useWindowSize } from '@vueuse/core'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { clampPanelWidth, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, type StepPanelTab } from '~/utils/runs'
+import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, type StepPanelTab } from '~/utils/runs'
 
 // Side panel with one step's overview and transcript. It teleports into the platform layout's
 // #side-panel target, beside the page, so opening it pushes the page content aside instead of covering it.
@@ -17,51 +16,10 @@ defineEmits<{ close: [] }>()
 // The page keeps the tab in the URL, so the panel only shows it and reports changes.
 const tab = defineModel<StepPanelTab>('tab', { required: true })
 
-// The reader's chosen width is remembered in this browser. Zero means they have not chosen one, so
-// the panel keeps its default responsive width.
-const storedWidth = useLocalStorage('flok:step-panel-width', 0)
-const { width: viewportWidth } = useWindowSize()
-const width = computed(() => storedWidth.value > 0 ? clampPanelWidth(storedWidth.value, viewportWidth.value) : undefined)
 const panel = useTemplateRef('panel')
-const dragging = ref(false)
-let dragStart = {
-  x: 0,
-  width: 0,
-}
-const KEY_STEP = 16
-
-function startDrag(event: PointerEvent) {
-  event.preventDefault()
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  dragStart = {
-    x: event.clientX,
-    width: panel.value?.offsetWidth ?? PANEL_MIN_WIDTH,
-  }
-  dragging.value = true
-}
-// The panel sits on the right, so dragging left widens it.
-function drag(event: PointerEvent) {
-  if (dragging.value) {
-    storedWidth.value = clampPanelWidth(dragStart.width + dragStart.x - event.clientX, viewportWidth.value)
-  }
-}
-function endDrag() {
-  dragging.value = false
-}
-function resizeWithKeys(event: KeyboardEvent) {
-  const current = width.value ?? panel.value?.offsetWidth ?? PANEL_MIN_WIDTH
-  const change = {
-    ArrowLeft: KEY_STEP,
-    ArrowRight: -KEY_STEP,
-  }[event.key]
-  if (change !== undefined) {
-    event.preventDefault()
-    storedWidth.value = clampPanelWidth(current + change, viewportWidth.value)
-  }
-}
-function resetWidth() {
-  storedWidth.value = 0
-}
+const {
+  width, dragging, handlers,
+} = useResizablePanel(panel)
 // The transcript loads when its tab opens and is kept while the reader switches tabs.
 const {
   transcript, status, retry,
@@ -95,12 +53,7 @@ const {
         title="Drag to resize, double-click to reset"
         class="absolute inset-y-0 -left-1 z-30 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-[3px] after:w-px hover:after:bg-slate-400 focus-visible:after:bg-slate-500"
         :class="dragging ? 'after:bg-slate-500' : ''"
-        @pointerdown="startDrag"
-        @pointermove="drag"
-        @pointerup="endDrag"
-        @pointercancel="endDrag"
-        @keydown="resizeWithKeys"
-        @dblclick="resetWidth"
+        v-bind="handlers"
       />
       <div class="flex shrink-0 items-start justify-between gap-3 border-b px-6 py-4">
         <div class="min-w-0">
