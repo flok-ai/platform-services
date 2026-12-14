@@ -62,6 +62,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-14 / resizable step panel | Let readers drag the step panel up to 150% of its default width and remember the width in `localStorage`, accepting that a wide panel narrows the page beside it. Limit it to 60% of the window. |
 | 2026-12-14 / step panel tabs | Show a step's overview and transcript as tabs in the side panel, loading the transcript when its tab opens, so readers can follow a step without leaving the run page. |
 | 2026-12-11 / transcript markdown | Render agent messages with markdown-it, with raw HTML escaped and links checked, because the agents write markdown and a Vue-native renderer would pull in the unified stack for plain chat text. |
 | 2026-12-11 / transcript download | Replace the Raw JSON sheet with a Download JSON button that saves the export the page already loaded, because a direct Blob URL would need a new endpoint that hands browsers SAS URLs, which the transcript read path avoids. |
