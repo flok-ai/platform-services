@@ -77,7 +77,7 @@ Keep surfaces flat. Reserve shadows for overlays.
 
 ## Voice & Content Strategy
 
-Use sentence case for headings and actions. Prefer concrete labels such as **Sign in with GitHub** and **View transcript**.
+Use sentence case for headings and actions. Prefer concrete labels such as **Sign in with GitHub** and **Expand all**.
 
 ## Do's and Don'ts
 

@@ -90,8 +90,6 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
     <RunsStepPanel
       v-if="selectedStep"
       :run-id="run.id"
-      :project-slug="run.projectSlug"
-      :repository-slug="run.repositorySlug"
       :step="selectedStep"
       :turn-cap="turnCapByStep.get(selectedStep.id)"
       @close="selectedStepId = null"

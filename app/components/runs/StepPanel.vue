@@ -9,8 +9,6 @@ import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 // #side-panel target, beside the page, so opening it pushes the page content aside instead of covering it.
 const props = defineProps<{
   runId: string
-  projectSlug: string
-  repositorySlug: string
   step: RunDetail['steps'][number]
   turnCap?: number
 }>()
@@ -84,9 +82,6 @@ watch(() => props.step.id, () => {
         >
           <RunsStepDetails
             class="p-6"
-            :run-id="runId"
-            :project-slug="projectSlug"
-            :repository-slug="repositorySlug"
             :step="step"
             :turn-cap="turnCap"
           />

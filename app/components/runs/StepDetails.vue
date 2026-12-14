@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { FileJson } from '@lucide/vue'
 import { RUN_STATUSES } from '#shared/enums/run-status'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatCostUsd, formatDuration, stepCauseLabel } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 
-// Everything known about one step: overview, execution and usage, plus the transcript link.
-// Shown inside the step cards and in the flow chart's drawer.
+// Everything known about one step: overview, execution and usage.
+// Shown in the step panel's Overview tab.
 defineProps<{
-  runId: string
-  projectSlug: string
-  repositorySlug: string
   step: RunDetail['steps'][number]
   turnCap?: number
 }>()
@@ -150,22 +146,5 @@ function tokens(count: number | null) {
         </section>
       </div>
     </div>
-    <UiButton
-      as-child
-      variant="secondary"
-      size="sm"
-      class="mt-6 font-normal"
-    >
-      <NuxtLink
-        :to="`/${projectSlug}/${repositorySlug}/runs/${runId}/steps/${step.id}/transcript`"
-        :aria-label="`View transcript for ${step.role}`"
-      >
-        <FileJson
-          class="size-3.5"
-          aria-hidden="true"
-        />
-        View transcript
-      </NuxtLink>
-    </UiButton>
   </div>
 </template>
