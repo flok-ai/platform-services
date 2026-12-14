@@ -19,7 +19,6 @@ const now = useStableNow('step-transcript:now')
 // The transcript view, once it has loaded; the header buttons drive it.
 const view = useTemplateRef('view')
 const runsStore = useRunsStore()
-const apiFetch = useApiFetch()
 const { projectSlug, repoSlug } = useRunScope()
 const runId = computed(() => String(route.params.runId))
 const run = computed(() => runsStore.getRunById(runId.value.toLowerCase()))
@@ -35,43 +34,12 @@ useHead({
     ? `${step.value.role.charAt(0).toUpperCase()}${step.value.role.slice(1)} step transcript | Flok`
     : 'Step transcript | Flok',
 })
-const transcript = shallowRef<{ data: unknown }>()
-const status = ref<'loading' | 'ready' | 'unavailable' | 'failed'>('loading')
-const attempt = ref(0)
+const {
+  transcript, status, retry,
+} = useStepTranscript(runId, stepId)
 
 if (import.meta.client) {
   watch(runId, id => runsStore.fetchRunById(id.toLowerCase()), { immediate: true })
-
-  watch([
-    runId,
-    stepId,
-    attempt,
-  ], async ([run, step], _, onCleanup) => {
-    const request = new AbortController()
-    onCleanup(() => request.abort())
-    transcript.value = undefined
-    status.value = 'loading'
-
-    try {
-      const data = await apiFetch<unknown>(
-        `/api/runs/${encodeURIComponent(run)}/steps/${encodeURIComponent(step)}/transcript`,
-        {
-          signal: request.signal,
-          retry: 0,
-        },
-      )
-      if (!request.signal.aborted) {
-        transcript.value = { data }
-        status.value = 'ready'
-      }
-    } catch (error) {
-      if (!request.signal.aborted) {
-        status.value = error && typeof error === 'object' && 'statusCode' in error && error.statusCode === 404
-          ? 'unavailable'
-          : 'failed'
-      }
-    }
-  }, { immediate: true })
 }
 </script>
 
@@ -207,7 +175,7 @@ if (import.meta.client) {
         <UiButton
           class="mt-2"
           variant="outline"
-          @click="attempt++"
+          @click="retry"
         >
           Retry
         </UiButton>
