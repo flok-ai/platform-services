@@ -10,3 +10,4 @@ export { clampPanelWidth, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from './clamp-panel
 export { stepCauseLabel } from './step-cause-label.utils.ts'
 export { parseStepRoute, type StepPanelTab, type StepRoute } from './parse-step-route.utils.ts'
 export { stepRoutePath } from './step-route-path.utils.ts'
+export { workflowsVersionUrl } from './workflows-version-url.utils.ts'

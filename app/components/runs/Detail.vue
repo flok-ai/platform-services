@@ -104,6 +104,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
         :run-id="run.id"
         :step="selectedStep"
         :turn-cap="turnCapByStep.get(selectedStep.id)"
+        :workflows-version="run.workflowsVersion"
         @update:tab="emit('update:tab', $event)"
         @close="emit('close')"
       />

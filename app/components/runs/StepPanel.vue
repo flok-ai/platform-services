@@ -14,6 +14,7 @@ const props = defineProps<{
   runId: string
   step: RunDetail['steps'][number]
   turnCap?: number
+  workflowsVersion?: string | null
 }>()
 defineEmits<{ close: [] }>()
 
@@ -244,6 +245,7 @@ const view = useTemplateRef('view')
               ref="view"
               :key="step.id"
               :exported="transcript.data"
+              :workflows-version="workflowsVersion"
               :download-name="`transcript-${step.id}.json`"
             />
           </div>

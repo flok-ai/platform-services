@@ -5,7 +5,7 @@ import fileIcon from '@iconify-icons/octicon/file-24'
 import lightBulbIcon from '@iconify-icons/octicon/light-bulb-24'
 import pencilIcon from '@iconify-icons/octicon/pencil-24'
 import terminalIcon from '@iconify-icons/octicon/terminal-24'
-import { formatDuration } from '~/utils/runs'
+import { formatDuration, workflowsVersionUrl } from '~/utils/runs'
 import { fileLanguage, groupTranscriptBlocks, transcriptMessages, type ToolBlock } from '~/utils/transcript'
 
 // Line classes for highlighted code. Diff lines keep the card's side padding plus 1em, so the
@@ -22,6 +22,7 @@ const toolIcons: Record<string, typeof terminalIcon> = {
 const props = withDefaults(defineProps<{
   exported: unknown
   downloadName?: string
+  workflowsVersion?: string | null
 }>(), { downloadName: 'transcript.json' })
 
 // A tool call starts open when its output is short. Expand all and Collapse all override that for every
@@ -34,6 +35,10 @@ function isOpen(key: string, block: ToolBlock) {
 function setAll(open: boolean) {
   forced.value = open
   overrides.value = {}
+}
+// The agent says nothing before its first action, so the blank opening shows which workflows version started.
+function startsWorkflow(messageIndex: number, groupIndex: number, text?: string) {
+  return messageIndex === 0 && groupIndex === 0 && !!props.workflowsVersion && !text?.trim()
 }
 const messages = computed(() => transcriptMessages(props.exported))
 const hasTools = computed(() => messages.value.some(message => message.blocks.some(block => block.kind === 'tool')))
@@ -99,11 +104,23 @@ defineExpose({
           :class="message.role === 'assistant' ? 'space-y-3 rounded-md border p-4' : 'space-y-3'"
         >
           <div
-            v-if="group.text !== undefined || group.durationSeconds !== undefined"
+            v-if="group.text !== undefined || group.durationSeconds !== undefined || startsWorkflow(index, groupIndex, group.text)"
             class="flex items-start justify-between gap-4"
           >
+            <p
+              v-if="startsWorkflow(index, groupIndex, group.text)"
+              class="text-sm leading-relaxed"
+            >
+              Starting workflow version
+              <a
+                :href="workflowsVersionUrl(workflowsVersion!)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono underline"
+              >{{ workflowsVersion }}</a>
+            </p>
             <RunsMarkdown
-              v-if="group.text !== undefined"
+              v-else-if="group.text !== undefined"
               :source="group.text"
             />
             <span
