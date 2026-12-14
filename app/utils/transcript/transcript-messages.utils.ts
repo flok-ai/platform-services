@@ -87,3 +87,6 @@ export function transcriptMessages(exported: unknown) {
     return merged
   }, [])
 }
+
+/** One message of the viewer: a speaker and the display blocks they produced. */
+export type TranscriptMessage = ReturnType<typeof transcriptMessages>[number]
