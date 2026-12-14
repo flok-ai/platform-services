@@ -13,12 +13,13 @@ const props = defineProps<{
 }>()
 defineEmits<{ 'set-open': [key: string, open: boolean] }>()
 
-// The agent says nothing before its first action, so a blank opening group shows which workflows version started.
+// The agent says nothing before its first action, so a blank opening group says the workflow started, with the
+// workflows version when the run recorded one.
 const turns = computed(() => props.messages.map((message, messageIndex) => ({
   message,
   groups: groupTranscriptBlocks(message.blocks).map((group, groupIndex) => ({
     ...group,
-    starting: messageIndex === 0 && groupIndex === 0 && !!props.workflowsVersion && !group.text?.trim(),
+    starting: messageIndex === 0 && groupIndex === 0 && !group.text?.trim(),
   })),
 })))
 </script>
@@ -56,13 +57,15 @@ const turns = computed(() => props.messages.map((message, messageIndex) => ({
               v-if="group.starting"
               class="text-sm leading-relaxed"
             >
-              Starting workflow version
-              <a
-                :href="workflowsVersionUrl(workflowsVersion!)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-mono underline"
-              >{{ workflowsVersion }}</a>
+              Starting workflow<template v-if="workflowsVersion">
+                version
+                <a
+                  :href="workflowsVersionUrl(workflowsVersion)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono underline"
+                >{{ workflowsVersion }}</a>
+              </template>
             </p>
             <RunsMarkdown
               v-else-if="group.text !== undefined"
