@@ -15,6 +15,7 @@ For frontend utilities, read [utils/AGENTS.md](./utils/AGENTS.md).
 - Use a single template root for attribute inheritance. Offer a prop fallback for customization slots where applicable.
 - Use shadcn-vue primitives from `app/components/ui/` and Tailwind utilities. Use a button variant before adding a custom button or scoped style.
 - Add registry components through the root `components.json` configuration. Keep Flok theme tokens in `app/assets/css/tailwind.css` and page-specific behavior in the owning page or feature.
+- After `npx shadcn-vue@latest add`, review the diff before committing. The CLI can add a stray `cn` dependency, loosen the `shiki` pin, overwrite customized components such as Button, and write `@radix-icons/vue` or `"cn"` imports. Revert `package.json` and the lockfile, import `cn` from `~/utils/cn.utils`, and use `@lucide/vue` for icons.
 - Pages own route params and query state. A page composable can handle the router on its behalf. Children emit intent such as `select`, `saved`, or `close`.
 
 ## Fetch ownership and Nuxt lifecycle
