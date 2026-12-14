@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { useRunsStore } from '~/stores/runs.store'
+import { parseStepRoute } from '~/utils/runs'
 
 type Crumb = {
   label: string
@@ -19,8 +20,10 @@ const crumbs = computed<Crumb[]>(() => {
     return []
   }
   const {
-    projectSlug, repoSlug, runId, stepId,
+    projectSlug, repoSlug, runId,
   } = route.params
+  // An open step panel is part of the run page's URL, after the run ID.
+  const stepId = parseStepRoute(route.params.panel)?.stepId
   const projectLevel = typeof projectSlug === 'string'
   // Run pages are /runs and every route under a project slug.
   if (!projectLevel && route.path !== '/runs') {
@@ -53,7 +56,7 @@ const crumbs = computed<Crumb[]>(() => {
     label: 'Runs',
     to: `${base}/runs`,
   }
-  if (typeof stepId !== 'string') {
+  if (stepId === undefined) {
     return [
       ...scope,
       runs,
@@ -62,7 +65,7 @@ const crumbs = computed<Crumb[]>(() => {
   }
 
   const step = runsStore.getRunById(runId.toLowerCase())?.steps
-    .find(step => step.id === stepId.toLowerCase())
+    .find(step => step.id === stepId)
   return [
     ...scope,
     runs,

@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { formatDuration, formatCostUsd, turnCapsByStep } from '~/utils/runs'
+import { formatDuration, formatCostUsd, turnCapsByStep, type StepPanelTab } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
 import { formatRelativeTime } from '~/utils/format-relative-time.utils'
 
-const props = defineProps<{ run: RunDetail }>()
+// The run page owns the URL, which says which step's panel is open and on which tab. This view shows
+// that state and emits what the reader asks for.
+const props = defineProps<{
+  run: RunDetail
+  selectedStepId?: string
+  tab: StepPanelTab
+}>()
+const emit = defineEmits<{
+  'select': [stepId: string]
+  'close': []
+  'update:tab': [tab: StepPanelTab]
+}>()
 const now = useStableNow('run-detail:now')
 
-const selectedStepId = ref<string | null>(null)
-const selectedStep = computed(() => props.run.steps.find(step => step.id === selectedStepId.value))
+const selectedStep = computed(() => props.run.steps.find(step => step.id === props.selectedStepId))
 const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.stepTurnCaps))
 </script>
 
@@ -72,7 +82,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       :issue-number="run.issueNumber"
       :pr-url="run.prUrl"
       :selected-step-id="selectedStepId"
-      @select="selectedStepId = $event"
+      @select="emit('select', $event)"
     />
     <p
       v-else
@@ -87,12 +97,16 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       </RunsField>
     </dl>
 
-    <RunsStepPanel
-      v-if="selectedStep"
-      :run-id="run.id"
-      :step="selectedStep"
-      :turn-cap="turnCapByStep.get(selectedStep.id)"
-      @close="selectedStepId = null"
-    />
+    <ClientOnly>
+      <RunsStepPanel
+        v-if="selectedStep"
+        :tab="tab"
+        :run-id="run.id"
+        :step="selectedStep"
+        :turn-cap="turnCapByStep.get(selectedStep.id)"
+        @update:tab="emit('update:tab', $event)"
+        @close="emit('close')"
+      />
+    </ClientOnly>
   </div>
 </template>

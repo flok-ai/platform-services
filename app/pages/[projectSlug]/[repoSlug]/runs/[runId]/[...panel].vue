@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { useRunsStore } from '~/stores/runs.store'
+import { parseStepRoute, stepRoutePath, type StepPanelTab } from '~/utils/runs'
 
+// One page answers the run URL and the URLs of a step's panel, `/steps/{stepId}` and
+// `/steps/{stepId}/transcript`, so moving between them keeps the page, and its scroll position, in place.
 definePageMeta({
   layout: 'platform',
   breadcrumb: 'Run',
+  validate: route => parseStepRoute(route.params.panel) !== undefined,
+  key: route => `run:${String(route.params.projectSlug)}/${String(route.params.repoSlug)}/${String(route.params.runId)}`,
+  scrollToTop: false,
 })
-useHead({ title: 'Run | Flok' })
 if (import.meta.server) {
   useResponseHeader('Cache-Control').value = 'no-store'
 }
@@ -15,6 +20,21 @@ const runsStore = useRunsStore()
 const { projectSlug, repoSlug } = useRunScope()
 const runId = computed(() => String(route.params.runId).toLowerCase())
 const run = computed(() => runsStore.getRunById(runId.value))
+const runPath = computed(() => `/${projectSlug.value}/${repoSlug.value}/runs/${encodeURIComponent(String(route.params.runId))}`)
+// Which step's panel is open, and on which tab, comes from the URL.
+const stepRoute = computed(() => parseStepRoute(route.params.panel) ?? { tab: 'overview' as const })
+const selectedStep = computed(() => run.value?.steps.find(step => step.id === stepRoute.value.stepId))
+function openStep(stepId: string, tab: StepPanelTab) {
+  return navigateTo(stepRoutePath(runPath.value, stepId, tab))
+}
+const roleTitle = computed(() => selectedStep.value
+  ? `${selectedStep.value.role.charAt(0).toUpperCase()}${selectedStep.value.role.slice(1)} step`
+  : undefined)
+useHead({
+  title: () => roleTitle.value
+    ? `${roleTitle.value}${stepRoute.value.tab === 'transcript' ? ' transcript' : ''} | Flok`
+    : 'Run | Flok',
+})
 const isLoading = computed(() => runsStore.isRunLoading(runId.value))
 const error = computed(() => runsStore.getRunError(runId.value))
 // A run is only shown at the project and repository it belongs to.
@@ -37,6 +57,11 @@ watch(runId, id => runsStore.fetchRunById(id))
       <RunsDetail
         v-if="run"
         :run="run"
+        :selected-step-id="stepRoute.stepId"
+        :tab="stepRoute.tab"
+        @select="openStep($event, stepRoute.tab)"
+        @update:tab="selectedStep && openStep(selectedStep.id, $event)"
+        @close="navigateTo(runPath)"
       />
       <h1
         v-else

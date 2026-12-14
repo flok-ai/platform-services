@@ -2,10 +2,11 @@
 import { X } from '@lucide/vue'
 import { useLocalStorage, useWindowSize } from '@vueuse/core'
 import { Icon } from '@iconify/vue/offline'
+import downloadIcon from '@iconify-icons/octicon/download-24'
 import maximizeIcon from '@iconify-icons/octicon/maximize-24'
 import minimizeIcon from '@iconify-icons/octicon/minimize-24'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
-import { clampPanelWidth, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from '~/utils/runs'
+import { clampPanelWidth, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, type StepPanelTab } from '~/utils/runs'
 
 // Side panel with one step's overview and transcript. It teleports into the platform layout's
 // #side-panel target, beside the page, so opening it pushes the page content aside instead of covering it.
@@ -16,7 +17,8 @@ const props = defineProps<{
 }>()
 defineEmits<{ close: [] }>()
 
-const tab = ref('overview')
+// The page keeps the tab in the URL, so the panel only shows it and reports changes.
+const tab = defineModel<StepPanelTab>('tab', { required: true })
 
 // The reader's chosen width is remembered in this browser. Zero means they have not chosen one, so
 // the panel keeps its default responsive width.
@@ -72,11 +74,6 @@ const {
   () => tab.value === 'transcript',
 )
 const view = useTemplateRef('view')
-
-// A different step starts on its overview.
-watch(() => props.step.id, () => {
-  tab.value = 'overview'
-})
 </script>
 
 <template>
@@ -160,37 +157,55 @@ watch(() => props.step.id, () => {
           class="min-h-0 flex-1 overflow-y-auto"
         >
           <div
-            v-if="view?.hasTools"
+            v-if="view"
             class="sticky top-0 z-10 flex items-center gap-1.5 border-b bg-card px-6 py-2"
-            role="group"
-            aria-label="Tool calls"
           >
-            <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
+            <div
+              v-if="view.hasTools"
+              role="group"
+              aria-label="Tool calls"
+              class="flex items-center gap-1.5"
+            >
+              <span class="mr-0.5 text-xs text-muted-foreground">Tool calls</span>
+              <UiButton
+                variant="outline"
+                size="xs"
+                class="text-muted-foreground"
+                :disabled="view.allOpen"
+                @click="view.setAll(true)"
+              >
+                <Icon
+                  :icon="maximizeIcon"
+                  aria-hidden="true"
+                />
+                Expand all
+              </UiButton>
+              <UiButton
+                variant="outline"
+                size="xs"
+                class="text-muted-foreground"
+                :disabled="view.allClosed"
+                @click="view.setAll(false)"
+              >
+                <Icon
+                  :icon="minimizeIcon"
+                  aria-hidden="true"
+                />
+                Collapse all
+              </UiButton>
+            </div>
             <UiButton
               variant="outline"
-              size="xs"
-              class="text-muted-foreground"
-              :disabled="view.allOpen"
-              @click="view.setAll(true)"
+              size="icon-xs"
+              class="ml-auto bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
+              aria-label="Download JSON"
+              title="Download JSON"
+              @click="view.downloadJson"
             >
               <Icon
-                :icon="maximizeIcon"
+                :icon="downloadIcon"
                 aria-hidden="true"
               />
-              Expand all
-            </UiButton>
-            <UiButton
-              variant="outline"
-              size="xs"
-              class="text-muted-foreground"
-              :disabled="view.allClosed"
-              @click="view.setAll(false)"
-            >
-              <Icon
-                :icon="minimizeIcon"
-                aria-hidden="true"
-              />
-              Collapse all
             </UiButton>
           </div>
           <div class="p-6">
@@ -229,6 +244,7 @@ watch(() => props.step.id, () => {
               ref="view"
               :key="step.id"
               :exported="transcript.data"
+              :download-name="`transcript-${step.id}.json`"
             />
           </div>
         </UiTabsContent>
