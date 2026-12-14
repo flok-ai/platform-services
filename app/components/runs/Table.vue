@@ -223,10 +223,7 @@ const now = useStableNow('runs-table:now')
             />
           </UiTableCell>
           <UiTableCell>
-            <RunsStatusDot
-              :status="run.status"
-              :class="run.status !== null ? 'font-medium' : ''"
-            />
+            <RunsStatusDot :status="run.status" />
           </UiTableCell>
           <UiTableCell class="pl-6 text-right tabular-nums">
             <template v-if="run.durationSeconds !== null">
