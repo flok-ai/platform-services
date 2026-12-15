@@ -100,9 +100,9 @@ const systemIcons: Record<string, typeof githubIcon> = {
 
 // What each GitHub object shows for this run.
 const systemValues = computed<Record<string, string>>(() => ({
-  'system:issues': props.issueNumber === null ? '-' : `Issue #${props.issueNumber}`,
+  'system:issues': props.issueNumber === null ? '-' : `#${props.issueNumber}`,
   'system:code': props.branch || 'Code',
-  'system:pull-request': props.prUrl ? `Pull request #${props.prUrl.split('/').at(-1)}` : '-',
+  'system:pull-request': props.prUrl ? `#${props.prUrl.split('/').at(-1)}` : '-',
 }))
 
 const systemTitles = computed<Record<string, string | null | undefined>>(() => ({
@@ -258,6 +258,7 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
               <component
                 :is="systemUrls[data.id] ? 'a' : 'span'"
                 :href="systemUrls[data.id]"
+                :aria-label="[data.label, systemValues[data.id], systemTitles[data.id]].filter(Boolean).join(' ')"
                 :tabindex="systemUrls[data.id] ? undefined : 0"
                 class="flex items-center gap-1 rounded-md border bg-card px-3 focus-visible:outline-2 focus-visible:outline-ring"
                 :class="systemUrls[data.id] ? 'hover:bg-muted' : ''"

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import issueIcon from '@iconify-icons/octicon/issue-opened-24'
+import pullRequestIcon from '@iconify-icons/octicon/git-pull-request-24'
+import { Icon } from '@iconify/vue/offline'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatDuration, formatCostUsd, turnCapsByStep, type StepPanelTab } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
@@ -34,58 +37,12 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
             ID <span class="font-mono">{{ run.id }}</span>
           </p>
         </div>
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
-          <UiTooltip v-if="run.issueNumber !== null">
-            <UiTooltipTrigger as-child>
-              <UiButton
-                as-child
-                size="sm"
-                class="max-w-full bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-              >
-                <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">
-                  <span class="shrink-0">Issue #{{ run.issueNumber }}</span>
-                  <span
-                    v-if="run.issue?.title"
-                    class="max-w-[20em] truncate"
-                  >{{ run.issue.title }}</span>
-                </a>
-              </UiButton>
-            </UiTooltipTrigger>
-            <UiTooltipContent class="max-w-sm wrap-anywhere">
-              Issue #{{ run.issueNumber }}<template v-if="run.issue?.title">
-                : {{ run.issue.title }}
-              </template>
-            </UiTooltipContent>
-          </UiTooltip>
-          <UiTooltip v-if="run.prUrl">
-            <UiTooltipTrigger as-child>
-              <UiButton
-                as-child
-                size="sm"
-                class="max-w-full bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-              >
-                <a :href="run.prUrl">
-                  <span class="shrink-0">PR #{{ run.prUrl.split('/').at(-1) }}</span>
-                  <span
-                    v-if="run.pullRequest?.title"
-                    class="max-w-[20em] truncate"
-                  >{{ run.pullRequest.title }}</span>
-                </a>
-              </UiButton>
-            </UiTooltipTrigger>
-            <UiTooltipContent class="max-w-sm wrap-anywhere">
-              PR #{{ run.prUrl.split('/').at(-1) }}<template v-if="run.pullRequest?.title">
-                : {{ run.pullRequest.title }}
-              </template>
-            </UiTooltipContent>
-          </UiTooltip>
-        </div>
       </div>
       <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
         <RunsField label="Status">
           <RunsStatusDot
             :status="run.status"
-            class="font-semibold"
+            class="font-normal"
           />
         </RunsField>
         <RunsField label="Started">
@@ -95,12 +52,63 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           >{{ formatDateTime(run.createdAt) }}</time>
         </RunsField>
         <RunsField label="Total duration">
-          <span class="font-semibold tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
+          <span class="font-normal tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
         </RunsField>
         <RunsField label="Total cost">
-          <span class="font-semibold tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
+          <span class="font-normal tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
         </RunsField>
       </dl>
+      <div
+        v-if="run.issueNumber !== null || run.prUrl"
+        class="flex min-w-0 flex-wrap items-center gap-2"
+      >
+        <UiButton
+          v-if="run.issueNumber !== null"
+          as-child
+          size="sm"
+          variant="secondary"
+          class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <a
+            :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
+            :aria-label="`Issue #${run.issueNumber}${run.issue?.title ? ': ' + run.issue.title : ''}`"
+          >
+            <Icon
+              :icon="issueIcon"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="shrink-0">#{{ run.issueNumber }}</span>
+            <span
+              v-if="run.issue?.title"
+              class="min-w-0 text-left wrap-anywhere"
+            >{{ run.issue.title }}</span>
+          </a>
+        </UiButton>
+        <UiButton
+          v-if="run.prUrl"
+          as-child
+          size="sm"
+          variant="secondary"
+          class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <a
+            :href="run.prUrl"
+            :aria-label="`Pull request #${run.prUrl.split('/').at(-1)}${run.pullRequest?.title ? ': ' + run.pullRequest.title : ''}`"
+          >
+            <Icon
+              :icon="pullRequestIcon"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="shrink-0">#{{ run.prUrl.split('/').at(-1) }}</span>
+            <span
+              v-if="run.pullRequest?.title"
+              class="min-w-0 text-left wrap-anywhere"
+            >{{ run.pullRequest.title }}</span>
+          </a>
+        </UiButton>
+      </div>
     </div>
 
     <RunsFlow
@@ -168,29 +176,6 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       >
         {{ run.assessment.rationale }}
       </p>
-    </section>
-
-    <section
-      v-if="run.steps.some(step => step.summary)"
-      class="space-y-5"
-    >
-      <h2 class="text-sm font-semibold">
-        Step summaries
-      </h2>
-      <template
-        v-for="step in run.steps"
-        :key="step.id"
-      >
-        <div
-          v-if="step.summary"
-          class="min-w-0 space-y-2"
-        >
-          <h3 class="text-sm font-medium capitalize">
-            {{ step.role }}
-          </h3>
-          <RunsMarkdown :source="step.summary" />
-        </div>
-      </template>
     </section>
 
     <dl class="text-sm">

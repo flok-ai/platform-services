@@ -145,6 +145,12 @@ function tokens(count: number | null) {
           </dl>
         </section>
       </div>
+      <section v-if="step.summary">
+        <h3 class="mb-4 text-xs font-medium tracking-wider text-primary uppercase">
+          Step Summary
+        </h3>
+        <RunsMarkdown :source="step.summary" />
+      </section>
     </div>
   </div>
 </template>
