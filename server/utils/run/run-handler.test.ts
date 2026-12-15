@@ -278,3 +278,137 @@ test('run reporting validates input and matches the repository case-insensitivel
   expect(recordRunReport).toHaveBeenCalledWith({}, runId, runReport)
   await expect(submit()).rejects.toMatchObject({ statusCode: 409 })
 })
+
+const taskContext = {
+  title: 'Task title',
+  tldr: 'Short context',
+  tldrModel: 'example-model',
+  tldrSourceHash: 'a'.repeat(64),
+}
+const assessment = {
+  version: 1,
+  kind: 'fix',
+  size: 'small',
+  specification: 'detailed',
+  rationale: 'Contained change',
+}
+
+test('registration accepts issue context and rejects malformed or injected identity fields', async () => {
+  vi.mocked(createRun).mockResolvedValue(runId)
+  await expect(registerRun(eventFor({
+    ...payload,
+    issue: taskContext,
+  }))).resolves.toEqual({ runId })
+  expect(createRun).toHaveBeenLastCalledWith({}, workflowUid, {
+    ...payload,
+    issue: taskContext,
+  })
+  vi.mocked(createRun).mockClear()
+  for (const issue of [
+    {
+      ...taskContext,
+      title: 'x'.repeat(257),
+    },
+    {
+      ...taskContext,
+      tldr: 'x'.repeat(501),
+    },
+    {
+      ...taskContext,
+      tldrSourceHash: 'invalid',
+    },
+    {
+      ...taskContext,
+      repositoryId: runId,
+    },
+  ]) {
+    await expect(registerRun(eventFor({
+      ...payload,
+      issue,
+    }))).rejects.toMatchObject({ statusCode: 400 })
+  }
+  expect(createRun).not.toHaveBeenCalled()
+})
+
+test.each([
+  'planner',
+  'coder',
+  'reviewer',
+] as const)('checks context fields for authenticated %s steps', async (role) => {
+  vi.mocked(requireStepContext).mockImplementation(async (event) => {
+    event.context.step = {
+      runId,
+      stepId,
+      role,
+      ...podMetadata,
+      inputs: [],
+      outputs: [],
+    }
+  })
+  vi.mocked(recordStepReport).mockResolvedValue({
+    costUsd: null,
+    cause: null,
+  })
+  const fields = role === 'planner' ? { assessment } : role === 'coder' ? { branch: 'agent/task' } : {}
+  await reportStep(eventFor({
+    ...report,
+    ...fields,
+    summary: 'x'.repeat(2000),
+  }))
+  expect(recordStepReport).toHaveBeenCalledWith({}, runId, stepId, podMetadata, {
+    ...report,
+    ...fields,
+    summary: 'x'.repeat(2000),
+  })
+  vi.mocked(recordStepReport).mockClear()
+  const forbidden = role === 'planner' ? { branch: null } : { assessment }
+  await expect(reportStep(eventFor({
+    ...report,
+    ...forbidden,
+  }))).rejects.toMatchObject({ statusCode: 400 })
+  await expect(reportStep(eventFor({
+    ...report,
+    assessment: {
+      ...assessment,
+      version: 2,
+    },
+  }))).rejects.toMatchObject({ statusCode: 400 })
+  expect(recordStepReport).not.toHaveBeenCalled()
+})
+
+test('run report accepts PR context only with a valid PR URL in its own repository', async () => {
+  vi.mocked(requireWorkflowCaller).mockResolvedValue({
+    role: 'run-reporter',
+    workflowUid,
+    model: null,
+    agentImage: null,
+    agentImageId: null,
+  })
+  vi.mocked(findRunForReport).mockResolvedValue({
+    id: runId,
+    repository: payload.repository,
+  })
+  vi.mocked(recordRunReport).mockResolvedValue({ runId })
+  await expect(reportRun(eventFor({
+    ...runReport,
+    pullRequest: taskContext,
+  }))).resolves.toEqual({ runId })
+  vi.mocked(recordRunReport).mockClear()
+  for (const fields of [
+    { prUrl: null },
+    { prUrl: 'https://github.com/flok-ai/other/pull/1' },
+    {
+      pullRequest: {
+        ...taskContext,
+        number: 10,
+      },
+    },
+  ]) {
+    await expect(reportRun(eventFor({
+      ...runReport,
+      pullRequest: taskContext,
+      ...fields,
+    }))).rejects.toMatchObject({ statusCode: 400 })
+  }
+  expect(recordRunReport).not.toHaveBeenCalled()
+})

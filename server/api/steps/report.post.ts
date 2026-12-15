@@ -14,6 +14,18 @@ export default defineEventHandler(async (event) => {
   const {
     runId, stepId, model = null, agentImage = null, agentImageId = null,
   } = event.context.step!
+  const role = event.context.step!.role
+  const forbidden = [...(report.assessment !== undefined && role !== 'planner' ? ['assessment'] : []), ...(report.branch !== undefined && role !== 'coder' ? ['branch'] : [])]
+  if (forbidden.length) {
+    throw createError({
+      statusCode: 400,
+      message: 'Invalid request',
+      data: {
+        formErrors: [],
+        fieldErrors: Object.fromEntries(forbidden.map(field => [field, ['Not permitted for this step role']])),
+      },
+    })
+  }
   const saved = await recordStepReport(useDB(), runId, stepId, {
     model,
     agentImage,

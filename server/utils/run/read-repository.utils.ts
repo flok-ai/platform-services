@@ -3,7 +3,7 @@
  * @module
  */
 import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import type { SQL, GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
@@ -17,8 +17,8 @@ const runFields = {
   projectId: projects.id,
   projectSlug: projects.slug,
   projectName: projects.name,
-  issueNumber: runs.issueNumber,
-  prUrl: runs.prUrl,
+  issueNumber: sql<number | null>`(select number from issues where id = ${runs.issueId})`,
+  prUrl: sql<string | null>`(select 'https://github.com/' || ${repositories.fullName} || '/pull/' || number from pull_requests where id = ${runs.pullRequestId})`,
   status: runs.status,
   durationSeconds: runs.durationSeconds,
   costUsd: runs.costUsd,
@@ -31,7 +31,7 @@ function stepStatus(exitCode: number | null) {
 }
 
 function toSummary(row: {
-  [Field in keyof typeof runFields]: GetColumnData<(typeof runFields)[Field]>
+  [Field in keyof typeof runFields]: (typeof runFields)[Field] extends SQL<infer T> ? T : GetColumnData<Extract<(typeof runFields)[Field], import('drizzle-orm').Column>>
 }): Omit<RunSummary, 'steps'> {
   return {
     ...row,
