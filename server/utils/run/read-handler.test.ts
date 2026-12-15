@@ -26,6 +26,12 @@ const summary = {
   projectSlug: 'flok-3fa9',
   projectName: 'Flok',
   issueNumber: 83,
+  issue: {
+    number: 83,
+    title: null,
+    tldr: null,
+  },
+  pullRequest: null,
   prUrl: null,
   status: null,
   durationSeconds: null,
@@ -59,6 +65,8 @@ test('returns run summaries and prevents caching', async () => {
 test('returns the requested run and its steps', async () => {
   const detail = {
     ...summary,
+    branch: null,
+    assessment: null,
     workflowsVersion: 'v0.4.0',
     stepTurnCaps: { coder: 150 },
     steps: [],
@@ -90,4 +98,14 @@ test('rejects an invalid run ID with a field error', async () => {
 test('returns 404 for a valid ID without a matching run', async () => {
   vi.mocked(findRun).mockResolvedValue(undefined)
   await expect(getRun(eventFor(runId))).rejects.toMatchObject({ statusCode: 404 })
+})
+
+test('rejects pod principals before reading run context', async () => {
+  vi.mocked(requireUser).mockImplementation(() => {
+    throw createError({ statusCode: 401 })
+  })
+  await expect(listRunsHandler(eventFor())).rejects.toMatchObject({ statusCode: 401 })
+  await expect(getRun(eventFor(runId))).rejects.toMatchObject({ statusCode: 401 })
+  expect(listRuns).not.toHaveBeenCalled()
+  expect(findRun).not.toHaveBeenCalled()
 })

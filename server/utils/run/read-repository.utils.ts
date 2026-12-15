@@ -7,7 +7,7 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import type { SQL, GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
 import type { Database } from '../../db/connection.ts'
-import { projects, repositories, runs, steps } from '../../db/schema.ts'
+import { issues, pullRequests, projects, repositories, runs, steps } from '../../db/schema.ts'
 
 const runFields = {
   id: runs.id,
@@ -17,7 +17,11 @@ const runFields = {
   projectId: projects.id,
   projectSlug: projects.slug,
   projectName: projects.name,
-  issueNumber: sql<number | null>`(select number from issues where id = ${runs.issueId})`,
+  issueNumber: sql<number | null>`${issues.number}`,
+  issueTitle: issues.title,
+  issueTldr: issues.tldr,
+  prNumber: sql<number | null>`${pullRequests.number}`,
+  prTitle: pullRequests.title,
   prUrl: sql<string | null>`(select 'https://github.com/' || ${repositories.fullName} || '/pull/' || number from pull_requests where id = ${runs.pullRequestId})`,
   status: runs.status,
   durationSeconds: runs.durationSeconds,
@@ -33,8 +37,25 @@ function stepStatus(exitCode: number | null) {
 function toSummary(row: {
   [Field in keyof typeof runFields]: (typeof runFields)[Field] extends SQL<infer T> ? T : GetColumnData<Extract<(typeof runFields)[Field], import('drizzle-orm').Column>>
 }): Omit<RunSummary, 'steps'> {
+  const {
+    issueNumber, issueTitle, issueTldr, prNumber, prTitle, ...fields
+  } = row
   return {
-    ...row,
+    ...fields,
+    issueNumber,
+    issue: issueNumber === null
+      ? null
+      : {
+        number: issueNumber,
+        title: issueTitle,
+        tldr: issueTldr,
+      },
+    pullRequest: prNumber === null
+      ? null
+      : {
+        number: prNumber,
+        title: prTitle,
+      },
     durationSeconds: row.durationSeconds === null ? null : Number(row.durationSeconds),
     costUsd: Number(row.costUsd),
     createdAt: row.createdAt.toISOString(),
@@ -84,6 +105,8 @@ export async function listRuns(db: Database, filter: {
     filter.repositoryId === undefined ? undefined : eq(repositories.id, filter.repositoryId),
   )
   const rows = await db.select(runFields).from(runs)
+    .leftJoin(issues, eq(issues.id, runs.issueId))
+    .leftJoin(pullRequests, eq(pullRequests.id, runs.pullRequestId))
     .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
     .innerJoin(projects, eq(projects.id, repositories.projectId))
     .where(scope)
@@ -107,6 +130,12 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       ...runFields,
       workflowsVersion: runs.workflowsVersion,
       stepTurnCaps: runs.stepTurnCaps,
+      branch: runs.branch,
+      assessment: runs.assessment,
+      prTldr: pullRequests.tldr,
+      prState: pullRequests.state,
+      prMergedAt: pullRequests.mergedAt,
+      prClosedAt: pullRequests.closedAt,
     },
     step: {
       id: steps.id,
@@ -118,6 +147,7 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       finishedAt: steps.finishedAt,
       exitCode: steps.exitCode,
       cause: steps.cause,
+      summary: steps.summary,
       inputTokens: steps.inputTokens,
       outputTokens: steps.outputTokens,
       cacheReadInputTokens: steps.cacheReadInputTokens,
@@ -125,6 +155,8 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
       costUsd: steps.costUsd,
     },
   }).from(runs)
+    .leftJoin(issues, eq(issues.id, runs.issueId))
+    .leftJoin(pullRequests, eq(pullRequests.id, runs.pullRequestId))
     .innerJoin(repositories, eq(repositories.id, runs.repositoryId))
     .innerJoin(projects, eq(projects.id, repositories.projectId))
     .leftJoin(steps, eq(steps.runId, runs.id))
@@ -136,10 +168,23 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
   }
 
   const {
-    workflowsVersion, stepTurnCaps, ...summary
+    workflowsVersion, stepTurnCaps, branch, assessment, prTldr, prState, prMergedAt, prClosedAt, ...summary
   } = first.run
+  const projected = toSummary(summary)
   return {
-    ...toSummary(summary),
+    ...projected,
+    pullRequest: projected.pullRequest === null
+      ? null
+      : {
+        ...projected.pullRequest,
+        url: projected.prUrl!,
+        tldr: prTldr,
+        state: prState,
+        mergedAt: prMergedAt?.toISOString() ?? null,
+        closedAt: prClosedAt?.toISOString() ?? null,
+      },
+    branch,
+    assessment: assessment ?? null,
     workflowsVersion,
     stepTurnCaps,
     steps: rows.flatMap(({ step }) => {

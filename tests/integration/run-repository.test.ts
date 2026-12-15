@@ -395,6 +395,12 @@ test('reads summaries and the selected run’s steps without internal fields', a
     projectSlug: 'flok',
     projectName: 'Flok',
     issueNumber: 777,
+    issue: {
+      number: 777,
+      title: null,
+      tldr: null,
+    },
+    pullRequest: null,
     prUrl: null,
     status: 'Failed',
     durationSeconds: 12.3,
@@ -427,6 +433,8 @@ test('reads summaries and the selected run’s steps without internal fields', a
     ...summaries[0],
     workflowsVersion: null,
     stepTurnCaps: null,
+    branch: null,
+    assessment: null,
     steps: [
       {
         id: finishedStepId,
@@ -438,6 +446,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
         status: 'Failed',
         exitCode: 143,
         cause: 'timed_out',
+        summary: null,
         durationSeconds: 2.5,
         inputTokens: 10,
         outputTokens: null,
@@ -455,6 +464,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
         status: null,
         exitCode: null,
         cause: null,
+        summary: null,
         durationSeconds: null,
         inputTokens: null,
         outputTokens: null,
@@ -473,9 +483,21 @@ test('reads summaries and the selected run’s steps without internal fields', a
   })
   expect(await findRun(db, noStepsId)).toMatchObject({
     id: noStepsId,
+    issue: null,
+    pullRequest: null,
+    branch: null,
+    assessment: null,
+    issueNumber: null,
+    prUrl: null,
     steps: [],
   })
-  expect((await listRuns(db)).find(run => run.id === noStepsId)?.steps).toEqual([])
+  expect((await listRuns(db)).find(run => run.id === noStepsId)).toMatchObject({
+    issue: null,
+    pullRequest: null,
+    issueNumber: null,
+    prUrl: null,
+    steps: [],
+  })
 })
 
 test('run reads follow the current project when a repository moves', async () => {
@@ -498,6 +520,8 @@ test('run reads follow the current project when a repository moves', async () =>
       projectName: target.name,
       projectSlug: target.slug,
     }
+    expect((await listRuns(db, { projectId: original.projectId })).some(run => run.id === runId)).toBe(false)
+    expect((await listRuns(db, { repositoryId: original.id })).find(run => run.id === runId)).toMatchObject(membership)
     expect(await findRun(db, runId)).toMatchObject(membership)
     expect((await listRuns(db)).find(run => run.id === runId)).toMatchObject(membership)
     expect((await db.select().from(runs).where(eq(runs.id, runId)))[0]).toEqual(before)
@@ -611,8 +635,49 @@ test('shares issue context, preserves generated TLDRs, and stores report context
     closedAt: null,
     refreshedAt: null,
   })
-  expect(await findRun(db, runId)).toMatchObject({
+  const mergedAt = new Date('2026-12-02T03:04:05Z')
+  await db.update(pullRequests).set({
+    state: 'merged',
+    mergedAt,
+    closedAt: mergedAt,
+  }).where(eq(pullRequests.id, saved!.pullRequestId!))
+  const detail = await findRun(db, runId)
+  expect(runDetailSchema.parse(detail)).toEqual(detail)
+  expect(detail?.steps.find(step => step.id === planner.id)?.summary).toBe('x'.repeat(1500))
+  const summary = (await listRuns(db)).find(run => run.id === runId)
+  expect(summary).toMatchObject({
+    issue: {
+      number: 117,
+      title: 'Updated',
+      tldr: context.tldr,
+    },
+    pullRequest: {
+      number: 117,
+      title: context.title,
+    },
+  })
+  expect(summary).not.toHaveProperty('assessment')
+  expect(summary?.pullRequest).not.toHaveProperty('tldr')
+  expect(summary?.issue).not.toHaveProperty('tldrModel')
+  expect(detail?.pullRequest).not.toHaveProperty('tldrSourceHash')
+  expect(detail).toMatchObject({
     issueNumber: 117,
     prUrl: finalReport.prUrl,
+    issue: {
+      number: 117,
+      title: 'Updated',
+      tldr: context.tldr,
+    },
+    pullRequest: {
+      number: 117,
+      url: finalReport.prUrl,
+      title: context.title,
+      tldr: context.tldr,
+      state: 'merged',
+      mergedAt: mergedAt.toISOString(),
+      closedAt: mergedAt.toISOString(),
+    },
+    branch: 'agent/117',
+    assessment,
   })
 })

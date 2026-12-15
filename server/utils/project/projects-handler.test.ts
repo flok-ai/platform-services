@@ -77,6 +77,8 @@ const run = {
   projectSlug: 'flok-3fa9',
   projectName: 'Flok',
   issueNumber: null,
+  issue: null,
+  pullRequest: null,
   prUrl: null,
   status: null,
   durationSeconds: null,
