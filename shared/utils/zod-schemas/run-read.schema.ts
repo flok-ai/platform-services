@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 import { projectSlugSchema } from './project-read.schema.ts'
 import { repositorySlugSchema } from './repository-read.schema.ts'
-import { createRunRequestSchema, runReportRequestSchema, stepRoleSchema, stepTurnCapsSchema, workflowsVersionSchema } from './run.schema.ts'
+import { assessmentSchema, createRunRequestSchema, runReportRequestSchema, stepRoleSchema, stepTurnCapsSchema, workflowsVersionSchema } from './run.schema.ts'
 import { stepFailureCauseSchema } from './step-report.schema.ts'
 
 export const runParametersSchema = z.strictObject({ runId: uuidSchema })
@@ -19,6 +19,13 @@ const stepSummarySchema = z.strictObject({
   status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
 })
 
+const issueSchema = z.strictObject({
+  number: createRunRequestSchema.shape.issueNumber,
+  title: z.string().nullable(),
+  tldr: z.string().nullable(),
+})
+const pullRequestSummarySchema = issueSchema.omit({ tldr: true })
+
 export const runSummarySchema = z.strictObject({
   id: uuidSchema,
   repository: createRunRequestSchema.shape.repository,
@@ -27,6 +34,8 @@ export const runSummarySchema = z.strictObject({
   projectId: uuidSchema,
   projectSlug: projectSlugSchema,
   projectName: z.string(),
+  issue: issueSchema.nullable(),
+  pullRequest: pullRequestSummarySchema.nullable(),
   issueNumber: createRunRequestSchema.shape.issueNumber.nullable(),
   prUrl: runReportRequestSchema.shape.prUrl,
   status: runReportRequestSchema.shape.status.nullable(),
@@ -47,6 +56,7 @@ const runStepSchema = z.strictObject({
   status: z.enum([RUN_STATUSES.SUCCEEDED, RUN_STATUSES.FAILED]).nullable(),
   exitCode: z.int().min(0).max(255).nullable(),
   cause: stepFailureCauseSchema.nullable(),
+  summary: z.string().nullable(),
   durationSeconds: z.number().nonnegative().nullable(),
   inputTokens: tokenCount,
   outputTokens: tokenCount,
@@ -57,6 +67,15 @@ const runStepSchema = z.strictObject({
 
 export const runListSchema = z.array(runSummarySchema)
 export const runDetailSchema = runSummarySchema.extend({
+  pullRequest: pullRequestSummarySchema.extend({
+    url: z.string().url(),
+    tldr: z.string().nullable(),
+    state: z.string().nullable(),
+    mergedAt: utcInstantSchema.nullable(),
+    closedAt: utcInstantSchema.nullable(),
+  }).nullable(),
+  branch: z.string().nullable(),
+  assessment: assessmentSchema.nullable(),
   workflowsVersion: workflowsVersionSchema,
   stepTurnCaps: stepTurnCapsSchema,
   steps: z.array(runStepSchema),

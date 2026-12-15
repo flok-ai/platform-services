@@ -61,6 +61,15 @@ const run = {
   projectId: '40000000-0000-4000-8000-000000000001',
   projectSlug: 'flok-3fa9',
   projectName: 'Flok',
+  issue: {
+    number: 69,
+    title: null,
+    tldr: null,
+  },
+  pullRequest: {
+    number: 70,
+    title: null,
+  },
   issueNumber: 69,
   prUrl: 'https://github.com/flok-ai/platform-services/pull/70',
   status: RUN_STATUSES.SUCCEEDED,
@@ -367,6 +376,16 @@ export function buildArtifactHttpContract() {
           responses: {
             200: response('RunDetail', {
               ...run,
+              branch: null,
+              assessment: null,
+              pullRequest: {
+                ...run.pullRequest,
+                url: run.prUrl,
+                tldr: null,
+                state: null,
+                mergedAt: null,
+                closedAt: null,
+              },
               workflowsVersion: 'v0.3.1-2-g1a2b3c4',
               stepTurnCaps: {
                 'planner': 60,
@@ -384,6 +403,7 @@ export function buildArtifactHttpContract() {
                   status: RUN_STATUSES.SUCCEEDED,
                   exitCode: 0,
                   cause: null,
+                  summary: null,
                   durationSeconds: 27,
                   inputTokens: 2000,
                   outputTokens: 500,

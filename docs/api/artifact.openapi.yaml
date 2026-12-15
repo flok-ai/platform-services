@@ -167,6 +167,13 @@ paths:
                   projectId: 40000000-0000-4000-8000-000000000001
                   projectSlug: flok-3fa9
                   projectName: Flok
+                  issue: &a3
+                    number: 69
+                    title: null
+                    tldr: null
+                  pullRequest:
+                    number: 70
+                    title: null
                   issueNumber: 69
                   prUrl: https://github.com/flok-ai/platform-services/pull/70
                   status: Succeeded
@@ -418,6 +425,15 @@ paths:
                 projectId: 40000000-0000-4000-8000-000000000001
                 projectSlug: flok-3fa9
                 projectName: Flok
+                issue: *a3
+                pullRequest:
+                  number: 70
+                  title: null
+                  url: https://github.com/flok-ai/platform-services/pull/70
+                  tldr: null
+                  state: null
+                  mergedAt: null
+                  closedAt: null
                 issueNumber: 69
                 prUrl: https://github.com/flok-ai/platform-services/pull/70
                 status: Succeeded
@@ -434,12 +450,15 @@ paths:
                     status: Succeeded
                     exitCode: 0
                     cause: null
+                    summary: null
                     durationSeconds: 27
                     inputTokens: 2000
                     outputTokens: 500
                     cacheReadInputTokens: 0
                     cacheWriteInputTokens: 0
                     costUsd: 0.012345
+                branch: null
+                assessment: null
                 workflowsVersion: v0.3.1-2-g1a2b3c4
                 stepTurnCaps:
                   planner: 60
@@ -691,7 +710,7 @@ paths:
   /api/artifacts:
     post:
       operationId: createArtifact
-      tags: &a4
+      tags: &a5
         - Artifacts
       summary: Create artifact and upload SAS
       description: Insert, or replace the descriptive metadata of, the caller's step/name artifact (last write wins; omitted optional fields are cleared). State, size and hash are kept. Every call issues a fresh write SAS for the same blob.
@@ -716,7 +735,7 @@ paths:
               example:
                 id: 40000000-0000-4000-8000-000000000001
                 state: uploaded
-                upload: &a3
+                upload: &a4
                   url: https://account.blob.core.windows.net/artifacts/v1/runs/10000000-0000-4000-8000-000000000001/steps/20000000-0000-4000-8000-000000000001/artifacts/plan.md?sp=w&sig=DOCUMENTATION-ONLY
                   method: PUT
                   expiresAt: 2026-10-27T10:05:00.000Z
@@ -733,7 +752,7 @@ paths:
               example:
                 id: 40000000-0000-4000-8000-000000000001
                 state: reserved
-                upload: *a3
+                upload: *a4
         "400":
           description: Invalid body or route parameter; `data` holds z.flattenError() output
           content:
@@ -772,7 +791,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
     get:
       operationId: listArtifacts
-      tags: *a4
+      tags: *a5
       summary: List artifacts
       description: List readable metadata in any state, ordered by createdAt then id ascending. Possibly empty; never issues SAS URLs.
       responses:
@@ -784,7 +803,7 @@ paths:
                 $ref: "#/components/schemas/ListArtifactsResponse"
               example:
                 artifacts:
-                  - &a6
+                  - &a7
                     id: 40000000-0000-4000-8000-000000000001
                     name: plan
                     contentType: text/markdown
@@ -821,10 +840,10 @@ paths:
   /api/artifacts/{id}:
     put:
       operationId: completeArtifact
-      tags: *a4
+      tags: *a5
       summary: Update upload status
       description: "Report the outcome of the direct upload to Azure: `uploaded` with its size and SHA-256, or `failed`. Optional `details` carry free text, for example a short summary of why the upload failed. Each report replaces the previous state, size, hash and details (omitted details are cleared); no history. Uploaded bytes are not verified. Default maximum reported sizes are 1,000,000 bytes for plan and 10,000,000 bytes for transcript. Both limits are configurable."
-      parameters: &a5
+      parameters: &a6
         - name: id
           in: path
           required: true
@@ -889,9 +908,9 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
     get:
       operationId: getArtifact
-      tags: *a4
+      tags: *a5
       summary: Read artifact (without SAS)
-      parameters: *a5
+      parameters: *a6
       responses:
         "200":
           description: Success
@@ -899,7 +918,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ArtifactInfo"
-              example: *a6
+              example: *a7
         "400":
           description: Invalid body or route parameter; `data` holds z.flattenError() output
           content:
@@ -939,10 +958,10 @@ paths:
   /api/artifacts/{id}/sas:
     get:
       operationId: getArtifactSas
-      tags: *a4
+      tags: *a5
       summary: Request download SAS URL
       description: Issue a read SAS for the current blob; 409 unless the latest report is a successful upload.
-      parameters: *a5
+      parameters: *a6
       responses:
         "200":
           description: Success
@@ -1024,11 +1043,11 @@ paths:
                     - componentType: datastore
                       status: pass
                       time: 2026-10-30T13:58:04.299Z
-                  azure-storage:configuration: &a7
+                  azure-storage:configuration: &a8
                     - componentType: component
                       status: pass
                       time: 2026-10-30T13:58:04.299Z
-                  postgres:migrations: &a8
+                  postgres:migrations: &a9
                     - componentType: datastore
                       status: pass
                       time: 2026-10-30T13:58:04.299Z
@@ -1050,8 +1069,8 @@ paths:
                     - componentType: datastore
                       status: fail
                       time: 2026-10-30T13:58:04.299Z
-                  azure-storage:configuration: *a7
-                  postgres:migrations: *a8
+                  azure-storage:configuration: *a8
+                  postgres:migrations: *a9
 components:
   securitySchemes:
     UserSession:
@@ -1232,6 +1251,42 @@ components:
           pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectName:
           type: string
+        issue:
+          nullable: true
+          type: object
+          properties:
+            number:
+              type: integer
+              minimum: 0
+              exclusiveMinimum: true
+              maximum: 2147483647
+            title:
+              nullable: true
+              type: string
+            tldr:
+              nullable: true
+              type: string
+          required:
+            - number
+            - title
+            - tldr
+          additionalProperties: false
+        pullRequest:
+          nullable: true
+          type: object
+          properties:
+            number:
+              type: integer
+              minimum: 0
+              exclusiveMinimum: true
+              maximum: 2147483647
+            title:
+              nullable: true
+              type: string
+          required:
+            - number
+            - title
+          additionalProperties: false
         issueNumber:
           nullable: true
           type: integer
@@ -1287,6 +1342,8 @@ components:
         - projectId
         - projectSlug
         - projectName
+        - issue
+        - pullRequest
         - issueNumber
         - prUrl
         - status
@@ -1319,6 +1376,64 @@ components:
           pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         projectName:
           type: string
+        issue:
+          nullable: true
+          type: object
+          properties:
+            number:
+              type: integer
+              minimum: 0
+              exclusiveMinimum: true
+              maximum: 2147483647
+            title:
+              nullable: true
+              type: string
+            tldr:
+              nullable: true
+              type: string
+          required:
+            - number
+            - title
+            - tldr
+          additionalProperties: false
+        pullRequest:
+          nullable: true
+          type: object
+          properties:
+            number:
+              type: integer
+              minimum: 0
+              exclusiveMinimum: true
+              maximum: 2147483647
+            title:
+              nullable: true
+              type: string
+            url:
+              type: string
+              format: uri
+            tldr:
+              nullable: true
+              type: string
+            state:
+              nullable: true
+              type: string
+            mergedAt:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/UtcInstant"
+            closedAt:
+              nullable: true
+              allOf:
+                - $ref: "#/components/schemas/UtcInstant"
+          required:
+            - number
+            - title
+            - url
+            - tldr
+            - state
+            - mergedAt
+            - closedAt
+          additionalProperties: false
         issueNumber:
           nullable: true
           type: integer
@@ -1393,6 +1508,9 @@ components:
                   - turn_limit_reached
                   - context_exceeded
                   - unclassified
+              summary:
+                nullable: true
+                type: string
               durationSeconds:
                 nullable: true
                 type: number
@@ -1431,6 +1549,7 @@ components:
               - status
               - exitCode
               - cause
+              - summary
               - durationSeconds
               - inputTokens
               - outputTokens
@@ -1438,6 +1557,49 @@ components:
               - cacheWriteInputTokens
               - costUsd
             additionalProperties: false
+        branch:
+          nullable: true
+          type: string
+        assessment:
+          nullable: true
+          type: object
+          properties:
+            version:
+              type: number
+              enum:
+                - 1
+            kind:
+              type: string
+              enum:
+                - docs
+                - fix
+                - feature
+                - refactor
+                - other
+            size:
+              type: string
+              enum:
+                - trivial
+                - small
+                - medium
+                - large
+                - too-large
+            specification:
+              type: string
+              enum:
+                - open
+                - partial
+                - detailed
+            rationale:
+              type: string
+              maxLength: 1000
+          required:
+            - version
+            - kind
+            - size
+            - specification
+            - rationale
+          additionalProperties: false
         workflowsVersion:
           nullable: true
           type: string
@@ -1458,6 +1620,8 @@ components:
         - projectId
         - projectSlug
         - projectName
+        - issue
+        - pullRequest
         - issueNumber
         - prUrl
         - status
@@ -1465,6 +1629,8 @@ components:
         - costUsd
         - createdAt
         - steps
+        - branch
+        - assessment
         - workflowsVersion
         - stepTurnCaps
       additionalProperties: false
