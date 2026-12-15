@@ -559,7 +559,7 @@ paths:
       tags:
         - Runs
       summary: Report the Workflow outcome
-      description: Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.
+      description: Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. Optional pullRequest context requires a non-null prUrl and updates shared PR context. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.
       requestBody:
         required: true
         content:
@@ -623,7 +623,7 @@ paths:
       tags:
         - Steps
       summary: Report the caller’s step
-      description: Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.
+      description: Agent pods only. Optional summary is truncated to 1500 characters at storage. Assessment is planner-only; branch is coder-only; other roles receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.
       requestBody:
         required: true
         content:
@@ -1477,6 +1477,29 @@ components:
         repository:
           type: string
           pattern: ^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$
+        issue:
+          type: object
+          properties:
+            title:
+              type: string
+              maxLength: 256
+            tldr:
+              nullable: true
+              type: string
+              maxLength: 500
+            tldrModel:
+              nullable: true
+              type: string
+            tldrSourceHash:
+              nullable: true
+              type: string
+              pattern: ^[0-9a-fA-F]{64}$
+          required:
+            - title
+            - tldr
+            - tldrModel
+            - tldrSourceHash
+          additionalProperties: false
         issueNumber:
           type: integer
           minimum: 0
@@ -1555,6 +1578,30 @@ components:
               - podName
               - finishedAt
             additionalProperties: false
+        pullRequest:
+          nullable: true
+          type: object
+          properties:
+            title:
+              type: string
+              maxLength: 256
+            tldr:
+              nullable: true
+              type: string
+              maxLength: 500
+            tldrModel:
+              nullable: true
+              type: string
+            tldrSourceHash:
+              nullable: true
+              type: string
+              pattern: ^[0-9a-fA-F]{64}$
+          required:
+            - title
+            - tldr
+            - tldrModel
+            - tldrSourceHash
+          additionalProperties: false
       required:
         - status
         - durationSeconds
@@ -1572,6 +1619,50 @@ components:
     StepReportRequest:
       type: object
       properties:
+        summary:
+          nullable: true
+          type: string
+        assessment:
+          type: object
+          properties:
+            version:
+              type: number
+              enum:
+                - 1
+            kind:
+              type: string
+              enum:
+                - docs
+                - fix
+                - feature
+                - refactor
+                - other
+            size:
+              type: string
+              enum:
+                - trivial
+                - small
+                - medium
+                - large
+                - too-large
+            specification:
+              type: string
+              enum:
+                - open
+                - partial
+                - detailed
+            rationale:
+              type: string
+          required:
+            - version
+            - kind
+            - size
+            - specification
+            - rationale
+          additionalProperties: false
+        branch:
+          nullable: true
+          type: string
         startedAt:
           $ref: "#/components/schemas/UtcInstant"
         finishedAt:

@@ -132,3 +132,7 @@ The [runtime configuration](../../README.md#runtime-configuration) lists both up
 
 - [Implementation contract](./implementation.md): validation, persistence, storage, and schema workflow.
 - [OpenAPI](./artifact.openapi.yaml): generated request/response shapes.
+
+### Optional task context in reports
+
+Registration accepts optional `issue`, final run reports accept optional nullable `pullRequest`, and step reports accept optional nullable `summary`, planner-only `assessment`, and coder-only nullable `branch`. Existing workflow payloads remain valid. See [reported task context](./implementation.md#reported-task-context) for field limits, role checks and persistence semantics.
