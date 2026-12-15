@@ -30,7 +30,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div class="min-w-0 flex-1">
-          <h1 class="text-3xl font-semibold wrap-anywhere">
+          <h1 class="text-3xl font-semibold">
             Workflow Run
           </h1>
           <p class="mt-1 text-xs break-all text-muted-foreground/60">
@@ -58,57 +58,6 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           <span class="font-normal tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
         </RunsField>
       </dl>
-      <div
-        v-if="run.issueNumber !== null || run.prUrl"
-        class="flex min-w-0 flex-wrap items-center gap-2"
-      >
-        <UiButton
-          v-if="run.issueNumber !== null"
-          as-child
-          size="sm"
-          variant="secondary"
-          class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-        >
-          <a
-            :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
-            :aria-label="`Issue #${run.issueNumber}${run.issue?.title ? ': ' + run.issue.title : ''}`"
-          >
-            <Icon
-              :icon="issueIcon"
-              class="size-4 shrink-0"
-              aria-hidden="true"
-            />
-            <span class="shrink-0">#{{ run.issueNumber }}</span>
-            <span
-              v-if="run.issue?.title"
-              class="min-w-0 text-left wrap-anywhere"
-            >{{ run.issue.title }}</span>
-          </a>
-        </UiButton>
-        <UiButton
-          v-if="run.prUrl"
-          as-child
-          size="sm"
-          variant="secondary"
-          class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-        >
-          <a
-            :href="run.prUrl"
-            :aria-label="`Pull request #${run.prUrl.split('/').at(-1)}${run.pullRequest?.title ? ': ' + run.pullRequest.title : ''}`"
-          >
-            <Icon
-              :icon="pullRequestIcon"
-              class="size-4 shrink-0"
-              aria-hidden="true"
-            />
-            <span class="shrink-0">#{{ run.prUrl.split('/').at(-1) }}</span>
-            <span
-              v-if="run.pullRequest?.title"
-              class="min-w-0 text-left wrap-anywhere"
-            >{{ run.pullRequest.title }}</span>
-          </a>
-        </UiButton>
-      </div>
     </div>
 
     <RunsFlow
@@ -130,23 +79,57 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       No steps recorded yet.
     </p>
 
-    <section
-      v-if="run.issue?.title || run.pullRequest?.title"
-      class="space-y-3"
+    <div
+      v-if="run.issueNumber !== null || run.prUrl"
+      class="flex min-w-0 flex-wrap items-center gap-2"
     >
-      <h2
-        v-if="run.issue?.title"
-        class="text-xl font-semibold wrap-anywhere"
+      <UiButton
+        v-if="run.issueNumber !== null"
+        as-child
+        size="sm"
+        variant="secondary"
+        class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
       >
-        {{ run.issue.title }}
-      </h2>
-      <p
-        v-if="run.pullRequest?.title"
-        class="text-sm wrap-anywhere text-muted-foreground"
+        <a
+          :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`"
+          :aria-label="`Issue #${run.issueNumber}${run.issue?.title ? ': ' + run.issue.title : ''}`"
+        >
+          <Icon
+            :icon="issueIcon"
+            class="size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span class="shrink-0">#{{ run.issueNumber }}</span>
+          <span
+            v-if="run.issue?.title"
+            class="min-w-0 text-left wrap-anywhere"
+          >{{ run.issue.title }}</span>
+        </a>
+      </UiButton>
+      <UiButton
+        v-if="run.prUrl"
+        as-child
+        size="sm"
+        variant="secondary"
+        class="h-auto max-w-full justify-start border border-slate-300 bg-slate-100 py-2 font-normal whitespace-normal text-slate-600 hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
       >
-        {{ run.pullRequest.title }}
-      </p>
-    </section>
+        <a
+          :href="run.prUrl"
+          :aria-label="`Pull request #${run.prUrl.split('/').at(-1)}${run.pullRequest?.title ? ': ' + run.pullRequest.title : ''}`"
+        >
+          <Icon
+            :icon="pullRequestIcon"
+            class="size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span class="shrink-0">#{{ run.prUrl.split('/').at(-1) }}</span>
+          <span
+            v-if="run.pullRequest?.title"
+            class="min-w-0 text-left wrap-anywhere"
+          >{{ run.pullRequest.title }}</span>
+        </a>
+      </UiButton>
+    </div>
 
     <section
       v-if="run.assessment"
