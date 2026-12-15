@@ -20,6 +20,7 @@ const props = defineProps<{
   repository: string
   issueNumber: number | null
   prUrl: string | null
+  branch: string | null
   // The step whose panel is open, highlighted in the chart.
   selectedStepId?: string | null
 }>()
@@ -95,10 +96,10 @@ const systemIcons: Record<string, typeof githubIcon> = {
   'system:pull-request': pullRequestIcon,
 }
 
-// What each GitHub object shows for this run. The branch is a placeholder until runs record it.
+// What each GitHub object shows for this run.
 const systemValues = computed<Record<string, string>>(() => ({
   'system:issues': props.issueNumber === null ? '-' : `Issue #${props.issueNumber}`,
-  'system:code': 'agent/branch-name',
+  'system:code': props.branch || 'Code',
   'system:pull-request': props.prUrl ? `Pull request #${props.prUrl.split('/').at(-1)}` : '-',
 }))
 

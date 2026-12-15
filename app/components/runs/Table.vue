@@ -205,6 +205,10 @@ const now = useStableNow('runs-table:now')
               v-else
               class="text-muted-foreground/50"
             >-</span>
+            <span
+              v-if="run.issue?.title"
+              class="mt-1 block max-w-xs text-sm whitespace-normal wrap-anywhere"
+            >{{ run.issue.title }}</span>
           </UiTableCell>
           <UiTableCell>
             <RunsPullRequestLink

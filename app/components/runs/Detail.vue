@@ -26,15 +26,15 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
   <div class="space-y-8">
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div class="min-w-0">
-          <h1 class="text-3xl font-semibold">
-            Workflow Run
+        <div class="min-w-0 flex-1">
+          <h1 class="text-3xl font-semibold wrap-anywhere">
+            {{ run.issue?.title || 'Workflow Run' }}
           </h1>
           <p class="mt-1 text-xs break-all text-muted-foreground/60">
             ID <span class="font-mono">{{ run.id }}</span>
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
           <UiButton
             v-if="run.issueNumber !== null"
             as-child
@@ -51,6 +51,10 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           >
             <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
           </UiButton>
+          <span
+            v-if="run.pullRequest?.title"
+            class="max-w-sm text-sm wrap-anywhere text-muted-foreground"
+          >{{ run.pullRequest.title }}</span>
         </div>
       </div>
       <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
@@ -81,6 +85,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       :repository="run.repository"
       :issue-number="run.issueNumber"
       :pr-url="run.prUrl"
+      :branch="run.branch"
       :selected-step-id="selectedStepId"
       @select="emit('select', $event)"
     />
