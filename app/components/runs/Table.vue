@@ -200,6 +200,7 @@ const now = useStableNow('runs-table:now')
               v-if="run.issueNumber !== null"
               :repository="run.repository"
               :issue-number="run.issueNumber"
+              :issue-title="run.issue?.title"
             />
             <span
               v-else

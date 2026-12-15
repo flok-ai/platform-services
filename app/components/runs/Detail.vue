@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import issueIcon from '@iconify-icons/octicon/issue-opened-24'
+import pullRequestIcon from '@iconify-icons/octicon/git-pull-request-24'
+import { Icon } from '@iconify/vue/offline'
 import type { RunDetail } from '#shared/utils/zod-schemas/run-read.schema'
 import { formatDuration, formatCostUsd, turnCapsByStep, type StepPanelTab } from '~/utils/runs'
 import { formatDateTime } from '~/utils/format-date-time.utils'
@@ -26,7 +29,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
   <div class="space-y-8">
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <h1 class="text-3xl font-semibold">
             Workflow Run
           </h1>
@@ -34,30 +37,12 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
             ID <span class="font-mono">{{ run.id }}</span>
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <UiButton
-            v-if="run.issueNumber !== null"
-            as-child
-            size="sm"
-            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-          >
-            <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">Issue #{{ run.issueNumber }}</a>
-          </UiButton>
-          <UiButton
-            v-if="run.prUrl"
-            as-child
-            size="sm"
-            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-          >
-            <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
-          </UiButton>
-        </div>
       </div>
       <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
         <RunsField label="Status">
           <RunsStatusDot
             :status="run.status"
-            class="font-semibold"
+            class="font-normal"
           />
         </RunsField>
         <RunsField label="Started">
@@ -67,12 +52,63 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           >{{ formatDateTime(run.createdAt) }}</time>
         </RunsField>
         <RunsField label="Total duration">
-          <span class="font-semibold tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
+          <span class="font-normal tabular-nums">{{ run.durationSeconds === null ? '-' : formatDuration(run.durationSeconds) }}</span>
         </RunsField>
         <RunsField label="Total cost">
-          <span class="font-semibold tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
+          <span class="font-normal tabular-nums">{{ formatCostUsd(run.costUsd) }}</span>
         </RunsField>
       </dl>
+    </div>
+
+    <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+      <UiCard class="min-w-0 gap-0 bg-transparent py-0 shadow-none">
+        <UiCardHeader class="grid-rows-1 gap-0 border-b px-4 py-3 [.border-b]:pb-3">
+          <h2 class="flex items-start gap-2 text-sm font-medium">
+            <Icon
+              :icon="issueIcon"
+              class="mt-0.5 size-5 shrink-0"
+              aria-hidden="true"
+            />
+            <component
+              :is="run.issueNumber !== null ? 'a' : 'span'"
+              :href="run.issueNumber !== null ? `https://github.com/${run.repository}/issues/${run.issueNumber}` : undefined"
+              class="min-w-0 wrap-anywhere"
+              :class="run.issueNumber !== null ? 'hover:underline focus-visible:outline-2 focus-visible:outline-ring' : ''"
+            >
+              {{ run.issueNumber !== null ? `#${run.issueNumber} ` : '' }}{{ run.issue?.title || 'Issue' }}
+            </component>
+          </h2>
+        </UiCardHeader>
+        <UiCardContent class="px-4 py-4">
+          <p class="text-sm font-normal wrap-anywhere text-muted-foreground">
+            {{ run.issue?.tldr || 'Issue summary not available.' }}
+          </p>
+        </UiCardContent>
+      </UiCard>
+      <UiCard class="min-w-0 gap-0 bg-transparent py-0 shadow-none">
+        <UiCardHeader class="grid-rows-1 gap-0 border-b px-4 py-3 [.border-b]:pb-3">
+          <h2 class="flex items-start gap-2 text-sm font-medium">
+            <Icon
+              :icon="pullRequestIcon"
+              class="mt-0.5 size-5 shrink-0"
+              aria-hidden="true"
+            />
+            <component
+              :is="run.prUrl ? 'a' : 'span'"
+              :href="run.prUrl ?? undefined"
+              class="min-w-0 wrap-anywhere"
+              :class="run.prUrl ? 'hover:underline focus-visible:outline-2 focus-visible:outline-ring' : ''"
+            >
+              {{ run.prUrl ? `#${run.prUrl.split('/').at(-1)} ` : '' }}{{ run.pullRequest?.title || 'Pull request' }}
+            </component>
+          </h2>
+        </UiCardHeader>
+        <UiCardContent class="px-4 py-4">
+          <p class="text-sm font-normal wrap-anywhere text-muted-foreground">
+            {{ run.pullRequest?.tldr || 'Pull request summary not available.' }}
+          </p>
+        </UiCardContent>
+      </UiCard>
     </div>
 
     <RunsFlow
@@ -81,6 +117,9 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       :repository="run.repository"
       :issue-number="run.issueNumber"
       :pr-url="run.prUrl"
+      :branch="run.branch"
+      :issue-title="run.issue?.title"
+      :pr-title="run.pullRequest?.title"
       :selected-step-id="selectedStepId"
       @select="emit('select', $event)"
     />
@@ -91,11 +130,35 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       No steps recorded yet.
     </p>
 
-    <dl class="text-sm">
-      <RunsField label="Workflows version">
-        <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
-      </RunsField>
-    </dl>
+    <section
+      v-if="run.assessment"
+      class="space-y-3 text-sm"
+      aria-labelledby="run-assessment-heading"
+    >
+      <h2
+        id="run-assessment-heading"
+        class="font-semibold"
+      >
+        Planner assessment
+      </h2>
+      <dl class="flex flex-wrap gap-x-12 gap-y-3">
+        <RunsField label="Kind">
+          {{ run.assessment.kind }}
+        </RunsField>
+        <RunsField label="Size">
+          {{ run.assessment.size }}
+        </RunsField>
+        <RunsField label="Specification">
+          {{ run.assessment.specification }}
+        </RunsField>
+      </dl>
+      <p
+        v-if="run.assessment.rationale"
+        class="whitespace-pre-wrap wrap-anywhere text-muted-foreground"
+      >
+        {{ run.assessment.rationale }}
+      </p>
+    </section>
 
     <ClientOnly>
       <RunsStepPanel
