@@ -142,3 +142,5 @@ Registration accepts optional `issue`, final run reports accept optional nullabl
 Run lists include nullable `issue` (number, title, TLDR) and `pullRequest` (number, title). Run detail also includes nullable branch, assessment, PR URL/TLDR/lifecycle timestamps and a nullable summary on each step. Existing `issueNumber` and `prUrl` remain derived from the linked records. Issue and PR objects are null when no record is linked; their text fields can be null independently. Generation model/source hashes and refresh metadata are not exposed. Assessment and step summaries are detail-only.
 
 These reads retain the existing authenticated human-user access policy: all recorded repositories are readable by admitted users; there is no per-user repository filter. No additional GitHub data is fetched during a read.
+
+The run viewer uses issue titles in the list and branch names in the flow. New issue/PR text, planner assessment and step summaries appear below the flow for layout review. Summaries use the existing safe Markdown renderer. Missing context is omitted; issue TLDRs are not displayed.

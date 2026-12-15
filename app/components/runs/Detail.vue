@@ -28,7 +28,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div class="min-w-0 flex-1">
           <h1 class="text-3xl font-semibold wrap-anywhere">
-            {{ run.issue?.title || 'Workflow Run' }}
+            Workflow Run
           </h1>
           <p class="mt-1 text-xs break-all text-muted-foreground/60">
             ID <span class="font-mono">{{ run.id }}</span>
@@ -51,10 +51,6 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           >
             <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
           </UiButton>
-          <span
-            v-if="run.pullRequest?.title"
-            class="max-w-sm text-sm wrap-anywhere text-muted-foreground"
-          >{{ run.pullRequest.title }}</span>
         </div>
       </div>
       <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
@@ -95,6 +91,77 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
     >
       No steps recorded yet.
     </p>
+
+    <section
+      v-if="run.issue?.title || run.pullRequest?.title"
+      class="space-y-3"
+    >
+      <h2
+        v-if="run.issue?.title"
+        class="text-xl font-semibold wrap-anywhere"
+      >
+        {{ run.issue.title }}
+      </h2>
+      <p
+        v-if="run.pullRequest?.title"
+        class="text-sm wrap-anywhere text-muted-foreground"
+      >
+        {{ run.pullRequest.title }}
+      </p>
+    </section>
+
+    <section
+      v-if="run.assessment"
+      class="space-y-3 text-sm"
+      aria-labelledby="run-assessment-heading"
+    >
+      <h2
+        id="run-assessment-heading"
+        class="font-semibold"
+      >
+        Planner assessment
+      </h2>
+      <dl class="flex flex-wrap gap-x-12 gap-y-3">
+        <RunsField label="Kind">
+          {{ run.assessment.kind }}
+        </RunsField>
+        <RunsField label="Size">
+          {{ run.assessment.size }}
+        </RunsField>
+        <RunsField label="Specification">
+          {{ run.assessment.specification }}
+        </RunsField>
+      </dl>
+      <p
+        v-if="run.assessment.rationale"
+        class="whitespace-pre-wrap wrap-anywhere text-muted-foreground"
+      >
+        {{ run.assessment.rationale }}
+      </p>
+    </section>
+
+    <section
+      v-if="run.steps.some(step => step.summary)"
+      class="space-y-5"
+    >
+      <h2 class="text-sm font-semibold">
+        Step summaries
+      </h2>
+      <template
+        v-for="step in run.steps"
+        :key="step.id"
+      >
+        <div
+          v-if="step.summary"
+          class="min-w-0 space-y-2"
+        >
+          <h3 class="text-sm font-medium capitalize">
+            {{ step.role }}
+          </h3>
+          <RunsMarkdown :source="step.summary" />
+        </div>
+      </template>
+    </section>
 
     <dl class="text-sm">
       <RunsField label="Workflows version">
