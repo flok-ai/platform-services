@@ -436,7 +436,7 @@ export function buildArtifactHttpContract() {
           operationId: 'reportRun',
           tags: ['Runs'],
           summary: 'Report the Workflow outcome',
-          description: 'Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.',
+          description: 'Only the run-reporter ServiceAccount may report its registered Workflow. Any PR URL must refer to the registered repository. Optional pullRequest context requires a non-null prUrl and updates shared PR context. The first report wins. A failed run takes the earliest reported step cause by finish time, falling back to unclassified.',
           requestBody: requestBody('RunReportRequest', {
             status: RUN_STATUSES.SUCCEEDED,
             durationSeconds: 734.2,
@@ -460,7 +460,7 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Assessment is planner-only; branch is coder-only; other roles receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',

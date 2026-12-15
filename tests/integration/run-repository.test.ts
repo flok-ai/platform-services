@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { eq } from 'drizzle-orm'
-import { projects, repositories, runs, steps } from '../../server/db/schema.ts'
+import { issues, pullRequests, projects, repositories, runs, steps } from '../../server/db/schema.ts'
 import { createRun, findOrCreateStep, recordRunReport, recordStepReport } from '../../server/utils/run/repository.utils.ts'
 import { findRun, listRuns } from '../../server/utils/run/read-repository.utils.ts'
 import type { StepFailureCause, StepReportRequest } from '../../shared/utils/zod-schemas/step-report.schema.ts'
@@ -52,7 +52,10 @@ test('registers a workflow once with the original metadata', async () => {
   expect(rows).toEqual([
     {
       repositoryId: database.repositoryId,
-      issueNumber: metadata.issueNumber,
+      issueId: expect.any(String),
+      pullRequestId: null,
+      branch: null,
+      assessment: null,
       stepModels: metadata.stepModels,
       workflowsVersion: null,
       stepTurnCaps: null,
@@ -63,7 +66,7 @@ test('registers a workflow once with the original metadata', async () => {
       costUsd: '0.000000',
       status: null,
       durationSeconds: null,
-      prUrl: null,
+
       failures: null,
       reportedAt: null,
       cause: null,
@@ -296,7 +299,9 @@ test('records one concurrent report and uses the earliest finished step with a c
   expect(results.filter(Boolean)).toEqual([{ runId }])
   const [saved] = await db.select().from(runs).where(eq(runs.id, runId))
   expect(saved).toMatchObject({
-    ...payload,
+    status: payload.status,
+    failures: payload.failures,
+    pullRequestId: null,
     durationSeconds: '734.3',
     cause: 'turn_limit_reached',
     reportedAt: expect.any(Date),
@@ -333,6 +338,10 @@ test('reads summaries and the selected run’s steps without internal fields', a
   const newerId = randomUUID()
   const finishedStepId = randomUUID()
   const pendingStepId = randomUUID()
+  const [issue] = await db.insert(issues).values({
+    repositoryId: database.repositoryId,
+    number: 777,
+  }).returning()
   await db.insert(runs).values([
     {
       id: olderId,
@@ -342,7 +351,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
     {
       id: newerId,
       repositoryId: database.repositoryId,
-      issueNumber: metadata.issueNumber,
+      issueId: issue!.id,
       createdAt: new Date('2026-01-02T00:00:00Z'),
       status: 'Failed',
       durationSeconds: '12.3',
@@ -385,7 +394,7 @@ test('reads summaries and the selected run’s steps without internal fields', a
     projectId: expect.any(String),
     projectSlug: 'flok',
     projectName: 'Flok',
-    issueNumber: metadata.issueNumber,
+    issueNumber: 777,
     prUrl: null,
     status: 'Failed',
     durationSeconds: 12.3,
@@ -498,4 +507,112 @@ test('run reads follow the current project when a repository moves', async () =>
       updatedAt: new Date(),
     }).where(eq(repositories.id, original.id))
   }
+})
+
+test('shares issue context, preserves generated TLDRs, and stores report context once', async () => {
+  const { db } = connection
+  const context = {
+    title: 'Original',
+    tldr: 'Keep me',
+    tldrModel: 'model',
+    tldrSourceHash: 'a'.repeat(64),
+  }
+  const uid = randomUUID()
+  const runId = (await createRun(db, uid, {
+    ...metadata,
+    issueNumber: 117,
+    issue: context,
+  }))!
+  const otherId = (await createRun(db, randomUUID(), {
+    ...metadata,
+    issueNumber: 117,
+    issue: {
+      ...context,
+      title: 'Updated',
+      tldr: null,
+      tldrModel: null,
+      tldrSourceHash: null,
+    },
+  }))!
+  const [run, other] = await Promise.all([db.select().from(runs).where(eq(runs.id, runId)), db.select().from(runs).where(eq(runs.id, otherId))])
+  expect(run[0]!.issueId).toBe(other[0]!.issueId)
+  expect((await db.select().from(issues).where(eq(issues.id, run[0]!.issueId!)))[0]).toMatchObject({
+    ...context,
+    title: 'Updated',
+  })
+  const planner = (await findOrCreateStep(db, uid, 'planner', 'planner'))!.step
+  const coder = (await findOrCreateStep(db, uid, 'coder', 'coder'))!.step
+  const report = {
+    startedAt: '2026-12-01T00:00:00Z',
+    finishedAt: '2026-12-01T00:01:00Z',
+    exitCode: 0,
+    usage: null,
+  }
+  const assessment = {
+    version: 1,
+    kind: 'fix',
+    size: 'small',
+    specification: 'detailed',
+    rationale: 'Contained',
+  } as const
+  await recordStepReport(db, runId, planner.id, emptyPodMetadata, {
+    ...report,
+    assessment,
+    summary: 'x'.repeat(2000),
+  })
+  await recordStepReport(db, runId, coder.id, emptyPodMetadata, {
+    ...report,
+    branch: 'agent/117',
+  })
+  expect(await recordStepReport(db, runId, coder.id, emptyPodMetadata, {
+    ...report,
+    branch: 'overwrite',
+  })).toBeUndefined()
+  expect((await db.select().from(steps).where(eq(steps.id, planner.id)))[0]!.summary).toBe('x'.repeat(1500))
+  const fixCoder = (await findOrCreateStep(db, uid, 'coder-fix', 'coder'))!.step
+  expect(await recordStepReport(db, runId, fixCoder.id, emptyPodMetadata, {
+    ...report,
+    exitCode: 1,
+    branch: null,
+  })).toBeDefined()
+  expect((await db.select().from(steps).where(eq(steps.id, fixCoder.id)))[0]!.exitCode).toBe(1)
+  expect((await db.select().from(runs).where(eq(runs.id, runId)))[0]!.branch).toBe('agent/117')
+  const finalReport = {
+    status: 'Succeeded',
+    durationSeconds: 60,
+    prUrl: 'https://github.com/flok-ai/infrastructure/pull/117',
+    failures: [],
+    pullRequest: context,
+  } as const
+  await recordRunReport(db, runId, {
+    ...finalReport,
+    failures: [],
+  })
+  expect(await recordRunReport(db, runId, {
+    ...finalReport,
+    failures: [],
+    pullRequest: {
+      ...context,
+      title: 'Overwrite',
+    },
+  })).toBeUndefined()
+  const [saved] = await db.select().from(runs).where(eq(runs.id, runId))
+  expect(saved).toMatchObject({
+    assessment,
+    branch: 'agent/117',
+  })
+  expect((await db.select().from(pullRequests).where(eq(pullRequests.id, saved!.pullRequestId!)))[0]).toMatchObject({
+    ...context,
+    repositoryId: database.repositoryId,
+    number: 117,
+    issueId: saved!.issueId,
+    state: null,
+    mergedAt: null,
+    closedAt: null,
+    refreshedAt: null,
+  })
+  expect(await findRun(db, runId)).toMatchObject({
+    issueNumber: 117,
+    prUrl: finalReport.prUrl,
+  })
 })

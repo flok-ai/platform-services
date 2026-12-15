@@ -114,3 +114,13 @@ References: [user delegation SAS](https://learn.microsoft.com/en-us/rest/api/sto
 | `server/db/schema.ts` | Persistence; run `npm run db:generate` and commit the reviewed SQL. |
 
 Run `npm run generate:artifact-openapi` after schema/HTTP edits and commit the generated YAML. Never hand-edit OpenAPI or migrations. Contract tests check generated-file freshness, OpenAPI validity and that documentation examples satisfy their schemas.
+
+## Reported task context
+
+Runs reference shared `issues` and `pull_requests` rows, unique by registered repository and GitHub number. Registration upserts the issue identified by `issueNumber`; an optional `issue` object supplies `title` (at most 256 characters), nullable `tldr` (at most 500), nullable `tldrModel` (at most 100 characters), and nullable `tldrSourceHash` (64 hexadecimal characters). A supplied title replaces the previous title. Only a non-null TL;DR replaces the stored TL;DR and its model/hash together. Omitted context leaves existing descriptive fields intact.
+
+The run report accepts the same context shape as optional nullable `pullRequest`. Non-null context requires a non-null `prUrl`. The server validates that URL against the run's registered repository, derives its number, upserts its identity even when context is omitted, and links it to the run and its issue. PR lifecycle fields remain null until future backfill. The first report wins transactionally, including descriptive updates.
+
+Step reports accept optional nullable `summary` for every agent role. Storage keeps its first 1,500 characters; longer strings remain valid input. Optional `assessment` is a strict object with `version: 1`, `kind` (`docs|fix|feature|refactor|other`), `size` (`trivial|small|medium|large|too-large`), `specification` (`open|partial|detailed`), and string `rationale` (at most 1,000 characters). Only planners may send it. Only coders may send optional nullable `branch` (at most 255 characters). A wrong role, including sending null branch from a non-coder, gets a structured 400 before report persistence. Assessment and branch are stored on the run with the first accepted step report; summary is stored on the step. A null or omitted branch preserves the known run branch, including when a later coder fails before checkout.
+
+Titles, TL;DRs, rationale and summaries are untrusted text. These writes return acknowledgments only. Existing read responses retain `issueNumber` and `prUrl`; exposing the new context and rendering it in the viewer are separate work. Migration backfills shared identities with null descriptive fields before dropping the legacy run columns.

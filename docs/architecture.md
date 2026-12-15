@@ -25,6 +25,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 
 | Area | Decision | Implementation status |
 | --- | --- | --- |
+| 2026-12-15 / issue #117 | Normalize issue and PR identity/context across runs; retain optional write fields for pinned workflows, preserve existing TL;DRs when generation fails and the known branch when a later coder reports null, and store role-restricted assessment/branch with first reports. Backfill legacy links before dropping run columns; keep existing read shapes and defer viewer/context reads and GitHub lifecycle refresh. |
 | 2026-11-21 / package subpath imports | Define Node package imports for `#server`, `#shared` and `#test-support` so direct artifact handler tests can use short paths with explicit file extensions in both Nuxt and standalone Vitest. |
 | First release | RESTful APIs, with UI deferred | [Artifact API](./api/README.md) implemented; ServiceAccount authentication and foreman run registration implemented; live cutover verification is tracked in flok#41 |
 | Language | TypeScript by default, including Vue script logic | Applies to all server code and tests |

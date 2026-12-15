@@ -59,3 +59,33 @@ test.each([
     ...changes,
   }).success).toBe(false)
 })
+
+test('bounds branch and assessment rationale while preserving optional fields', () => {
+  const assessment = {
+    version: 1,
+    kind: 'fix',
+    size: 'small',
+    specification: 'detailed',
+    rationale: 'r'.repeat(1000),
+  }
+  expect(stepReportRequestSchema.safeParse({
+    ...report,
+    assessment,
+    branch: 'b'.repeat(255),
+  }).success).toBe(true)
+  expect(stepReportRequestSchema.safeParse({
+    ...report,
+    branch: null,
+  }).success).toBe(true)
+  expect(stepReportRequestSchema.safeParse({
+    ...report,
+    branch: 'b'.repeat(256),
+  }).success).toBe(false)
+  expect(stepReportRequestSchema.safeParse({
+    ...report,
+    assessment: {
+      ...assessment,
+      rationale: 'r'.repeat(1001),
+    },
+  }).success).toBe(false)
+})

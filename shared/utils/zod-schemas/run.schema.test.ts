@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createRunRequestSchema, createRunResponseSchema, runReportRequestSchema } from './run.schema.ts'
+import { createRunRequestSchema, createRunResponseSchema, runReportRequestSchema, taskContextSchema } from './run.schema.ts'
 
 const registration = {
   workflowType: 'initial-release',
@@ -100,5 +100,32 @@ test.each([
   expect(runReportRequestSchema.safeParse({
     ...report,
     ...invalid,
+  }).success).toBe(false)
+})
+
+test('bounds the TLDR model in issue and PR context without changing nullability', () => {
+  const context = {
+    title: 'Task',
+    tldr: null,
+    tldrModel: 'm'.repeat(100),
+    tldrSourceHash: null,
+  }
+  expect(taskContextSchema.safeParse(context).success).toBe(true)
+  expect(taskContextSchema.safeParse({
+    ...context,
+    tldrModel: null,
+  }).success).toBe(true)
+  const invalid = {
+    ...context,
+    tldrModel: 'm'.repeat(101),
+  }
+  expect(createRunRequestSchema.safeParse({
+    ...registration,
+    issue: invalid,
+  }).success).toBe(false)
+  expect(runReportRequestSchema.safeParse({
+    ...report,
+    prUrl: 'https://github.com/flok-ai/platform-services/pull/117',
+    pullRequest: invalid,
   }).success).toBe(false)
 })

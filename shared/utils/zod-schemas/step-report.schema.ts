@@ -1,3 +1,4 @@
+import { assessmentSchema } from './run.schema.ts'
 import { z } from 'zod'
 import { STEP_FAILURE_CAUSES, STOP_SIGNALS } from '../../enums/step-failure-cause.ts'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
@@ -16,6 +17,9 @@ export const stepFailureCauseSchema = z.enum(STEP_FAILURE_CAUSES)
 export type StepFailureCause = z.infer<typeof stepFailureCauseSchema>
 
 export const stepReportRequestSchema = z.strictObject({
+  summary: z.string().nullish(),
+  assessment: assessmentSchema.optional(),
+  branch: z.string().max(255).nullish(),
   startedAt: utcInstantSchema,
   finishedAt: utcInstantSchema,
   exitCode: z.number().int().min(0).max(255),

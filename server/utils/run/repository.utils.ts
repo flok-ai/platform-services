@@ -11,35 +11,62 @@ import type { CreateRunRequest, RunReportRequest, StepRole } from '../../../shar
 import type { StepFailureCause, StepReportRequest } from '../../../shared/utils/zod-schemas/step-report.schema.ts'
 import { estimateStepCost } from './model-prices.utils.ts'
 import type { Database } from '../../db/connection.ts'
-import { repositories, runs, steps } from '../../db/schema.ts'
+import { issues, pullRequests, repositories, runs, steps } from '../../db/schema.ts'
 
 /**
- * Register the Workflow once, keeping its original metadata on repeat calls.
+ * Register the Workflow once and link shared issue context. Repeat calls preserve the original run metadata.
  * @param db - Application client or isolated test database.
  * @param workflowUid - UID from the authenticated foreman pod's owner reference.
  * @param metadata - Validated registration payload.
  * @returns The stored run ID, or undefined when the repository is unregistered.
  */
 export async function createRun(db: Database, workflowUid: string, metadata: CreateRunRequest): Promise<string | undefined> {
-  const { repository, ...fields } = metadata
+  const {
+    repository, issueNumber, issue, ...fields
+  } = metadata
   const [registered] = await db.select({ id: repositories.id }).from(repositories)
     .where(sql`lower(${repositories.fullName}) = lower(${repository})`)
   if (!registered) {
     return undefined
   }
 
-  const [created] = await db.insert(runs).values({
-    id: randomUUID(),
-    workflowUid,
-    ...fields,
-    repositoryId: registered.id,
+  return db.transaction(async (tx) => {
+    const [existingRun] = await tx.select({ id: runs.id }).from(runs).where(eq(runs.workflowUid, workflowUid))
+    if (existingRun) {
+      return existingRun.id
+    }
+    const [task] = await tx.insert(issues).values({
+      repositoryId: registered.id,
+      number: issueNumber,
+      ...issue,
+    }).onConflictDoUpdate({
+      target: [issues.repositoryId, issues.number],
+      set: {
+        number: issueNumber,
+        ...(issue ? { title: issue.title } : {}),
+        ...(issue?.tldr != null
+          ? {
+            tldr: issue.tldr,
+            tldrModel: issue.tldrModel,
+            tldrSourceHash: issue.tldrSourceHash,
+          }
+          : {}),
+      },
+    }).returning({ id: issues.id })
+    const [created] = await tx.insert(runs).values({
+      id: randomUUID(),
+      workflowUid,
+      ...fields,
+      repositoryId: registered.id,
+      issueId: task!.id,
+    })
+      .onConflictDoNothing({ target: runs.workflowUid }).returning({ id: runs.id })
+    if (created) {
+      return created.id
+    }
+    const [existing] = await tx.select({ id: runs.id }).from(runs).where(eq(runs.workflowUid, workflowUid))
+    return existing!.id
   })
-    .onConflictDoNothing({ target: runs.workflowUid }).returning({ id: runs.id })
-  if (created) {
-    return created.id
-  }
-  const [existing] = await db.select({ id: runs.id }).from(runs).where(eq(runs.workflowUid, workflowUid))
-  return existing!.id
 }
 
 /**
@@ -85,7 +112,7 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
 }
 
 /**
- * Record the first report and increment the run's total by the stored step cost.
+ * Record the first report, truncate its summary and save role-validated run context atomically with cost.
  * @param db - Application client or isolated test database.
  * @param runId - Authenticated pod's run.
  * @param stepId - Authenticated pod's step.
@@ -125,6 +152,7 @@ export async function recordStepReport(
       model: podMetadata.model,
       agentImage: podMetadata.agentImage,
       agentImageId: podMetadata.agentImageId,
+      summary: report.summary?.slice(0, 1500) ?? null,
       startedAt,
       finishedAt,
       reportedAt: new Date(),
@@ -140,6 +168,13 @@ export async function recordStepReport(
         costUsd: steps.costUsd,
         cause: steps.cause,
       })
+    if (saved && (report.assessment !== undefined || report.branch != null)) {
+      await tx.update(runs).set({
+        assessment: report.assessment,
+        // A later coder can fail before checkout; retain the known branch.
+        branch: report.branch ?? undefined,
+      }).where(eq(runs.id, runId))
+    }
     if (saved?.costUsd != null) {
       await tx.update(runs).set({ costUsd: sql`${runs.costUsd} + ${saved.costUsd}` }).where(eq(runs.id, runId))
     }
@@ -162,24 +197,59 @@ export async function findRunForReport(db: Database, workflowUid: string) {
 }
 
 /**
- * Save the first final report, deriving its cause from the earliest failed step.
+ * Save the first final report and shared PR context, deriving its cause from the earliest failed step.
  * @param db - Application client or isolated test database.
  * @param runId - ID of the authenticated Workflow's registered run.
  * @param report - Validated report for the run's registered repository.
  * @returns The stored run ID, or undefined when no row changed.
  */
 export async function recordRunReport(db: Database, runId: string, report: RunReportRequest) {
-  const firstCause = db.select({ cause: steps.cause }).from(steps).where(and(
-    eq(steps.runId, runId),
-    isNotNull(steps.reportedAt),
-    isNotNull(steps.cause),
-  )).orderBy(asc(steps.finishedAt), asc(steps.id)).limit(1)
+  return db.transaction(async (tx) => {
+    const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).for('update')
+    if (!run || run.reportedAt) {
+      return undefined
+    }
+    const {
+      prUrl, pullRequest, ...fields
+    } = report
+    let pullRequestId: string | null = null
+    if (prUrl) {
+      const number = Number(prUrl.split('/').at(-1))
+      const [pr] = await tx.insert(pullRequests).values({
+        repositoryId: run.repositoryId,
+        number,
+        issueId: run.issueId,
+        ...pullRequest,
+      }).onConflictDoUpdate({
+        target: [pullRequests.repositoryId, pullRequests.number],
+        set: {
+          ...(run.issueId ? { issueId: run.issueId } : {}),
+          ...(pullRequest ? { title: pullRequest.title } : {}),
+          ...(pullRequest?.tldr != null
+            ? {
+              tldr: pullRequest.tldr,
+              tldrModel: pullRequest.tldrModel,
+              tldrSourceHash: pullRequest.tldrSourceHash,
+            }
+            : {}),
+          number,
+        },
+      }).returning({ id: pullRequests.id })
+      pullRequestId = pr!.id
+    }
+    const firstCause = tx.select({ cause: steps.cause }).from(steps).where(and(
+      eq(steps.runId, runId),
+      isNotNull(steps.reportedAt),
+      isNotNull(steps.cause),
+    )).orderBy(asc(steps.finishedAt), asc(steps.id)).limit(1)
 
-  const [saved] = await db.update(runs).set({
-    ...report,
-    durationSeconds: String(report.durationSeconds),
-    reportedAt: new Date(),
-    cause: report.status === RUN_STATUSES.SUCCEEDED ? null : sql`coalesce((${firstCause}), ${STEP_FAILURE_CAUSES.UNCLASSIFIED})`,
-  }).where(and(eq(runs.id, runId), isNull(runs.reportedAt))).returning({ runId: runs.id })
-  return saved
+    const [saved] = await tx.update(runs).set({
+      ...fields,
+      pullRequestId,
+      durationSeconds: String(report.durationSeconds),
+      reportedAt: new Date(),
+      cause: report.status === RUN_STATUSES.SUCCEEDED ? null : sql`coalesce((${firstCause}), ${STEP_FAILURE_CAUSES.UNCLASSIFIED})`,
+    }).where(and(eq(runs.id, runId), isNull(runs.reportedAt))).returning({ runId: runs.id })
+    return saved
+  })
 }
