@@ -19,7 +19,7 @@ export type StepFailureCause = z.infer<typeof stepFailureCauseSchema>
 export const stepReportRequestSchema = z.strictObject({
   summary: z.string().nullish(),
   assessment: assessmentSchema.optional(),
-  branch: z.string().nullish(),
+  branch: z.string().max(255).nullish(),
   startedAt: utcInstantSchema,
   finishedAt: utcInstantSchema,
   exitCode: z.number().int().min(0).max(255),

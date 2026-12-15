@@ -12,7 +12,7 @@ export const stepTurnCapsSchema = z.record(z.string().min(1), z.int().positive()
 export const taskContextSchema = z.strictObject({
   title: z.string().max(256),
   tldr: z.string().max(500).nullable(),
-  tldrModel: z.string().nullable(),
+  tldrModel: z.string().max(100).nullable(),
   tldrSourceHash: z.string().regex(/^[0-9a-fA-F]{64}$/).nullable(),
 })
 
@@ -37,7 +37,7 @@ export const assessmentSchema = z.strictObject({
     'partial',
     'detailed',
   ]),
-  rationale: z.string(),
+  rationale: z.string().max(1000),
 })
 
 export const createRunRequestSchema = z.strictObject({

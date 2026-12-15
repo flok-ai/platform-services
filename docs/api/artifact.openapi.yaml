@@ -1490,6 +1490,7 @@ components:
             tldrModel:
               nullable: true
               type: string
+              maxLength: 100
             tldrSourceHash:
               nullable: true
               type: string
@@ -1592,6 +1593,7 @@ components:
             tldrModel:
               nullable: true
               type: string
+              maxLength: 100
             tldrSourceHash:
               nullable: true
               type: string
@@ -1653,6 +1655,7 @@ components:
                 - detailed
             rationale:
               type: string
+              maxLength: 1000
           required:
             - version
             - kind
@@ -1663,6 +1666,7 @@ components:
         branch:
           nullable: true
           type: string
+          maxLength: 255
         startedAt:
           $ref: "#/components/schemas/UtcInstant"
         finishedAt:

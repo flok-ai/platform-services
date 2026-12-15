@@ -1,3 +1,4 @@
+import { STEP_ROLES } from '#shared/enums/step-role.ts'
 import { createError, defineEventHandler } from 'h3'
 import { stepReportRequestSchema } from '#shared/utils/zod-schemas/step-report.schema.ts'
 import { useDB } from '#server/db/use-db.ts'
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
     runId, stepId, model = null, agentImage = null, agentImageId = null,
   } = event.context.step!
   const role = event.context.step!.role
-  const forbidden = [...(report.assessment !== undefined && role !== 'planner' ? ['assessment'] : []), ...(report.branch !== undefined && role !== 'coder' ? ['branch'] : [])]
+  const forbidden = [...(report.assessment !== undefined && role !== STEP_ROLES.PLANNER ? ['assessment'] : []), ...(report.branch !== undefined && role !== STEP_ROLES.CODER ? ['branch'] : [])]
   if (forbidden.length) {
     throw createError({
       statusCode: 400,
