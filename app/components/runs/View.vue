@@ -24,7 +24,7 @@ const range = ref<{
 <template>
   <section class="flex flex-col gap-4 px-4 pb-6 sm:px-6">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-      <h1 class="text-xl font-semibold">
+      <h1 class="text-3xl font-semibold">
         {{ heading }}
       </h1>
       <p

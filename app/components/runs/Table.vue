@@ -200,15 +200,12 @@ const now = useStableNow('runs-table:now')
               v-if="run.issueNumber !== null"
               :repository="run.repository"
               :issue-number="run.issueNumber"
+              :issue-title="run.issue?.title"
             />
             <span
               v-else
               class="text-muted-foreground/50"
             >-</span>
-            <span
-              v-if="run.issue?.title"
-              class="mt-1 block max-w-xs text-sm whitespace-normal wrap-anywhere"
-            >{{ run.issue.title }}</span>
           </UiTableCell>
           <UiTableCell>
             <RunsPullRequestLink
