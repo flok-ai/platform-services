@@ -19,6 +19,8 @@ const props = defineProps<{
   // Shown as the GitHub group label, e.g. org-name/repo-name.
   repository: string
   issueNumber: number | null
+  issueTitle?: string | null
+  prTitle?: string | null
   prUrl: string | null
   branch: string | null
   // The step whose panel is open, highlighted in the chart.
@@ -101,6 +103,15 @@ const systemValues = computed<Record<string, string>>(() => ({
   'system:issues': props.issueNumber === null ? '-' : `Issue #${props.issueNumber}`,
   'system:code': props.branch || 'Code',
   'system:pull-request': props.prUrl ? `Pull request #${props.prUrl.split('/').at(-1)}` : '-',
+}))
+
+const systemTitles = computed<Record<string, string | null | undefined>>(() => ({
+  'system:issues': props.issueTitle,
+  'system:pull-request': props.prTitle,
+}))
+const systemUrls = computed<Record<string, string | undefined>>(() => ({
+  'system:issues': props.issueNumber === null ? undefined : `https://github.com/${props.repository}/issues/${props.issueNumber}`,
+  'system:pull-request': props.prUrl ?? undefined,
 }))
 
 // Edge labels add noise, so only the edge under the pointer shows its label.
@@ -242,17 +253,32 @@ const hasOutgoing = computed(() => new Set(layout.value.edges.map(edge => edge.s
           </div>
         </template>
         <template #node-system="{ data }">
-          <div
-            class="flex items-center gap-[3px] rounded-md border bg-card px-3"
-            :style="{ width: `${data.width}px`, height: `${data.height}px` }"
-          >
-            <Icon
-              :icon="systemIcons[data.id]!"
-              class="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <span class="truncate text-xs">{{ systemValues[data.id] }}</span>
-          </div>
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <component
+                :is="systemUrls[data.id] ? 'a' : 'span'"
+                :href="systemUrls[data.id]"
+                :tabindex="systemUrls[data.id] ? undefined : 0"
+                class="flex items-center gap-1 rounded-md border bg-card px-3 focus-visible:outline-2 focus-visible:outline-ring"
+                :class="systemUrls[data.id] ? 'hover:bg-muted' : ''"
+                :style="{ width: `${data.width}px`, height: `${data.height}px` }"
+              >
+                <Icon
+                  :icon="systemIcons[data.id]!"
+                  class="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span class="min-w-0 max-w-[20em] truncate text-xs">
+                  <span :class="systemTitles[data.id] ? 'mr-1' : ''">{{ systemValues[data.id] }}</span>{{ systemTitles[data.id] }}
+                </span>
+              </component>
+            </UiTooltipTrigger>
+            <UiTooltipContent class="max-w-sm wrap-anywhere">
+              {{ systemValues[data.id] }}<template v-if="systemTitles[data.id]">
+                : {{ systemTitles[data.id] }}
+              </template>
+            </UiTooltipContent>
+          </UiTooltip>
           <Handle
             v-for="handle in data.handles"
             :id="handle.id"

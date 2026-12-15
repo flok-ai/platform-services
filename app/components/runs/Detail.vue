@@ -35,22 +35,50 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           </p>
         </div>
         <div class="flex min-w-0 flex-wrap items-center gap-2">
-          <UiButton
-            v-if="run.issueNumber !== null"
-            as-child
-            size="sm"
-            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-          >
-            <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">Issue #{{ run.issueNumber }}</a>
-          </UiButton>
-          <UiButton
-            v-if="run.prUrl"
-            as-child
-            size="sm"
-            class="bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
-          >
-            <a :href="run.prUrl">PR #{{ run.prUrl.split('/').at(-1) }}</a>
-          </UiButton>
+          <UiTooltip v-if="run.issueNumber !== null">
+            <UiTooltipTrigger as-child>
+              <UiButton
+                as-child
+                size="sm"
+                class="max-w-full bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
+              >
+                <a :href="`https://github.com/${run.repository}/issues/${run.issueNumber}`">
+                  <span class="shrink-0">Issue #{{ run.issueNumber }}</span>
+                  <span
+                    v-if="run.issue?.title"
+                    class="max-w-[20em] truncate"
+                  >{{ run.issue.title }}</span>
+                </a>
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent class="max-w-sm wrap-anywhere">
+              Issue #{{ run.issueNumber }}<template v-if="run.issue?.title">
+                : {{ run.issue.title }}
+              </template>
+            </UiTooltipContent>
+          </UiTooltip>
+          <UiTooltip v-if="run.prUrl">
+            <UiTooltipTrigger as-child>
+              <UiButton
+                as-child
+                size="sm"
+                class="max-w-full bg-sky-600 font-normal text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
+              >
+                <a :href="run.prUrl">
+                  <span class="shrink-0">PR #{{ run.prUrl.split('/').at(-1) }}</span>
+                  <span
+                    v-if="run.pullRequest?.title"
+                    class="max-w-[20em] truncate"
+                  >{{ run.pullRequest.title }}</span>
+                </a>
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent class="max-w-sm wrap-anywhere">
+              PR #{{ run.prUrl.split('/').at(-1) }}<template v-if="run.pullRequest?.title">
+                : {{ run.pullRequest.title }}
+              </template>
+            </UiTooltipContent>
+          </UiTooltip>
         </div>
       </div>
       <dl class="flex flex-wrap gap-x-16 gap-y-4 py-1 text-sm">
@@ -82,6 +110,8 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       :issue-number="run.issueNumber"
       :pr-url="run.prUrl"
       :branch="run.branch"
+      :issue-title="run.issue?.title"
+      :pr-title="run.pullRequest?.title"
       :selected-step-id="selectedStepId"
       @select="emit('select', $event)"
     />

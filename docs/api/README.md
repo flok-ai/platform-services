@@ -144,3 +144,5 @@ Run lists include nullable `issue` (number, title, TLDR) and `pullRequest` (numb
 These reads retain the existing authenticated human-user access policy: all recorded repositories are readable by admitted users; there is no per-user repository filter. No additional GitHub data is fetched during a read.
 
 The run viewer uses issue titles in the list and branch names in the flow. New issue/PR text, planner assessment and step summaries appear below the flow for layout review. Summaries use the existing safe Markdown renderer. Missing context is omitted; issue TLDRs are not displayed.
+
+Issue and PR links in the run header and flow include stored titles. Header titles are capped at `20em`; flow labels also fit within their node width. Ellipses preserve the layout, and shadcn tooltips expose the full text on hover or keyboard focus.
