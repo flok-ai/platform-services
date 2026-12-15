@@ -43,6 +43,33 @@ export const repositories = pgTable('repositories', {
   check('repositories_slug_check', sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND ${table.slug} <> 'all'`),
 ])
 
+/** GitHub issue identity and generated task context shared by runs. */
+export const issues = pgTable('issues', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  repositoryId: uuid('repository_id').notNull().references(() => repositories.id, { onDelete: 'restrict' }),
+  number: integer('number').notNull(),
+  title: text('title'),
+  tldr: text('tldr'),
+  tldrModel: text('tldr_model'),
+  tldrSourceHash: text('tldr_source_hash'),
+}, table => [unique('issues_repository_number_unique').on(table.repositoryId, table.number)])
+
+/** GitHub pull request identity; lifecycle fields await later backfill. */
+export const pullRequests = pgTable('pull_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  repositoryId: uuid('repository_id').notNull().references(() => repositories.id, { onDelete: 'restrict' }),
+  number: integer('number').notNull(),
+  issueId: uuid('issue_id').references(() => issues.id, { onDelete: 'restrict' }),
+  title: text('title'),
+  tldr: text('tldr'),
+  tldrModel: text('tldr_model'),
+  tldrSourceHash: text('tldr_source_hash'),
+  state: text('state'),
+  mergedAt: timestamp('merged_at', { withTimezone: true }),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  refreshedAt: timestamp('refreshed_at', { withTimezone: true }),
+}, table => [unique('pull_requests_repository_number_unique').on(table.repositoryId, table.number)])
+
 /** A workflow run. */
 export const runs = pgTable('runs', {
   id: uuid('id').primaryKey(),
@@ -50,7 +77,10 @@ export const runs = pgTable('runs', {
   workflowType: text('workflow_type'),
   workflowsVersion: text('workflows_version'),
   repositoryId: uuid('repository_id').notNull().references(() => repositories.id, { onDelete: 'restrict' }),
-  issueNumber: integer('issue_number'),
+  issueId: uuid('issue_id').references(() => issues.id, { onDelete: 'restrict' }),
+  pullRequestId: uuid('pull_request_id').references(() => pullRequests.id, { onDelete: 'restrict' }),
+  branch: text('branch'),
+  assessment: jsonb('assessment').$type<import('../../shared/utils/zod-schemas/step-report.schema.ts').StepReportRequest['assessment']>(),
   stepModels: jsonb('step_models').$type<Record<string, string>>(),
   stepTurnCaps: jsonb('step_turn_caps').$type<Record<string, number>>(),
   costUsd: numeric('cost_usd', {
@@ -62,7 +92,6 @@ export const runs = pgTable('runs', {
     precision: 10,
     scale: 1,
   }),
-  prUrl: text('pr_url'),
   failures: jsonb('failures').$type<RunReportRequest['failures']>(),
   reportedAt: timestamp('reported_at', { withTimezone: true }),
   cause: text('cause').$type<StepFailureCause>(),
@@ -91,6 +120,7 @@ export const steps = pgTable('steps', {
     mode: 'string',
   }),
   reportedAt: timestamp('reported_at', { withTimezone: true }),
+  summary: text('summary'),
   exitCode: integer('exit_code'),
   cause: text('cause').$type<StepFailureCause>(),
   inputTokens: integer('input_tokens'),
