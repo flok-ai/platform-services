@@ -569,6 +569,14 @@ test('shares issue context, preserves generated TLDRs, and stores report context
     branch: 'overwrite',
   })).toBeUndefined()
   expect((await db.select().from(steps).where(eq(steps.id, planner.id)))[0]!.summary).toBe('x'.repeat(1500))
+  const fixCoder = (await findOrCreateStep(db, uid, 'coder-fix', 'coder'))!.step
+  expect(await recordStepReport(db, runId, fixCoder.id, emptyPodMetadata, {
+    ...report,
+    exitCode: 1,
+    branch: null,
+  })).toBeDefined()
+  expect((await db.select().from(steps).where(eq(steps.id, fixCoder.id)))[0]!.exitCode).toBe(1)
+  expect((await db.select().from(runs).where(eq(runs.id, runId)))[0]!.branch).toBe('agent/117')
   const finalReport = {
     status: 'Succeeded',
     durationSeconds: 60,

@@ -168,10 +168,11 @@ export async function recordStepReport(
         costUsd: steps.costUsd,
         cause: steps.cause,
       })
-    if (saved && (report.assessment !== undefined || report.branch !== undefined)) {
+    if (saved && (report.assessment !== undefined || report.branch != null)) {
       await tx.update(runs).set({
         assessment: report.assessment,
-        branch: report.branch,
+        // A later coder can fail before checkout; retain the known branch.
+        branch: report.branch ?? undefined,
       }).where(eq(runs.id, runId))
     }
     if (saved?.costUsd != null) {
