@@ -99,6 +99,7 @@ const {
             class="p-6"
             :step="step"
             :turn-cap="turnCap"
+            :workflows-version="workflowsVersion"
           />
         </UiTabsContent>
         <UiTabsContent

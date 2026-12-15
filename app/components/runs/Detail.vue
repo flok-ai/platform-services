@@ -178,12 +178,6 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
       </p>
     </section>
 
-    <dl class="text-sm">
-      <RunsField label="Workflows version">
-        <span class="font-mono wrap-anywhere">{{ run.workflowsVersion ?? '-' }}</span>
-      </RunsField>
-    </dl>
-
     <ClientOnly>
       <RunsStepPanel
         v-if="selectedStep"

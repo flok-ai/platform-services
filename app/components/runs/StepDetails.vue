@@ -9,6 +9,7 @@ import { formatDateTime } from '~/utils/format-date-time.utils'
 defineProps<{
   step: RunDetail['steps'][number]
   turnCap?: number
+  workflowsVersion?: string | null
 }>()
 
 const tokenFormat = new Intl.NumberFormat('en-US')
@@ -74,11 +75,10 @@ function tokens(count: number | null) {
         </h3>
         <dl class="flex flex-col gap-2">
           <RunsField
-            v-if="turnCap !== undefined"
             inline
-            label="Turn cap"
+            label="Workflows version"
           >
-            <span class="tabular-nums">{{ turnCap }}</span>
+            <span class="font-mono wrap-anywhere">{{ workflowsVersion ?? '-' }}</span>
           </RunsField>
           <RunsField
             inline
@@ -90,6 +90,13 @@ function tokens(count: number | null) {
               class="mt-1 block font-mono text-xs text-muted-foreground"
               :title="step.agentImageId"
             >{{ shortDigest(step.agentImageId) ?? '-' }}</span>
+          </RunsField>
+          <RunsField
+            v-if="turnCap !== undefined"
+            inline
+            label="Turn cap"
+          >
+            <span class="tabular-nums">{{ turnCap }}</span>
           </RunsField>
         </dl>
       </section>
