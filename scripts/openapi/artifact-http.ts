@@ -4,6 +4,7 @@ import { STEP_ROLES } from '../../shared/enums/step-role.ts'
 import { READINESS_STATUSES } from '../../shared/enums/readiness-status.ts'
 import { RUN_STATUSES } from '../../shared/enums/run-status.ts'
 import { ARTIFACT_STATES } from '../../shared/enums/artifact-state.ts'
+import { TASK_SIZES } from '../../shared/enums/task-size.ts'
 import type { ReadinessReport } from '../../shared/utils/zod-schemas/readiness.schema.ts'
 
 const artifactId = '40000000-0000-4000-8000-000000000001'
@@ -51,6 +52,14 @@ const examples = {
     method: 'GET',
     expiresAt: '2026-10-27T10:05:00.000Z',
   },
+}
+
+const assessment = {
+  version: 1,
+  kind: 'fix',
+  estimatedMinutes: 45,
+  specification: 'detailed',
+  rationale: 'The issue identifies the failing code path and expected behavior.',
 }
 
 const run = {
@@ -362,7 +371,7 @@ export function buildArtifactHttpContract() {
           operationId: 'getRun',
           tags: ['Runs'],
           summary: 'Read one run and its steps',
-          description: 'Steps are ordered by start time, with unreported steps last. Step status is derived from the reported exit code.',
+          description: 'Steps are ordered by start time, with unreported steps last. Step status is derived from the reported exit code. Assessment size is derived from the planner’s reported estimate in minutes.',
           security: [{ UserSession: [] }],
           parameters: [
             {
@@ -377,7 +386,10 @@ export function buildArtifactHttpContract() {
             200: response('RunDetail', {
               ...run,
               branch: null,
-              assessment: null,
+              assessment: {
+                ...assessment,
+                size: TASK_SIZES.SMALL,
+              },
               pullRequest: {
                 ...run.pullRequest,
                 url: run.prUrl,
@@ -480,12 +492,13 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Assessment is planner-only; branch is coder-only; other roles receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Only planners may send an assessment with an estimate in minutes. Only coders may send branch. Reports with either field from another role receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',
             exitCode: 1,
             stopSignal: 'turn_limit_reached',
+            assessment,
             usage: {
               inputTokens: 12345,
               outputTokens: 2345,

@@ -135,11 +135,11 @@ The [runtime configuration](../../README.md#runtime-configuration) lists both up
 
 ### Optional task context in reports
 
-Registration accepts optional `issue`, final run reports accept optional nullable `pullRequest`, and step reports accept optional nullable `summary`, planner-only `assessment`, and coder-only nullable `branch`. Existing workflow payloads remain valid. See [reported task context](./implementation.md#reported-task-context) for field limits, role checks and persistence semantics.
+Registration accepts optional `issue`, final run reports accept optional nullable `pullRequest`, and step reports accept optional nullable `summary`, planner-only `assessment`, and coder-only nullable `branch`. Payloads that omit these fields remain valid. See [reported task context](./implementation.md#reported-task-context) for field limits, role checks and persistence semantics.
 
 ### Reading task context
 
-Run lists include nullable `issue` (number, title, TLDR) and `pullRequest` (number, title). Run detail also includes nullable branch, assessment, PR URL/TLDR/lifecycle timestamps and a nullable summary on each step. Existing `issueNumber` and `prUrl` remain derived from the linked records. Issue and PR objects are null when no record is linked; their text fields can be null independently. Generation model/source hashes and refresh metadata are not exposed. Assessment and step summaries are detail-only.
+Run lists include nullable `issue` (number, title, TLDR) and `pullRequest` (number, title). Run detail also includes nullable branch, assessment, PR URL/TLDR/lifecycle timestamps and a nullable summary on each step. A present assessment includes `estimatedMinutes` and a derived `size`. Existing `issueNumber` and `prUrl` remain derived from the linked records. Issue and PR objects are null when no record is linked; their text fields can be null independently. Generation model/source hashes and refresh metadata are not exposed. Assessment and step summaries are detail-only.
 
 These reads retain the existing authenticated human-user access policy: all recorded repositories are readable by admitted users; there is no per-user repository filter. No additional GitHub data is fetched during a read.
 

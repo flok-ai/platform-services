@@ -11,6 +11,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 - The signed-in run page opens a step's side panel from its URL: `/{projectSlug}/{repoSlug}/runs/{runId}/steps/{stepId}` shows the overview and `/steps/{stepId}/transcript` shows the transcript. The panel loads the Goose export when the Transcript tab opens.
 
 - Step reports accept Goose stop signals and store the classified failure cause. Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
+- Planner step reports store estimated task minutes on the run. Run detail derives the size bucket from that estimate, and the viewer shows both values.
 - The application serves the [artifact API](./api/README.md) routes. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
 - Installed runtime dependencies include Nuxt/Vue, Zod, YAML, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
 - Node.js 24 and npm are the development baseline. Nuxt project references are configured in [tsconfig.json](../tsconfig.json).
@@ -63,6 +64,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-17 / planner assessment size (#125) | Store planner estimates in minutes and derive size on run detail reads so model estimates use consistent buckets and thresholds can change without rewriting stored assessments. |
 | 2026-12-14 / step panel URLs | Put the open step and tab in the run page URL, serving all three URLs from one catch-all page so the panel opens without a reload, and retire the dedicated transcript page while keeping its URL working. |
 | 2026-12-14 / resizable step panel | Let readers drag the step panel up to 150% of its default width and remember the width in `localStorage`, accepting that a wide panel narrows the page beside it. Limit it to 60% of the window. |
 | 2026-12-14 / step panel tabs | Show a step's overview and transcript as tabs in the side panel, loading the transcript when its tab opens, so readers can follow a step without leaving the run page. |

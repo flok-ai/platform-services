@@ -1,4 +1,5 @@
 import { RUN_STATUSES } from '../../enums/run-status.ts'
+import { TASK_SIZES } from '../../enums/task-size.ts'
 import { z } from 'zod'
 import { utcInstantSchema, uuidSchema } from './common.schema.ts'
 import { projectSlugSchema } from './project-read.schema.ts'
@@ -75,7 +76,7 @@ export const runDetailSchema = runSummarySchema.extend({
     closedAt: utcInstantSchema.nullable(),
   }).nullable(),
   branch: z.string().nullable(),
-  assessment: assessmentSchema.nullable(),
+  assessment: assessmentSchema.extend({ size: z.enum(TASK_SIZES) }).nullable(),
   workflowsVersion: workflowsVersionSchema,
   stepTurnCaps: stepTurnCapsSchema,
   steps: z.array(runStepSchema),

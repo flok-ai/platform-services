@@ -64,7 +64,7 @@ test('bounds branch and assessment rationale while preserving optional fields', 
   const assessment = {
     version: 1,
     kind: 'fix',
-    size: 'small',
+    estimatedMinutes: 45,
     specification: 'detailed',
     rationale: 'r'.repeat(1000),
   }

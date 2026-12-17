@@ -3,6 +3,7 @@
  * @module
  */
 import { RUN_STATUSES } from '../../../shared/enums/run-status.ts'
+import { deriveTaskSize } from '../../../shared/utils/derive-task-size.utils.ts'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import type { SQL, GetColumnData } from 'drizzle-orm'
 import type { RunDetail, RunSummary } from '../../../shared/utils/zod-schemas/run-read.schema.ts'
@@ -184,7 +185,12 @@ export async function findRun(db: Database, runId: string): Promise<RunDetail | 
         closedAt: prClosedAt?.toISOString() ?? null,
       },
     branch,
-    assessment: assessment ?? null,
+    assessment: assessment == null
+      ? null
+      : {
+        ...assessment,
+        size: deriveTaskSize(assessment.estimatedMinutes),
+      },
     workflowsVersion,
     stepTurnCaps,
     steps: rows.flatMap(({ step }) => {

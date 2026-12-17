@@ -121,6 +121,18 @@ Runs reference shared `issues` and `pull_requests` rows, unique by registered re
 
 The run report accepts the same context shape as optional nullable `pullRequest`. Non-null context requires a non-null `prUrl`. The server validates that URL against the run's registered repository, derives its number, upserts its identity even when context is omitted, and links it to the run and its issue. PR lifecycle fields remain null until future backfill. The first report wins transactionally, including descriptive updates.
 
-Step reports accept optional nullable `summary` for every agent role. Storage keeps its first 1,500 characters; longer strings remain valid input. Optional `assessment` is a strict object with `version: 1`, `kind` (`docs|fix|feature|refactor|other`), `size` (`trivial|small|medium|large|too-large`), `specification` (`open|partial|detailed`), and string `rationale` (at most 1,000 characters). Only planners may send it. Only coders may send optional nullable `branch` (at most 255 characters). A wrong role, including sending null branch from a non-coder, gets a structured 400 before report persistence. Assessment and branch are stored on the run with the first accepted step report; summary is stored on the step. A null or omitted branch preserves the known run branch, including when a later coder fails before checkout.
+Step reports accept optional nullable `summary` for every agent role. Storage keeps its first 1,500 characters. Only coders may send optional nullable `branch` (at most 255 characters). A null or omitted branch preserves the known run branch, including when a later coder fails before checkout. The first accepted step report stores the summary on the step and updates the run with any supplied assessment or non-null branch.
 
-Titles, TL;DRs, rationale and summaries are untrusted text. These writes return acknowledgments only. Existing read responses retain `issueNumber` and `prUrl`; exposing the new context and rendering it in the viewer are separate work. Migration backfills shared identities with null descriptive fields before dropping the legacy run columns.
+Only planners may send `assessment`. Its strict object contains `version: 1`, `kind` (`docs|fix|feature|refactor|other`), `estimatedMinutes` (an integer from 1 to 100,000), `specification` (`open|partial|detailed`), and string `rationale` (at most 1,000 characters). The estimate is the time an experienced engineer new to the repository would need for the task. Invalid fields, including a submitted `size`, and context fields sent by an unauthorized step role return a structured 400 before report persistence.
+
+The service stores the accepted assessment as submitted. Run detail adds `size` using these thresholds.
+
+| Size | Estimated minutes |
+| --- | ---: |
+| `trivial` | 1–14 |
+| `small` | 15–59 |
+| `medium` | 60–239 |
+| `large` | 240–959 |
+| `x_large` | 960–100,000 |
+
+Titles, TL;DRs, rationale and summaries are untrusted text. These writes return acknowledgments only. Run reads retain `issueNumber` and `prUrl`. The issue and PR migration backfills shared identities with null descriptive fields before dropping the legacy run columns.
