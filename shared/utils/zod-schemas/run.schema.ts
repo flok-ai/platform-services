@@ -25,13 +25,7 @@ export const assessmentSchema = z.strictObject({
     'refactor',
     'other',
   ]),
-  size: z.enum([
-    'trivial',
-    'small',
-    'medium',
-    'large',
-    'too-large',
-  ]),
+  estimatedMinutes: z.int().min(1).max(100_000),
   specification: z.enum([
     'open',
     'partial',

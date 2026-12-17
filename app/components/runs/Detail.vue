@@ -146,7 +146,7 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           {{ run.assessment.kind }}
         </RunsField>
         <RunsField label="Size">
-          {{ run.assessment.size }}
+          {{ run.assessment.size }} · {{ run.assessment.estimatedMinutes }} min
         </RunsField>
         <RunsField label="Specification">
           {{ run.assessment.specification }}

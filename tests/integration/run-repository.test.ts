@@ -575,7 +575,7 @@ test('shares issue context, preserves generated TLDRs, and stores report context
   const assessment = {
     version: 1,
     kind: 'fix',
-    size: 'small',
+    estimatedMinutes: 45,
     specification: 'detailed',
     rationale: 'Contained',
   } as const
@@ -622,9 +622,9 @@ test('shares issue context, preserves generated TLDRs, and stores report context
   })).toBeUndefined()
   const [saved] = await db.select().from(runs).where(eq(runs.id, runId))
   expect(saved).toMatchObject({
-    assessment,
     branch: 'agent/117',
   })
+  expect(saved?.assessment).toEqual(assessment)
   expect((await db.select().from(pullRequests).where(eq(pullRequests.id, saved!.pullRequestId!)))[0]).toMatchObject({
     ...context,
     repositoryId: database.repositoryId,
@@ -678,6 +678,49 @@ test('shares issue context, preserves generated TLDRs, and stores report context
       closedAt: mergedAt.toISOString(),
     },
     branch: 'agent/117',
+    assessment: {
+      ...assessment,
+      size: 'small',
+    },
+  })
+})
+
+test.each([
+  [1, 'trivial'],
+  [14, 'trivial'],
+  [15, 'small'],
+  [59, 'small'],
+  [60, 'medium'],
+  [239, 'medium'],
+  [240, 'large'],
+  [959, 'large'],
+  [960, 'x_large'],
+  [100_000, 'x_large'],
+])('stores an assessment of %i minutes and reads it as %s', async (estimatedMinutes, size) => {
+  const { db } = connection
+  const uid = randomUUID()
+  const runId = (await createRun(db, uid, metadata))!
+  const { step } = (await findOrCreateStep(db, uid, 'planner', 'planner'))!
+  const assessment = {
+    version: 1,
+    kind: 'fix',
+    estimatedMinutes,
+    specification: 'detailed',
+    rationale: 'Contained change',
+  } as const
+
+  await recordStepReport(db, runId, step.id, emptyPodMetadata, {
+    startedAt: '2026-12-01T00:00:00Z',
+    finishedAt: '2026-12-01T00:01:00Z',
+    exitCode: 0,
+    usage: null,
     assessment,
+  })
+
+  const [stored] = await db.select({ assessment: runs.assessment }).from(runs).where(eq(runs.id, runId))
+  expect(stored?.assessment).toEqual(assessment)
+  expect(runDetailSchema.parse(await findRun(db, runId)).assessment).toEqual({
+    ...assessment,
+    size,
   })
 })

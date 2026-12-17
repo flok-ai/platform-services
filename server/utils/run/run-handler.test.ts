@@ -288,7 +288,7 @@ const taskContext = {
 const assessment = {
   version: 1,
   kind: 'fix',
-  size: 'small',
+  estimatedMinutes: 45,
   specification: 'detailed',
   rationale: 'Contained change',
 }
@@ -366,13 +366,21 @@ test.each([
     ...report,
     ...forbidden,
   }))).rejects.toMatchObject({ statusCode: 400 })
-  await expect(reportStep(eventFor({
-    ...report,
-    assessment: {
-      ...assessment,
-      version: 2,
-    },
-  }))).rejects.toMatchObject({ statusCode: 400 })
+  for (const invalid of [
+    { version: 2 },
+    { size: 'small' },
+    { estimatedMinutes: 0 },
+    { estimatedMinutes: 1.5 },
+    { estimatedMinutes: 100_001 },
+  ]) {
+    await expect(reportStep(eventFor({
+      ...report,
+      assessment: {
+        ...assessment,
+        ...invalid,
+      },
+    }))).rejects.toMatchObject({ statusCode: 400 })
+  }
   expect(recordStepReport).not.toHaveBeenCalled()
 })
 
