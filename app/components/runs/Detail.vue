@@ -80,8 +80,16 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           </h2>
         </UiCardHeader>
         <UiCardContent class="px-4 py-4">
-          <p class="text-sm font-normal wrap-anywhere text-muted-foreground">
-            {{ run.issue?.tldr || 'Issue summary not available.' }}
+          <RunsMarkdown
+            v-if="run.issue?.tldr"
+            :source="run.issue.tldr"
+            class="text-muted-foreground"
+          />
+          <p
+            v-else
+            class="text-sm text-muted-foreground"
+          >
+            Issue summary not available.
           </p>
         </UiCardContent>
       </UiCard>
@@ -104,8 +112,16 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           </h2>
         </UiCardHeader>
         <UiCardContent class="px-4 py-4">
-          <p class="text-sm font-normal wrap-anywhere text-muted-foreground">
-            {{ run.pullRequest?.tldr || 'Pull request summary not available.' }}
+          <RunsMarkdown
+            v-if="run.pullRequest?.tldr"
+            :source="run.pullRequest.tldr"
+            class="text-muted-foreground"
+          />
+          <p
+            v-else
+            class="text-sm text-muted-foreground"
+          >
+            Pull request summary not available.
           </p>
         </UiCardContent>
       </UiCard>
@@ -152,12 +168,11 @@ const turnCapByStep = computed(() => turnCapsByStep(props.run.steps, props.run.s
           {{ run.assessment.specification }}
         </RunsField>
       </dl>
-      <p
+      <RunsMarkdown
         v-if="run.assessment.rationale"
-        class="whitespace-pre-wrap wrap-anywhere text-muted-foreground"
-      >
-        {{ run.assessment.rationale }}
-      </p>
+        :source="run.assessment.rationale"
+        class="text-muted-foreground"
+      />
     </section>
 
     <ClientOnly>

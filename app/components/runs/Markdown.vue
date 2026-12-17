@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { renderMarkdown } from '~/utils/transcript'
 
-// The agent's message as markdown. The renderer escapes raw HTML and unsafe links, so the result is
-// safe to insert as markup.
+// The renderer escapes raw HTML and blocks unsafe links before inserting markup.
 const props = defineProps<{ source: string }>()
 const html = computed(() => renderMarkdown(props.source))
 </script>
