@@ -10,7 +10,7 @@ omitted:
   - section: motion
     reason: No application motion timings are defined.
   - section: components
-    reason: Component tokens will follow the first Flok UI layouts.
+    reason: Component styles are described in prose and illustrated by the linked Vue components.
 ---
 
 # Flok Platform Services design
@@ -23,7 +23,7 @@ Flok Platform Services gives signed-in users a clear view of automated runs and 
 
 ## Colors
 
-Follow the system theme. Use cool off-white and navy in light mode, and navy with slate surfaces in dark mode. Reserve the teal accent for actions and the orange accent for the wordmark. Use role tints as small accents alongside readable role labels. Run issue and PR context uses transparent bordered cards with header dividers, Octicon icons, linked titles and muted summary text. Mark outcomes with a status dot beside the status word. Mark changed lines in a diff with a 4px colored bar at the line start, not a tinted row. Show code in a slate well, and a file change in a card with its path as the header. Highlight syntax with the GitHub light and dark themes.
+Follow the system theme. Use cool off-white with navy text in light mode and navy with slate surfaces in dark mode. Reserve teal for actions and orange for the wordmark. Use role tints alongside readable role labels. Green marks success, red marks failure and errors, and gray marks missing outcomes. Diff accents use pale red for removals and pale green for additions.
 
 ```yaml
 colors:
@@ -49,20 +49,25 @@ colors:
     coder: "#57d9c6"
     reviewer: "#ef9dcd"
   status:
-    succeeded: "#22c55e"
-    failed: "#ef4444"
-    not-reported: "#d1d5db"
+    succeeded: "oklch(72.3% 0.219 149.579)"
+    failed: "oklch(63.7% 0.237 25.331)"
+    error: "{colors.status.failed}"
+    not-reported: "oklch(87.2% 0.01 258.338)"
   diff:
-    removed: "#fca5a5"
-    added: "#86efac"
+    removed: "oklch(80.8% 0.114 19.571)"
+    added: "oklch(87.1% 0.15 154.449)"
 ```
 
 ## Typography
 
-Use Space Grotesk for headings, body text, navigation, controls, and the wordmark. Use weights 400–700. Set technical values such as run IDs and JSON in Space Mono. Keep explanations, labels, and ordinary transcript prose in Space Grotesk. Set transcript prose at 0.875rem with a relaxed line height, and tool call lines, durations and other secondary detail at 0.75rem. Keep status words and other outcome labels at weight 400, because the status dot and its color already draw the eye.
+Use Space Grotesk for headings, body text, navigation, controls, and the wordmark. Use weights 400–700. Set technical values such as run IDs and JSON in Space Mono. Keep transcript prose in Space Grotesk with a relaxed line height. Use the smaller detail style for tool-call lines and transcript durations.
 
 ```yaml
 typography:
+  page-heading:
+    fontFamily: Space Grotesk
+    fontSize: 1.875rem
+    fontWeight: 600
   body:
     fontFamily: Space Grotesk
     fontWeight: 400
@@ -87,17 +92,23 @@ typography:
 
 ## Elevation & Depth
 
-Keep surfaces flat. Reserve shadows for overlays. A thin inset bar that marks a changed line is decoration, not elevation.
+Keep surfaces flat. Use thin borders or a change in surface tone to group related content. Reserve shadows for overlays.
 
 ## Voice & Content Strategy
 
-Use sentence case for headings and actions. Prefer concrete labels such as **Sign in with GitHub** and **Expand all**. Pair them as **Expand all** and **Collapse all**, and disable the one that would do nothing. Word a status with the schema value: **Succeeded**, **Failed** or **Not reported**. Use **Not reported** for a missing outcome, never a friendlier word such as "Completed". Open a transcript with **Starting workflow**, followed by the workflows version when the run recorded one.
+- Use sentence case for headings and actions. Use concrete action labels such as **Sign in with GitHub**, **Expand all**, and **Collapse all**.
+- Use **Succeeded**, **Failed**, and **Error** for reported run outcomes. Use **Not reported** for a missing outcome.
+- Open a transcript with **Starting workflow**, followed by the workflows version when available.
+- Show absolute timestamps in UTC, for example `Dec 9, 2026, 07:19 UTC`. Use compact durations such as `5m 6s`. Show costs in USD to two decimal places. For positive costs below one cent, show `<$0.01` or `<0.01 USD` to match the currency format used in the view.
+
+## Components
+
+- **Issue and pull request cards.** Use a transparent surface with a thin border and a header divider. Pair the appropriate Octicon with the title, link to GitHub when a URL is available, and render the reported context in muted text. See `@app/components/runs/Detail.vue`.
+- **Status dots.** Pair the colored dot with regular-weight status text. Where space calls for a dot alone, make the status available to screen readers. See `@app/components/runs/StatusDot.vue`.
+- **Transcript code and file changes.** Set code in a slate surface and use GitHub light and dark syntax themes. Give file changes a bordered card with the path in its header. Mark changed lines with a 4px inset bar at the start of the line and keep the code surface visible across the row. See `@app/components/runs/ToolCall.vue` and `@app/components/ui/code-block/highlighter.ts`.
 
 ## Do's and Don'ts
 
-- Pair outcome colors with explicit status text. Role tints identify roles.
 - Keep primary actions, focus indicators, and status labels visible in both themes.
-- Check text contrast and keyboard focus in light and dark mode.
-- Do not bold a status word. Let the dot carry the emphasis.
-- Keep text at WCAG AA contrast, including muted text. Fade only decorative marks such as icons.
-- Use Octicons for GitHub and technical concepts such as the terminal, files, pencil and workflows, and `@lucide/vue` for generic controls. Do not add a third icon family.
+- Check keyboard focus and WCAG AA text contrast in both themes, including muted transcript metadata. Reserve reduced opacity for decorative marks such as icons.
+- Use Octicons for GitHub and technical concepts such as the terminal, files, pencil, and workflows. Use `@lucide/vue` for generic controls.
