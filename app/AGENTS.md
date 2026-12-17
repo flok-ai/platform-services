@@ -73,6 +73,7 @@ Keep the surrounding page in place while data loads. Distinguish loading, empty,
 
 - Put the run outcome and summary before the steps. Present steps in the order returned by the API, with the role and reported outcome visible together.
 - Show the transcript in the step panel's **Transcript** tab. Load it on demand and keep the selected step visible while it loads.
+- Disable **Expand all** when all transcript tool calls are open and **Collapse all** when all are closed.
 - Distinguish an unavailable transcript from a request that failed. Keep long technical lines contained and identifier text selectable.
 
 ## Open for review
