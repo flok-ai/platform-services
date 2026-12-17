@@ -23,7 +23,7 @@ Flok Platform Services gives signed-in users a clear view of automated runs and 
 
 ## Colors
 
-Follow the system theme. Use cool off-white and navy in light mode, and navy with slate surfaces in dark mode. Reserve the teal accent for actions and the orange accent for the wordmark. Use role tints as small accents alongside readable role labels. Run issue and PR context uses transparent bordered cards with header dividers, Octicon icons, linked titles and muted summary text.
+Follow the system theme. Use cool off-white and navy in light mode, and navy with slate surfaces in dark mode. Reserve the teal accent for actions and the orange accent for the wordmark. Use role tints as small accents alongside readable role labels. Run issue and PR context uses transparent bordered cards with header dividers, Octicon icons, linked titles and muted summary text. Mark outcomes with a status dot beside the status word. Mark changed lines in a diff with a 4px colored bar at the line start, not a tinted row. Show code in a slate well, and a file change in a card with its path as the header. Highlight syntax with the GitHub light and dark themes.
 
 ```yaml
 colors:
@@ -48,11 +48,18 @@ colors:
     planner: "#bd9af5"
     coder: "#57d9c6"
     reviewer: "#ef9dcd"
+  status:
+    succeeded: "#22c55e"
+    failed: "#ef4444"
+    not-reported: "#d1d5db"
+  diff:
+    removed: "#fca5a5"
+    added: "#86efac"
 ```
 
 ## Typography
 
-Use Space Grotesk for headings, body text, navigation, controls, and the wordmark. Use weights 400–700. Set technical values such as run IDs and JSON in Space Mono. Keep explanations, labels, and ordinary transcript prose in Space Grotesk.
+Use Space Grotesk for headings, body text, navigation, controls, and the wordmark. Use weights 400–700. Set technical values such as run IDs and JSON in Space Mono. Keep explanations, labels, and ordinary transcript prose in Space Grotesk. Set transcript prose at 0.875rem with a relaxed line height, and tool call lines, durations and other secondary detail at 0.75rem. Keep status words and other outcome labels at weight 400, because the status dot and its color already draw the eye.
 
 ```yaml
 typography:
@@ -64,6 +71,13 @@ typography:
     fontWeight: 700
   technical:
     fontFamily: Space Mono
+  transcript:
+    fontFamily: Space Grotesk
+    fontSize: 0.875rem
+    lineHeight: 1.625
+  detail:
+    fontFamily: Space Grotesk
+    fontSize: 0.75rem
 ```
 
 ## Layout
@@ -73,14 +87,17 @@ typography:
 
 ## Elevation & Depth
 
-Keep surfaces flat. Reserve shadows for overlays.
+Keep surfaces flat. Reserve shadows for overlays. A thin inset bar that marks a changed line is decoration, not elevation.
 
 ## Voice & Content Strategy
 
-Use sentence case for headings and actions. Prefer concrete labels such as **Sign in with GitHub** and **Expand all**.
+Use sentence case for headings and actions. Prefer concrete labels such as **Sign in with GitHub** and **Expand all**. Pair them as **Expand all** and **Collapse all**, and disable the one that would do nothing. Word a status with the schema value: **Succeeded**, **Failed** or **Not reported**. Use **Not reported** for a missing outcome, never a friendlier word such as "Completed". Open a transcript with **Starting workflow**, followed by the workflows version when the run recorded one.
 
 ## Do's and Don'ts
 
 - Pair outcome colors with explicit status text. Role tints identify roles.
 - Keep primary actions, focus indicators, and status labels visible in both themes.
 - Check text contrast and keyboard focus in light and dark mode.
+- Do not bold a status word. Let the dot carry the emphasis.
+- Keep text at WCAG AA contrast, including muted text. Fade only decorative marks such as icons.
+- Use Octicons for GitHub and technical concepts such as the terminal, files, pencil and workflows, and `@lucide/vue` for generic controls. Do not add a third icon family.
