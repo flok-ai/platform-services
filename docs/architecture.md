@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Run detail records optional workflows version and step turn caps from the foreman, plus the declared and observed agent image from each reporting pod.
+- Run detail records optional workflows version and step turn caps from the foreman, plus the reporting pod’s full declared main container image reference (with a legacy annotation fallback) and its observed image ID.
 Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-authenticated web application.
 
 - The [run UI sign-in](../README.md#run-ui-sign-in) uses GitHub OAuth, a seeded users table, and sealed cookies. The UI middleware denies unauthenticated navigation, and the run read handlers require a human principal established from the sealed session. The [run read API](./api/README.md#run-reads) lists runs and returns one run with its steps. The run UI is tracked in #59.
@@ -64,6 +64,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-29 / declared agent image (#129) | Store the full image reference from the pod’s main container spec so step provenance reflects the image Kubernetes was asked to run, with an annotation fallback for older templates. |
 | 2026-12-17 / planner assessment size (#125) | Store planner estimates in minutes and derive size on run detail reads so model estimates use consistent buckets and thresholds can change without rewriting stored assessments. |
 | 2026-12-14 / step panel URLs | Put the open step and tab in the run page URL, serving all three URLs from one catch-all page so the panel opens without a reload, and retire the dedicated transcript page while keeping its URL working. |
 | 2026-12-14 / resizable step panel | Let readers drag the step panel up to 150% of its default width and remember the width in `localStorage`, accepting that a wide panel narrows the page beside it. Limit it to 60% of the window. |

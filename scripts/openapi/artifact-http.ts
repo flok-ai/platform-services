@@ -409,7 +409,7 @@ export function buildArtifactHttpContract() {
                   id: '20000000-0000-4000-8000-000000000001',
                   role: STEP_ROLES.PLANNER,
                   model: 'example-model',
-                  agentImage: 'agent-base:0.4.0',
+                  agentImage: 'registry.example.com/agent-base:sha-abc123',
                   agentImageId: 'registry.example.com/agent-base@sha256:1b4025dc7b8d27cf38df85e77b20ed44a00851a2c28b338560560d85deded8e3',
                   startedAt: '2026-12-09T07:19:13.000Z',
                   status: RUN_STATUSES.SUCCEEDED,
@@ -492,7 +492,7 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Only planners may send an assessment with an estimate in minutes. Only coders may send branch. Reports with either field from another role receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, declared agent image and main container image ID. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Only planners may send an assessment with an estimate in minutes. Only coders may send branch. Reports with either field from another role receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, full declared main container image reference (with a legacy annotation fallback) and main container image ID. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',

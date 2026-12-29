@@ -67,9 +67,62 @@ test('reads the Argo node ID and controlling Workflow UID from the looked-up pod
     serviceAccount: 'coder',
     annotations: { 'workflows.argoproj.io/node-id': 'run-node' },
     workflowUid,
+    agentImage: null,
     agentImageId: null,
   })
   expect(String(fetchApi.mock.calls[0]![0])).toBe('https://kubernetes.default.svc/api/v1/namespaces/agents/pods/coder-pod')
+})
+
+test.each([
+  {
+    name: 'keeps the full main container reference even when the annotation differs',
+    containers: [
+      {
+        name: 'wait',
+        image: 'registry.example.com/wait:latest',
+      },
+      {
+        name: 'main',
+        image: 'registry.example.com/agent-base:sha-abc123',
+      },
+    ],
+    annotations: { 'flok-ai.com/agent-image': 'agent-base:v0.4.0' },
+    agentImage: 'registry.example.com/agent-base:sha-abc123',
+  },
+  {
+    name: 'falls back to the legacy annotation when the main image is absent',
+    containers: [{ name: 'main' }],
+    annotations: { 'flok-ai.com/agent-image': ' agent-base:v0.4.0 ' },
+    agentImage: 'agent-base:v0.4.0',
+  },
+  {
+    name: 'returns null when the pod only declares a sidecar image',
+    containers: [
+      {
+        name: 'wait',
+        image: 'registry.example.com/wait:latest',
+      },
+    ],
+    annotations: {},
+    agentImage: null,
+  },
+])('$name', async ({
+  containers, annotations, agentImage,
+}) => {
+  fetchApi.mockResolvedValue(Response.json({
+    metadata: {
+      uid: 'pod-uid',
+      annotations,
+    },
+    spec: {
+      serviceAccountName: 'coder',
+      containers,
+    },
+  }))
+  await expect(adapters.podLookup({
+    namespace: 'agents',
+    podName: 'coder-pod',
+  })).resolves.toMatchObject({ agentImage })
 })
 
 test.each([

@@ -118,7 +118,7 @@ export async function findOrCreateStep(db: Database, workflowUid: string, nodeId
  * @param stepId - Authenticated pod's step.
  * @param podMetadata - Model and image metadata from the verified live pod.
  * @param podMetadata.model - Model ID used for cost estimation.
- * @param podMetadata.agentImage - Image declared on the pod annotation.
+ * @param podMetadata.agentImage - Declared main container image, with the legacy annotation as fallback.
  * @param podMetadata.agentImageId - Image ID observed for the main container.
  * @param report - Validated report payload.
  * @returns The saved result, or undefined when the report loses to an earlier write.

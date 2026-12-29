@@ -71,7 +71,7 @@ export async function requireWorkflowCaller(event: H3Event): Promise<WorkflowCal
       workflowUid: pod.workflowUid,
       nodeId: pod.annotations['workflows.argoproj.io/node-id'],
       model: pod.annotations['flok-ai.com/model']?.trim() || null,
-      agentImage: pod.annotations['flok-ai.com/agent-image']?.trim() || null,
+      agentImage: pod.agentImage,
       agentImageId: pod.agentImageId,
     }
   } catch (error) {
