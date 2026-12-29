@@ -205,9 +205,7 @@ function parsePod(result: unknown): Pod {
     uid: result.metadata.uid,
     serviceAccount: result.spec.serviceAccountName,
     annotations,
-    agentImage: isRecord(main) && nonempty(main.image)
-      ? main.image
-      : annotations['flok-ai.com/agent-image']?.trim() || null,
+    agentImage: isRecord(main) && nonempty(main.image) ? main.image : null,
     // Keep Kubernetes imageID terminology for the observed value.
     agentImageId: mainImageId(result.status),
     workflowUid: workflowUid(result.metadata.ownerReferences),

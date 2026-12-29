@@ -492,7 +492,7 @@ export function buildArtifactHttpContract() {
           operationId: 'reportStep',
           tags: ['Steps'],
           summary: 'Report the caller’s step',
-          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Only planners may send an assessment with an estimate in minutes. Only coders may send branch. Reports with either field from another role receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, full declared main container image reference (with a legacy annotation fallback) and main container image ID. The first report saves the cost estimate and adds it to the run total.',
+          description: 'Agent pods only. Optional summary is truncated to 1500 characters at storage. Only planners may send an assessment with an estimate in minutes. Only coders may send branch. Reports with either field from another role receive 400. Timestamps are UTC and finish must be at or after start. Send null usage if the export failed. The optional stopSignal classifies non-zero exits other than 78 and 143. The live pod supplies the model, full declared main container image reference from the pod spec and main container image ID. The first report saves the cost estimate and adds it to the run total.',
           requestBody: requestBody('StepReportRequest', {
             startedAt: '2026-11-30T10:00:00Z',
             finishedAt: '2026-11-30T10:05:12Z',
