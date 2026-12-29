@@ -30,6 +30,7 @@ export type PodLookup = (pod: {
   uid: string
   serviceAccount: string
   annotations: Record<string, string>
+  agentImage: string | null
   agentImageId: string | null
   workflowUid?: string
 }>
@@ -196,10 +197,17 @@ function parsePod(result: unknown): Pod {
   if (!isStringMap(annotations)) {
     throw new KubernetesDependencyError()
   }
+  const containers = result.spec.containers
+  const main: unknown = Array.isArray(containers)
+    ? containers.find(container => isRecord(container) && container.name === 'main')
+    : undefined
   return {
     uid: result.metadata.uid,
     serviceAccount: result.spec.serviceAccountName,
     annotations,
+    agentImage: isRecord(main) && nonempty(main.image)
+      ? main.image
+      : annotations['flok-ai.com/agent-image']?.trim() || null,
     // Keep Kubernetes imageID terminology for the observed value.
     agentImageId: mainImageId(result.status),
     workflowUid: workflowUid(result.metadata.ownerReferences),

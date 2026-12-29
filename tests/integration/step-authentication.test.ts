@@ -55,8 +55,8 @@ function eventFor(role: 'planner' | 'coder' | 'reviewer', workflowUid: string, n
     annotations: {
       'workflows.argoproj.io/node-id': nodeId,
       'flok-ai.com/model': 'openai/gpt-5.2-codex',
-      ...(image ? { 'flok-ai.com/agent-image': image.agentImage } : {}),
     },
+    agentImage: image?.agentImage ?? null,
     agentImageId: image?.agentImageId ?? null,
   })
   const request = new IncomingMessage(new Socket())
@@ -152,7 +152,7 @@ test('stores provenance from the foreman and the first verified pod report', asy
     ...provenance,
   }))!
   const image = {
-    agentImage: 'agent-base:v0.4.0',
+    agentImage: 'registry.example.com/agent-base:sha-abc123',
     agentImageId: 'registry/agent-base@sha256:0123456789abcdef',
   }
   const report = {

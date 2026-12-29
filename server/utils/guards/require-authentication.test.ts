@@ -36,6 +36,7 @@ const pod = {
   serviceAccount: identity.serviceAccount,
   workflowUid,
   annotations: { 'workflows.argoproj.io/node-id': 'workflow-node' },
+  agentImage: 'registry.example.com/agent-base:sha-abc123',
   agentImageId: null,
 }
 
@@ -107,7 +108,7 @@ test('establishes one pod principal even when a session cookie is present', asyn
       workflowUid,
       nodeId: 'workflow-node',
       model: null,
-      agentImage: null,
+      agentImage: pod.agentImage,
       agentImageId: null,
     },
   })
