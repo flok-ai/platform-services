@@ -110,6 +110,16 @@ test.each<[number, StepReportRequest['stopSignal'], StepFailureCause | null]>([
     null,
   ],
   [
+    75,
+    undefined,
+    'upstream_unavailable',
+  ],
+  [
+    75,
+    'credits_exhausted',
+    'upstream_unavailable',
+  ],
+  [
     78,
     'auth_failed',
     'precondition_failed',
@@ -273,8 +283,7 @@ test('records one concurrent report and uses the earliest finished step with a c
   await recordStepReport(db, runId, first.id, emptyPodMetadata, {
     ...report,
     finishedAt: '2026-11-30T10:01:00Z',
-    exitCode: 1,
-    stopSignal: 'turn_limit_reached',
+    exitCode: 75,
   })
   const finalReport = {
     status: 'Failed',
@@ -285,7 +294,7 @@ test('records one concurrent report and uses the earliest finished step with a c
         displayName: 'planner',
         templateName: 'planner',
         phase: 'Failed',
-        message: 'Error (exit code 1)',
+        message: 'Error (exit code 75)',
         podName: 'planner-pod',
         finishedAt: '2026-11-30T10:01:00Z',
       },
@@ -303,7 +312,7 @@ test('records one concurrent report and uses the earliest finished step with a c
     failures: payload.failures,
     pullRequestId: null,
     durationSeconds: '734.3',
-    cause: 'turn_limit_reached',
+    cause: 'upstream_unavailable',
     reportedAt: expect.any(Date),
   })
   await expect(recordRunReport(db, runId, {

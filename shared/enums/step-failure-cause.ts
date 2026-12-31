@@ -8,6 +8,7 @@ export const STOP_SIGNALS = {
 export const STEP_FAILURE_CAUSES = {
   PRECONDITION_FAILED: 'precondition_failed',
   TIMED_OUT: 'timed_out',
+  UPSTREAM_UNAVAILABLE: 'upstream_unavailable',
   ...STOP_SIGNALS,
   UNCLASSIFIED: 'unclassified',
 } as const

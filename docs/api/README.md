@@ -109,6 +109,7 @@ The service uses the first matching row.
 | Cause | Set when | Failure of |
 | --- | --- | --- |
 | `null` | Exit code 0 | |
+| `upstream_unavailable` | Exit code 75 (EX_TEMPFAIL, such as a temporary GitHub outage during setup or handoff) | System |
 | `precondition_failed` | Exit code 78 | System |
 | `timed_out` | Exit code 143 (SIGTERM from a step or workflow deadline) | Unclear (counts as agent for now) |
 | `credits_exhausted` | Matching `stopSignal` | System |
