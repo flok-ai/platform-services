@@ -10,7 +10,7 @@ Platform Services is a Nuxt 4 application that serves RESTful APIs and a GitHub-
 - Agent pods upload write-only transcripts and report their step once. Signed-in users can [read an uploaded step transcript](./api/README.md#step-transcript-read) through the run API. PostgreSQL stores each report and adds its estimated token cost to the run total in the same transaction.
 - The signed-in run page opens a step's side panel from its URL: `/{projectSlug}/{repoSlug}/runs/{runId}/steps/{stepId}` shows the overview and `/steps/{stepId}/transcript` shows the transcript. The panel loads the Goose export when the Transcript tab opens.
 
-- Step reports accept Goose stop signals and store the classified failure cause. Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
+- Step reports accept Goose stop signals and store the classified failure cause. Exit code 75 records a temporary upstream failure. Argo’s exit handler records final outcomes through the [run report endpoint](./api/README.md#run-report).
 - Planner step reports store estimated task minutes on the run. Run detail derives the size bucket from that estimate, and the viewer shows both values.
 - The application serves the [artifact API](./api/README.md) routes. Projected Kubernetes ServiceAccount authentication protects artifact routes and foreman registers runs by Workflow UID. Agent pods create step records on their first authenticated call.
 - Installed runtime dependencies include Nuxt/Vue, Zod, YAML, Drizzle/node-postgres and Azure Identity/Blob packages; [package.json](../package.json) and [package-lock.json](../package-lock.json) are authoritative for versions.
@@ -64,6 +64,7 @@ A local read of a registered transcript confirmed direct PostgreSQL and Blob acc
 
 | Date / context | Decision and reason |
 | --- | --- |
+| 2026-12-31 / temporary upstream failure (#132) | Map EX_TEMPFAIL (75) to `upstream_unavailable` because the exit code identifies a temporary dependency failure and GitHub is the first producer. |
 | 2026-12-29 / declared agent image follow-up (#129) | Remove the annotation fallback as workflow templates move to the pod spec as the sole source of the declared image. |
 | 2026-12-29 / declared agent image (#129) | Store the full image reference from the pod’s main container spec so step provenance reflects the image Kubernetes was asked to run, with an annotation fallback for older templates. |
 | 2026-12-17 / planner assessment size (#125) | Store planner estimates in minutes and derive size on run detail reads so model estimates use consistent buckets and thresholds can change without rewriting stored assessments. |

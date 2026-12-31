@@ -137,10 +137,10 @@ export async function recordStepReport(
   costUsd: string | null
   cause: StepFailureCause | null
 } | undefined> {
-  // EX_CONFIG denotes a failed precondition. Argo stops timed-out pods with SIGTERM.
   const causes: Partial<Record<number, StepFailureCause>> = {
-    78: STEP_FAILURE_CAUSES.PRECONDITION_FAILED,
-    143: STEP_FAILURE_CAUSES.TIMED_OUT,
+    75: STEP_FAILURE_CAUSES.UPSTREAM_UNAVAILABLE, // EX_TEMPFAIL denotes a temporary upstream failure.
+    78: STEP_FAILURE_CAUSES.PRECONDITION_FAILED, // EX_CONFIG denotes a failed precondition.
+    143: STEP_FAILURE_CAUSES.TIMED_OUT, // Argo stops timed-out pods with SIGTERM.
   }
   const {
     startedAt, finishedAt, exitCode, usage, stopSignal,

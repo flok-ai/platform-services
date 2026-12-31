@@ -8,6 +8,7 @@ import type { StepFailureCause } from '../../../shared/utils/zod-schemas/step-re
 const labels = {
   [STEP_FAILURE_CAUSES.PRECONDITION_FAILED]: 'Precondition failed',
   [STEP_FAILURE_CAUSES.TIMED_OUT]: 'Timed out',
+  [STEP_FAILURE_CAUSES.UPSTREAM_UNAVAILABLE]: 'Upstream service temporarily unavailable',
   [STEP_FAILURE_CAUSES.CREDITS_EXHAUSTED]: 'Credits exhausted',
   [STEP_FAILURE_CAUSES.AUTH_FAILED]: 'Authentication failed',
   [STEP_FAILURE_CAUSES.TURN_LIMIT_REACHED]: 'Turn limit reached',
